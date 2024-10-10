@@ -7,6 +7,8 @@ import styles from "../Basic/styles.module.scss"
 import QuillResizeImage from "quill-resize-image";
 import loaderGif from "./loader.gif";
 import axios from "axios";
+import { ADMIN_SERVER_DOMAIN } from "config";
+import { adminClient } from "apis/admin";
 
 Quill.register("modules/imageResize", QuillResizeImage);
 
@@ -101,7 +103,7 @@ const QuillEditorWithImageUploader = ({ placeholder = " ", onQuillReady = (quill
         try {
             console.log("!!!!! FILE", file)
             // Step 1: Get signed URL from server
-            const response = await axios.get(`https://rest.39f.jp/s3/generate-s3-url`, {
+            const response = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/s3/generate-s3-url`, {
                 params: {
                     filename: file.name,
                     filetype: file.type
@@ -117,7 +119,7 @@ const QuillEditorWithImageUploader = ({ placeholder = " ", onQuillReady = (quill
             const { url } = response.data;
             // const url = "https://39f-storage.s3.ap-northeast-1.amazonaws.com/uploads/1722752684916_jms?AWSAccessKeyId=AKIAR2EGG6GELIQAJJRT&Content-Type=jms&Expires=1722752744&Signature=00m9lz1hrAqSZ8jfxFT6j2xgGHg%3D&x-amz-acl=public-read"
             // Step 2: Upload image to S3 using the signed URL
-            const uploadResponse = await axios.put(url, file, {
+            const uploadResponse = await adminClient.put(url, file, {
                 headers: {
                     'Content-Type': file.type
                 }

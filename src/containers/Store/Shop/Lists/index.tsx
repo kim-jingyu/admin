@@ -7,17 +7,19 @@ import { columns } from "./config"
 import axios from "axios";
 import { toast } from "react-toastify";
 import _ from "lodash";
+import { ADMIN_SERVER_DOMAIN } from "config";
+import { adminClient } from "apis/admin";
 
 const ShopLists = () => {
     const [refreshKey, setRefreshKey] = useState(_.uniqueId());
     const fetchData = async () => {
         try {
-            const ret = await axios.get(`https://rest.39f.jp/shops`);
+            const ret = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/shops`);
             console.log("[fetchData] ret", ret);
             return {
-                data: ret.data,
+                data: ret.data.data.items,
                 page: 1,
-                limit: 1
+                limit: ret.data.data.total
             }
         } catch (e) {
             console.error("[fetchData] error", e);
@@ -28,7 +30,7 @@ const ShopLists = () => {
     const onCreate = async (data) => {
         console.log("[onCreate] callback", data);
         try {
-            const ret = await axios.post(`https://rest.39f.jp/shops`, data);
+            const ret = await adminClient.post(`${ADMIN_SERVER_DOMAIN}/shops`, data);
             console.log("[onCreate] ret", ret);
             toast.success('Shop saved successfully');
             setRefreshKey(_.uniqueId());
@@ -42,7 +44,7 @@ const ShopLists = () => {
     const onEdit = async (data) => {
         console.log("[onEdit] callback", data);
         try {
-            const ret = await axios.put(`https://rest.39f.jp/shops/${data.id}`, _.omit(data, ['id']));
+            const ret = await adminClient.put(`${ADMIN_SERVER_DOMAIN}/shops/${data.id}`, _.omit(data, ['id']));
             console.log("[onEdit] ret", ret);
             toast.success('Shop updated successfully');
             setRefreshKey(_.uniqueId());
@@ -60,7 +62,7 @@ const ShopLists = () => {
             return;
         }
         try {
-            const ret = await axios.delete(`https://rest.39f.jp/shops/${data.id}`);
+            const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/shops/${data.id}`);
             console.log("[onDelete] ret", ret);
             toast.success('Shop deleted successfully');
             setRefreshKey(_.uniqueId());

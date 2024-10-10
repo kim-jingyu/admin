@@ -7,17 +7,19 @@ import { columns } from "./config";
 import axios from "axios";
 import { toast } from "react-toastify";
 import _ from "lodash";
+import { ADMIN_SERVER_DOMAIN } from "config";
+import { adminClient } from "apis/admin";
 
 const ProductLists = () => {
     const [refreshKey, setRefreshKey] = useState(_.uniqueId());
     const fetchData = async () => {
         try {
-            const ret = await axios.get(`https://rest.39f.io/products`);
+            const ret = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/products`);
             console.log("[fetchData] ret", ret);
             return {
-                data: ret.data.data,
+                data: ret.data.data.items,
                 page: 1,
-                limit: 1
+                limit: ret.data.data.total
             }
         } catch (e) {
             console.error("[fetchData] error", e);
@@ -28,7 +30,7 @@ const ProductLists = () => {
     const onCreate = async (data) => {
         console.log("[onCreate] callback", data);
         try {
-            const ret = await axios.post(`https://rest.39f.io/products`, data);
+            const ret = await adminClient.post(`${ADMIN_SERVER_DOMAIN}/products`, data);
             console.log("[onCreate] ret", ret);
             toast.success('product saved successfully');
             setRefreshKey(_.uniqueId());
@@ -56,7 +58,7 @@ const ProductLists = () => {
             data.price = Number(data.price);
             // stockQuantity to number
             data.stockQuantity = Number(data.stockQuantity);
-            const ret = await axios.put(`https://rest.39f.io/products/${data.productId}`, _.omit(data, ['productId']));
+            const ret = await adminClient.put(`${ADMIN_SERVER_DOMAIN}/products/${data.productId}`, _.omit(data, ['productId']));
             console.log("[onEdit] ret", ret);
             toast.success('product updated successfully');
             setRefreshKey(_.uniqueId());
@@ -74,7 +76,7 @@ const ProductLists = () => {
             return;
         }
         try {
-            const ret = await axios.delete(`https://rest.39f.io/products/${data.productId}`);
+            const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/products/${data.productId}`);
             console.log("[onDelete] ret", ret);
             toast.success('product deleted successfully');
             setRefreshKey(_.uniqueId());

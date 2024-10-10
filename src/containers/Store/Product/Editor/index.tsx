@@ -14,6 +14,8 @@ import HorizontalDragList from 'components/Drag/HorizontalList';
 import ImgDropper from 'components/Form/Input/ImgDropper';
 import { toast } from 'react-toastify';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ADMIN_SERVER_DOMAIN } from 'config';
+import { adminClient } from 'apis/admin';
 
 const ProductEditor = () => {
     const navigate = useNavigate();
@@ -38,7 +40,7 @@ const ProductEditor = () => {
 
     const fetchData = async () => {
         try {
-            const ret = await axios.get(`https://rest.39f.jp/products/${productId}`);
+            const ret = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/products/${productId}`);
             console.log("[fetchData] ret", ret);
             const newFormData = {
                 shopId: ret.data.shopId,
@@ -87,7 +89,7 @@ const ProductEditor = () => {
             return;
         }
         try {
-            const ret = await axios.delete(`https://rest.39f.jp/products/${productId}`);
+            const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/products/${productId}`);
             console.log("[onDelete] ret", ret);
             toast.success('Product deleted successfully');
             navigate(-1);
@@ -114,7 +116,7 @@ const ProductEditor = () => {
         }
         console.log("[onCreate] body", body);
         try {
-            const ret = await axios.post('https://rest.39f.jp/products', body);
+            const ret = await adminClient.post('${SERVER_DOMAIN}/products', body);
             console.log("[onCreate] ret", ret);
             toast.success('Product saved successfully');
         } catch (e) {
@@ -140,7 +142,7 @@ const ProductEditor = () => {
         }
         console.log("[onSave] body", body);
         try {
-            const ret = await axios.put(`https://rest.39f.jp/products/${productId}`, body);
+            const ret = await adminClient.put(`${ADMIN_SERVER_DOMAIN}/products/${productId}`, body);
             console.log("[onSave] ret", ret);
             toast.success('Product saved successfully');
         } catch (e) {

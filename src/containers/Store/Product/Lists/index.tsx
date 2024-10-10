@@ -10,6 +10,8 @@ import { useNavigate } from 'react-router-dom'
 import Button from 'components/Form/Button'
 import _ from 'lodash'
 import { toast } from 'react-toastify'
+import { ADMIN_SERVER_DOMAIN } from 'config'
+import { adminClient } from 'apis/admin'
 
 const ProductList = () => {
     const navigate = useNavigate();
@@ -21,7 +23,7 @@ const ProductList = () => {
                 page: 1,
                 limit: 100
             }
-            const response = await axios.get(`https://rest.39f.jp/products`, { params })
+            const response = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/products`, { params })
             return {
                 data: response.data,
                 total: response.data.length,
@@ -81,7 +83,7 @@ const ProductList = () => {
             price: Number(data.price),
         }
         try {
-            const ret = await axios.post(`https://rest.39f.jp/products`, newProduct);
+            const ret = await adminClient.post(`${ADMIN_SERVER_DOMAIN}/products`, newProduct);
             console.log("[onCreate] ret", ret);
             toast.success('Product saved successfully');
             setRefreshKey(_.uniqueId());
@@ -102,7 +104,7 @@ const ProductList = () => {
         }
         console.log("[onEdit] updatedFields", updatedFields);
         try {
-            const ret = await axios.put(`https://rest.39f.jp/products/${data.id}`, _.omit(updatedFields, ['id']));
+            const ret = await adminClient.put(`${ADMIN_SERVER_DOMAIN}/products/${data.id}`, _.omit(updatedFields, ['id']));
             console.log("[onEdit] ret", ret);
             toast.success('Product updated successfully');
             setRefreshKey(_.uniqueId());
@@ -121,7 +123,7 @@ const ProductList = () => {
             return false;
         }
         try {
-            const ret = await axios.delete(`https://rest.39f.jp/products/${data.id}`);
+            const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/products/${data.id}`);
             console.log("[onDelete] ret", ret);
             toast.success('Product deleted successfully');
             setRefreshKey(_.uniqueId());

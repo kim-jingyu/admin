@@ -7,17 +7,19 @@ import { columns } from "./config";
 import axios from "axios";
 import { toast } from "react-toastify";
 import _ from "lodash";
+import { ADMIN_SERVER_DOMAIN } from "config";
+import { adminClient } from "apis/admin";
 
 const StaffLists = () => {
     const [refreshKey, setRefreshKey] = useState(_.uniqueId());
     const fetchData = async () => {
         try {
-            const ret = await axios.get(`https://rest.39f.io/staff`);
+            const ret = await adminClient.get(`/staffs`);
             console.log("[fetchData] ret", ret);
             return {
-                data: ret.data.data,
+                data: ret.data.data.items,
                 page: 1,
-                limit: 1
+                limit: ret.data.data.total
             }
         } catch (e) {
             console.error("[fetchData] error", e);
@@ -28,7 +30,7 @@ const StaffLists = () => {
     const onCreate = async (data) => {
         console.log("[onCreate] callback", data);
         try {
-            const ret = await axios.post(`https://rest.39f.io/staff`, data);
+            const ret = await adminClient.post(`${ADMIN_SERVER_DOMAIN}/staffs`, data);
             console.log("[onCreate] ret", ret);
             toast.success('staff saved successfully');
             setRefreshKey(_.uniqueId());
@@ -45,7 +47,7 @@ const StaffLists = () => {
             if (_.isNil(data.staffId)) {
                 throw new Error('staffId is required');
             }
-            const ret = await axios.put(`https://rest.39f.io/staff/${data.staffId}`, _.omit(data, ['staffId']));
+            const ret = await adminClient.put(`${ADMIN_SERVER_DOMAIN}/staffs/${data.staffId}`, _.omit(data, ['staffId']));
             console.log("[onEdit] ret", ret);
             toast.success('staff updated successfully');
             setRefreshKey(_.uniqueId());
@@ -63,7 +65,7 @@ const StaffLists = () => {
             return;
         }
         try {
-            const ret = await axios.delete(`https://rest.39f.io/staff/${data.staffId}`);
+            const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/staffs/${data.staffId}`);
             console.log("[onDelete] ret", ret);
             toast.success('staff deleted successfully');
             setRefreshKey(_.uniqueId());

@@ -7,18 +7,20 @@ import { voidPagingTableData } from 'components/Table/Paging/helper';
 import { columns } from './config';
 import _ from 'lodash';
 import { toast } from 'react-toastify';
+import { ADMIN_SERVER_DOMAIN } from 'config';
+import { adminClient } from 'apis/admin';
 
 const CategoryLists = () => {
     const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 
     const fetchData = async () => {
         try {
-            const ret = await axios.get(`https://rest.39f.jp/categories`);
+            const ret = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/categories`);
             console.log("[fetchData] ret", ret);
             return {
-                data: ret.data,
+                data: ret.data.data.items,
                 page: 1,
-                limit: 1
+                limit: ret.data.data.total
             }
         } catch (e) {
             console.error("[fetchData] error", e);
@@ -29,7 +31,7 @@ const CategoryLists = () => {
     const onCreate = async (data) => {
         console.log("[onCreate] callback", data);
         try {
-            const ret = await axios.post(`https://rest.39f.jp/categories`, data);
+            const ret = await adminClient.post(`${ADMIN_SERVER_DOMAIN}/categories`, data);
             console.log("[onCreate] ret", ret);
             toast.success('Shop saved successfully');
             setRefreshKey(_.uniqueId());
@@ -43,7 +45,7 @@ const CategoryLists = () => {
     const onEdit = async (data) => {
         console.log("[onEdit] callback", data);
         try {
-            const ret = await axios.put(`https://rest.39f.jp/categories/${data.id}`, _.omit(data, ['id']));
+            const ret = await adminClient.put(`${ADMIN_SERVER_DOMAIN}/categories/${data.id}`, _.omit(data, ['id']));
             console.log("[onEdit] ret", ret);
             toast.success('Category updated successfully');
             setRefreshKey(_.uniqueId());
@@ -61,7 +63,7 @@ const CategoryLists = () => {
             return;
         }
         try {
-            const ret = await axios.delete(`https://rest.39f.jp/categories/${data.id}`);
+            const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/categories/${data.id}`);
             console.log("[onDelete] ret", ret);
             toast.success('Category deleted successfully');
             setRefreshKey(_.uniqueId());
