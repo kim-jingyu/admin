@@ -1,0 +1,7 @@
+{
+    "search.exclude": {
+        "**/charting_library": true,
+        "**/datafeeds": true,
+        "**/package-lock.json": true,
+    },
+}
