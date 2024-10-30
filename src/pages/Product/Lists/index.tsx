@@ -7,14 +7,14 @@ import { columns } from "./config";
 import axios from "axios";
 import { toast } from "react-toastify";
 import _ from "lodash";
-import { ADMIN_SERVER_DOMAIN } from "config";
+import { ADMIN_SERVER_DOMAIN, SERVER_DOMAIN } from "config";
 import { adminClient } from "apis/admin";
 
 const ProductLists = () => {
     const [refreshKey, setRefreshKey] = useState(_.uniqueId());
     const fetchData = async () => {
         try {
-            const ret = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/products`);
+            const ret = await adminClient.get(`${SERVER_DOMAIN}/products`);
             console.log("[fetchData] ret", ret);
             return {
                 data: ret.data.data.items,
@@ -99,6 +99,7 @@ const ProductLists = () => {
                     onCreate={onCreate}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    isCreatable={false}
                 />
             </div>
         </Card>
