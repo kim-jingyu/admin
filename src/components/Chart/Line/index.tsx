@@ -113,7 +113,7 @@ export default ({ title = "Chart.js Line Chart", chartData = exampleChartData, v
         datasets: [
             {
                 label: 'V3 Price',
-                data: [],
+                items: [],
                 backgroundColor: 'red',
                 borderWidth: 0,
                 pointRadius: 0,
@@ -170,7 +170,7 @@ export default ({ title = "Chart.js Line Chart", chartData = exampleChartData, v
         data.datasets.push(
             {
                 label: 'V2 Price',
-                data: [],
+                items: [],
                 backgroundColor: 'blue',
                 borderWidth: 0,
                 pointRadius: 0,
@@ -181,7 +181,7 @@ export default ({ title = "Chart.js Line Chart", chartData = exampleChartData, v
         data.datasets.push(
             {
                 label: 'V2 Liquidity',
-                data: [],
+                items: [],
                 backgroundColor: 'rgba(0, 0, 255, 0.3)',
                 borderWidth: 0,
                 pointRadius: 0,

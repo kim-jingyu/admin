@@ -9,15 +9,30 @@ import { toast } from "react-toastify";
 import _ from "lodash";
 import { ADMIN_SERVER_DOMAIN, SERVER_DOMAIN } from "config";
 import { adminClient } from "apis/admin";
+import IconButton from "components/Form/Button/Icon";
+import { useNavigate } from "react-router-dom";
+import GeneralTaskList, { RangePickerOption } from "containers/Task/GeneralTaskList";
+
+const RANGE_PICKER_OPTIONS: RangePickerOption[] = [
+    {
+        label: "모든 날짜",
+        field: null
+    },
+    {
+        label: "베송시작일",
+        field: "deliver_at"
+    }
+]
 
 const ProductLists = () => {
     const [refreshKey, setRefreshKey] = useState(_.uniqueId());
+    const navigate = useNavigate();
     const fetchData = async () => {
         try {
             const ret = await adminClient.get(`${SERVER_DOMAIN}/products`);
             console.log("[fetchData] ret", ret);
             return {
-                data: ret.data.data.items,
+                items: ret.data.data.items,
                 page: 1,
                 limit: ret.data.data.total
             }
@@ -87,11 +102,43 @@ const ProductLists = () => {
         return true;
     }
 
+    const columnInfosWithTask = [
+        {
+            field: "task",
+            label: "작업",
+            visible: true,
+            render: (value, field, row) =>
+                <IconButton
+                    paddingClassName="px-2 py-1"
+                    onButtonClicked={() => {
+                        navigate(`/product/translation/editor/${row.productId}`)
+                    }}
+                >
+                    <div className="text-xs">
+                        상품번역
+                    </div>
+                </IconButton>,
+            align: "center"
+        },
+        ...columns?.map((info) => {
+            // if (info.field === "purchase_detail") {
+            //     return {
+            //         ...info,
+            //         render: (value, field, row) => <CalculatorIcon className="size-4 cursor-pointer" onClick={() => { openPurchaseViewerModal(row) }}></CalculatorIcon>,
+            //         visible: true,
+            //         align: "center"
+            //     }
+            // }
+            return info;
+        })
+    ]
+
     return (
         <Card>
             <div className="p-3">
                 <PageTitle>상품목록</PageTitle>
-                <PagingTable
+                <GeneralTaskList columnInfos={columnInfosWithTask} rangePickerOptions={RANGE_PICKER_OPTIONS} fetchDataUrl={'/products'}></GeneralTaskList>
+                {/* <PagingTable
                     refreshKey={refreshKey}
                     fetchData={fetchData}
                     columns={columns}
@@ -100,7 +147,7 @@ const ProductLists = () => {
                     onEdit={onEdit}
                     onDelete={onDelete}
                     isCreatable={false}
-                />
+                /> */}
             </div>
         </Card>
     )

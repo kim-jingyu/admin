@@ -17,7 +17,7 @@ export interface MultiSelectFilter {
 }
 
 export interface PagingTableData {
-    data: any[];
+    items: any[];
     page: number;
     limit: number;
 }
@@ -56,7 +56,7 @@ const PagingTable = ({
     const fetchTableData = async () => {
         try {
             const ret = await fetchData(1, windowSize);
-            const { data: tempTableData, page: tempCurrentPage, limit: nData } = ret;
+            const { items: tempTableData, page: tempCurrentPage, limit: nData } = ret;
             setNPage(Math.ceil(nData / windowSize));
             setCurrentPage(tempCurrentPage);
             setTableData(tempTableData);
@@ -67,7 +67,7 @@ const PagingTable = ({
 
     const onFirstButtonClicked = async () => {
         const ret = await fetchData(1, windowSize);
-        const { data: tempTableData, page: tempCurrentPage } = ret;
+        const { items: tempTableData, page: tempCurrentPage } = ret;
         setCurrentPage(tempCurrentPage);
         setTableData(tempTableData);
     }
@@ -75,7 +75,7 @@ const PagingTable = ({
     const onPrevButtonClicked = async () => {
         const ret = await fetchData(currentPage - 1, windowSize);
         if (ret.page < 1) return;
-        const { data: tempTableData, page: tempCurrentPage } = ret;
+        const { items: tempTableData, page: tempCurrentPage } = ret;
         setCurrentPage(tempCurrentPage);
         setTableData(tempTableData);
     }
@@ -83,14 +83,14 @@ const PagingTable = ({
     const onNextButtonClicked = async () => {
         const ret = await fetchData(currentPage + 1, windowSize);
         if (ret.page > nPage) return;
-        const { data: tempTableData, page: tempCurrentPage } = ret;
+        const { items: tempTableData, page: tempCurrentPage } = ret;
         setCurrentPage(tempCurrentPage);
         setTableData(tempTableData);
     }
 
     const onLastButtonClicked = async () => {
         const ret = await fetchData(nPage, windowSize);
-        const { data: tempTableData, page: tempCurrentPage } = ret;
+        const { items: tempTableData, page: tempCurrentPage } = ret;
         setCurrentPage(tempCurrentPage);
         setTableData(tempTableData);
     }
@@ -109,7 +109,7 @@ const PagingTable = ({
             return;
         }
         const ret = await fetchData(page, windowSize);
-        const { data: tempTableData, page: tempCurrentPage } = ret;
+        const { items: tempTableData, page: tempCurrentPage } = ret;
         setCurrentPage(tempCurrentPage);
         setTableData(tempTableData);
     }

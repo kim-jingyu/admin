@@ -17,7 +17,7 @@ const ApprovalProductLists = () => {
             const ret = await adminClient.get(`${SERVER_DOMAIN}/products`);
             console.log("[fetchData] ret", ret);
             return {
-                data: ret.data.data.items,
+                items: ret.data.data.items,
                 page: 1,
                 limit: ret.data.data.total
             }

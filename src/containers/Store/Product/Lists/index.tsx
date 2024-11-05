@@ -25,16 +25,16 @@ const ProductList = () => {
             }
             const response = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/products`, { params })
             return {
-                data: response.data,
-                total: response.data.length,
+                items: response.data,
+                // total: response.data.length,
                 page: page,
                 limit: limit
             }
         } catch (error) {
             console.error("[fetchData] error", error)
             return {
-                data: [],
-                total: 0,
+                items: [],
+                // total: 0,
                 page: page,
                 limit: limit
             }

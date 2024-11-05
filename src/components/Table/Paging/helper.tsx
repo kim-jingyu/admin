@@ -1,6 +1,6 @@
 export const voidPagingTableData = (
     {
-        data: [],
+        items: [],
         page: 1,
         limit: 0,
     }

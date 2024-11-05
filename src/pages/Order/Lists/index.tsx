@@ -21,7 +21,7 @@ const OrderLists = () => {
             const ret = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/orders`, { params });
             console.log("[fetchData] ret", ret);
             return {
-                data: ret.data.data.items,
+                items: ret.data.data.items,
                 page: 1,
                 limit: ret.data.data.total
             }
