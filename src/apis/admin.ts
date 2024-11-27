@@ -91,6 +91,7 @@ export const tokenRefreshInterceptor = async (config) => {
 }
 
 adminClient.interceptors.request.use(
+    // TODO 인증 관련 로직. 추후 삭제할것
     config => {
         // 모든 요청의 header에 access-token 추가
         // 또는 로컬 스토리지나 상태에서 가져온 토큰

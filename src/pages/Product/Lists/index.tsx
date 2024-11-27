@@ -12,6 +12,7 @@ import { adminClient } from "apis/admin";
 import IconButton from "components/Form/Button/Icon";
 import { useNavigate } from "react-router-dom";
 import GeneralTaskList, { RangePickerOption } from "containers/Task/GeneralTaskList";
+import { URI } from "constant/path";
 
 const RANGE_PICKER_OPTIONS: RangePickerOption[] = [
     {
@@ -111,7 +112,7 @@ const ProductLists = () => {
                 <IconButton
                     paddingClassName="px-2 py-1"
                     onButtonClicked={() => {
-                        navigate(`/product/translation/editor/${row.productId}`)
+                        navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)
                     }}
                 >
                     <div className="text-xs">

@@ -1,5 +1,6 @@
 import React from "react"
 import SideNav from "components/SideNav"
+import { URI } from "constant/path"
 
 const menus = [
     // {
@@ -80,7 +81,7 @@ const menus = [
         subMenus: [
             {
                 title: "판매자목록",
-                to: "/seller/lists",
+                to: URI.SELLER_LIST,
             },
             // {
             //     title: "판매자리뷰",
