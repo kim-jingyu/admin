@@ -4,7 +4,6 @@ import ToggleSearchInput from "components/Form/Input/ToggleSearch";
 import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
-import { ADMIN_SERVER_DOMAIN } from "config";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -91,7 +90,7 @@ const ManagerList = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/managers/${data.managerId}`);
+			const ret = await adminClient.delete(`/managers/${data.managerId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("manager deleted successfully");
 			setRefreshKey(_.uniqueId());

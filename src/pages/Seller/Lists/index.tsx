@@ -1,24 +1,22 @@
 import { adminClient } from "apis/admin";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
+import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
-import { ADMIN_SERVER_DOMAIN } from "config";
-import GeneralTaskList from "containers/Task/GeneralTaskList";
+import { URI } from "constant/path";
 import _ from "lodash";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { sellerListColumns } from "./config";
-import PagingTable from "components/Table/Paging";
-import { URI } from "constant/path";
 
 const SellerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
 	const fetchData = async () => {
 		try {
-			const ret = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/sellers`);
+			const ret = await adminClient.get(`/sellers`);
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -34,7 +32,7 @@ const SellerList = () => {
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
-			const ret = await adminClient.post(`${ADMIN_SERVER_DOMAIN}/sellers`, data);
+			const ret = await adminClient.post(`/sellers`, data);
 			console.log("[onCreate] ret", ret);
 			toast.success("seller saved successfully");
 			setRefreshKey(_.uniqueId());
@@ -51,7 +49,7 @@ const SellerList = () => {
 			if (_.isNil(data.sellerId)) {
 				throw new Error("sellerId is required");
 			}
-			const ret = await adminClient.put(`${ADMIN_SERVER_DOMAIN}/sellers/${data.sellerId}`, _.omit(data, ["sellerId"]));
+			const ret = await adminClient.put(`/sellers/${data.sellerId}`, _.omit(data, ["sellerId"]));
 			console.log("[onEdit] ret", ret);
 			toast.success("seller updated successfully");
 			setRefreshKey(_.uniqueId());
@@ -69,7 +67,7 @@ const SellerList = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`${ADMIN_SERVER_DOMAIN}/sellers/${data.sellerId}`);
+			const ret = await adminClient.delete(`/sellers/${data.sellerId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("seller deleted successfully");
 			setRefreshKey(_.uniqueId());

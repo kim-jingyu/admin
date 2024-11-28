@@ -4,7 +4,7 @@ import _ from "lodash";
 import { toast } from "react-toastify";
 import { jwtDecode } from "jwt-decode";
 import { tryAssignDevAuthCookie } from "./common";
-import { ADMIN_SERVER_DOMAIN } from "config";
+import { ADMIN_SERVER_DOMAIN } from "constant/config";
 
 const cookies = new Cookies();
 

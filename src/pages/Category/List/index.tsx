@@ -1,15 +1,13 @@
-import React, { useEffect, useState } from "react";
-import PagingTable from "components/Table/Paging";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import { columns } from "./config";
-import axios from "axios";
-import { toast } from "react-toastify";
-import _ from "lodash";
-import { ADMIN_SERVER_DOMAIN } from "config";
 import { AdminClient, adminClient } from "apis/admin";
+import Card from "components/Card";
+import PagingTable from "components/Table/Paging";
+import { voidPagingTableData } from "components/Table/Paging/helper";
+import PageTitle from "components/Title/Page";
+import _ from "lodash";
+import React, { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { applyCategorySelectable } from "utils/helper";
+import { columns } from "./config";
 
 const CategoryList = () => {
 	const [categories, setCategories] = useState([]);
