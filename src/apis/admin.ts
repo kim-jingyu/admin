@@ -162,13 +162,13 @@ export namespace AdminClient {
         }
     }
 
-    export const getClinicInfos = async (params = { page: 1, limit: 100000 }) => {
+    export const getSellerInfos = async (params = { page: 1, limit: 1000 }) => {
         try {
-            const ret = await adminClient.get(`/clinics`, { params });
-            const tempClinicInfos = ret.data.data;
-            return tempClinicInfos;
+            const ret = await adminClient.get(`/sellers`, { params });
+            const sellerInfos = ret.data.data.items;
+            return sellerInfos;
         } catch (e) {
-            console.log("[Admin Apis] fetchClinicInfos Error", e)
+            console.log("[Admin Apis] sellerInfos Error", e)
         }
     }
 

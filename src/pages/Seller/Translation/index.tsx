@@ -74,7 +74,7 @@ const SellerTranslation = () => {
 		try {
 			const ret = await adminClient.put(`/seller-translations/${sellerId}`, data);
 			console.log(ret);
-			// toast.success("처방전 번역 저장이 완료되었습니다.");
+			toast.success("저장이 완료되었습니다.");
 			return true;
 		} catch (e) {
 			console.error(e);

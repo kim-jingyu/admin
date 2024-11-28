@@ -1,8 +1,6 @@
-import { ArrowDownOnSquareIcon } from "@heroicons/react/24/outline";
 import Input from "components/Form/Input";
 import _ from "lodash";
 import React, { useEffect, useRef, useState } from "react";
-import { toast } from "react-toastify";
 import { randomString } from "utils/math";
 
 export const NAME_LIKE_FIELDS = ["이름", "name", "NAME"];
@@ -12,7 +10,7 @@ const ShortWriteForm = ({ field, value = "", placeholder = "", onDataChanged = (
 	const [refreshKey, setRefreshKey] = useState(randomString());
 
 	useEffect(() => {
-    formDataRef.current = {[field]: value};
+		formDataRef.current = { [field]: value };
 		console.log("[VariableWriteForm] useEffect [field]", field, placeholder);
 	}, [field, placeholder]);
 
