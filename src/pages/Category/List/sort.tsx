@@ -59,15 +59,17 @@ const CategorySort = () => {
 	// 초기 데이터 로드
 	useEffect(() => {
 		fetchCategories();
-		console.log("!!!!");
 	}, []);
 
 	// 데이터 정규화 함수
 	const normalizeData = (data) => {
-		return data.map((item) => ({
-			...item,
-			parentCategoryId: item.parentCategory?.categoryId || null, // parentCategory에서 ID 추출
-		}));
+		return data
+			.map((item) => ({
+				...item,
+				parentCategoryId: item.parentCategory?.categoryId || null, // parentCategory에서 ID 추출
+				sortOrder: item.sortOrder || 0, // sortOrder 기본값 설정
+			}))
+			.sort((a, b) => a.sortOrder - b.sortOrder); // sortOrder에 따라 정렬
 	};
 
 	const fetchCategories = async () => {
@@ -149,6 +151,7 @@ const CategorySort = () => {
 
 	const handleSave = async () => {
 		try {
+			console.log("[handleSave]", categories);
 			// 정렬된 카테고리를 저장
 			await adminClient.put(`/categories/sort`, { categories });
 			toast.success("카테고리가 저장되었습니다!");
@@ -159,7 +162,6 @@ const CategorySort = () => {
 	};
 
 	const renderTree = (parentCategoryId) => {
-		console.log(categories);
 		return categories
 			.filter((item) => item.parentCategoryId === parentCategoryId)
 			.map((category, index) => (
