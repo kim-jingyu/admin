@@ -172,6 +172,16 @@ export namespace AdminClient {
         }
     }
 
+    export const getCategoryInfos = async (params = { page: 1, limit: 1000 }) => {
+        try {
+            const ret = await adminClient.get(`/categories`, { params });
+            const infos = ret.data.data.items;
+            return infos;
+        } catch (e) {
+            console.log("[Admin Apis] sellerInfos Error", e)
+        }
+    }
+
     export const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
         const ret = await adminClient.get(url, { params, responseType: 'blob' });
         const blob = new Blob([ret.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

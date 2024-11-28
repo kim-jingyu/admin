@@ -107,12 +107,21 @@ const menus = [
 		],
 	},
 	{
-		title: "상품관리",
+		title: "카테고리관리",
 		subMenus: [
 			{
 				title: "카테고리목록",
-				to: "/product/category",
+				to: URI.CATEGORY_LIST,
 			},
+			{
+				title: "카테고리정렬",
+				to: URI.CATEGORY_SORT,
+			},
+		],
+	},
+	{
+		title: "상품관리",
+		subMenus: [
 			{
 				title: "상품목록",
 				to: "/product/lists",

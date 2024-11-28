@@ -3,6 +3,10 @@ export const URI = {
     SELLER_LIST: '/seller/list',
     MANAGER_LIST: '/manager/list',
     SELLER_MANAGER_LIST: '/seller/manager/list',
+    CATEGORY_LIST: '/category/list',
+
+    SORT: '/sort',
+    CATEGORY_SORT: '/category/sort',
 
     TRANSLATION_EDITOR: '/translation/editor',
     SELLER_TRANSLATION_EDITOR: '/seller/translation/editor',

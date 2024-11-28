@@ -1,12 +1,12 @@
-
+import { URI } from "constant/path";
+import CategoryList from "pages/Category/List";
+import CategorySort from "pages/Category/List/sort";
 import React from "react";
-import { Routes, Route } from "react-router-dom";
-
-import CategoryLists from "pages/Category/Lists";
+import { Route, Routes } from "react-router-dom";
 
 export default () => (
-    <Routes>
-        <Route path="/lists" element={<CategoryLists />}></Route>
-    </Routes>
-)
-
+	<Routes>
+		<Route path={URI.LIST} element={<CategoryList />}></Route>
+		<Route path={URI.SORT} element={<CategorySort />}></Route>
+	</Routes>
+);
