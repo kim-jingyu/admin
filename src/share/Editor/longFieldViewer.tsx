@@ -6,7 +6,7 @@ import Quill from "quill";
 import React, { useState } from "react";
 import { Op } from "quill/core";
 
-const ShortFieldViewer = ({ field, value, withPapago=false }) => {
+const LongFieldViewer = ({ field, value, withPapago=false }) => {
     const [quill] = useState(new Quill(document.createElement('div')));
 
     console.log(field, value)
@@ -54,4 +54,4 @@ const ShortFieldViewer = ({ field, value, withPapago=false }) => {
     )
 }
 
-export default ShortFieldViewer;
+export default LongFieldViewer;

@@ -7,9 +7,9 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isEmptyOps } from "utils/helper";
-import ShortFieldViewer from "./shortFieldViewer";
+import ShortFieldViewer from "../../../share/Editor/shortFieldViewer";
 
-import ShortWriteForm from "./shortWriteForm";
+import ShortWriteForm from "../../../share/Editor/shortWriteForm";
 import Button from "components/Form/Button";
 
 const SellerTranslation = () => {
@@ -110,7 +110,7 @@ const SellerTranslation = () => {
 					<div className="grid lg:grid-cols-2">
 						<div className="p-2 lg:border-r">
 							<div>
-								<div className="text-xl font-bold">한국어</div>
+								<div className="text-xl font-bold">원본</div>
 								<Card>
 									<div className="p-2">
 										<ShortFieldViewer field="name" value={sellerInfo?.name} withPapago={true}></ShortFieldViewer>
@@ -121,7 +121,7 @@ const SellerTranslation = () => {
 						</div>
 						<div className="p-2">
 							<div>
-								<div className="text-xl font-bold">일본어</div>
+								<div className="text-xl font-bold">번역본</div>
 								<Card>
 									<div className="p-2">
 										<ShortWriteForm

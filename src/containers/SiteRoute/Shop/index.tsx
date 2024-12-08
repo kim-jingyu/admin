@@ -2,7 +2,7 @@
 import React from "react";
 import { Routes, Route } from "react-router-dom";
 
-import ShopLists from "containers/Store/Shop/Lists";
+import ShopLists from "pages/Shop/Lists";
 
 export default () => (
     <Routes>
@@ -13,4 +13,3 @@ export default () => (
         </Route>
     </Routes>
 )
-

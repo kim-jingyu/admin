@@ -127,10 +127,6 @@ const menus = [
 				to: "/product/lists",
 			},
 			{
-				title: "상품번역",
-				to: "/product/translation",
-			},
-			{
 				title: "상품검수",
 				to: "/product/approval",
 			},
