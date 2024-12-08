@@ -44,7 +44,7 @@ const ManagerList = () => {
 			return {
 				items: ret.data.data.items,
 				page: ret.data.data.page,
-				limit: ret.data.data.total,
+				total: ret.data.data.total,
 			};
 		} catch (e) {
 			console.error("[fetchData] error", e);

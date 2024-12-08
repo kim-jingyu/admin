@@ -17,7 +17,7 @@ const ShopLists = () => {
 			return {
 				items: ret.data.data.items,
 				page: 1,
-				limit: ret.data.data.total,
+				total: ret.data.data.total,
 			};
 		} catch (e) {
 			console.error("[fetchData] error", e);

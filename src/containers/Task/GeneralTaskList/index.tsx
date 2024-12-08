@@ -13,6 +13,7 @@ import { useSearchParams } from "react-router-dom";
 import IconButton from "components/Form/Button/Icon";
 import excelIcon from "assets/logo/excel.png";
 import { commonClient } from "apis/common";
+import { voidPagingTableData } from "components/Table/Paging/helper";
 
 export interface RangePickerOption {
     label: string;
@@ -196,13 +197,8 @@ const GeneralTaskList = ({ columnInfos, children = <div></div>, rangePickerOptio
 
     const fetchData = async (page: number, limit: number) => {
         console.log("[fetchData] page, limit", page, limit, filterParams, fetchDataUrl)
-        const defaultData = {
-                items: [],
-                page: 1,
-                limit: 0
-        }
         if (_.isNil(filterParams)) {
-            return defaultData;
+            return voidPagingTableData;
         }
         const params = {
             page,
@@ -214,7 +210,7 @@ const GeneralTaskList = ({ columnInfos, children = <div></div>, rangePickerOptio
         console.log(ret.data)
         // return ret.data.data;
         if (!ret.data.success) {
-            return defaultData;
+            return voidPagingTableData;
         }
 
         return ret.data.data;

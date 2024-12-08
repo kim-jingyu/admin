@@ -19,7 +19,7 @@ export interface MultiSelectFilter {
 export interface PagingTableData {
     items: any[];
     page: number;
-    limit: number;
+    total: number;
 }
 
 export interface PagingTableProps extends CRUDTableProps {
@@ -56,7 +56,7 @@ const PagingTable = ({
     const fetchTableData = async () => {
         try {
             const ret = await fetchData(1, windowSize);
-            const { items: tempTableData, page: tempCurrentPage, limit: nData } = ret;
+            const { items: tempTableData, page: tempCurrentPage, total: nData } = ret;
             setNPage(Math.ceil(nData / windowSize));
             setCurrentPage(tempCurrentPage);
             setTableData(tempTableData);

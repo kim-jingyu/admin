@@ -7,7 +7,6 @@ import styles from "../Basic/styles.module.scss"
 import QuillResizeImage from "quill-resize-image";
 import loaderGif from "./loader.gif";
 import axios from "axios";
-import { ADMIN_SERVER_DOMAIN } from "config";
 import { adminClient } from "apis/admin";
 
 Quill.register("modules/imageResize", QuillResizeImage);
@@ -103,7 +102,7 @@ const QuillEditorWithImageUploader = ({ placeholder = " ", onQuillReady = (quill
         try {
             console.log("!!!!! FILE", file)
             // Step 1: Get signed URL from server
-            const response = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/s3/generate-s3-url`, {
+            const response = await adminClient.get(`/s3/generate-s3-url`, {
                 params: {
                     filename: file.name,
                     filetype: file.type

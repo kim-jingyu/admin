@@ -1,4 +1,3 @@
-import { ADMIN_SERVER_DOMAIN } from 'config';
 import axios from 'axios';
 import { adminClient } from 'apis/admin';
 
@@ -6,7 +5,7 @@ export const uploadCdnImg = async (file: File) => {
     try {
         console.log("!!!!! FILE", file)
         // Step 1: Get signed URL from server
-        const response = await adminClient.get(`${ADMIN_SERVER_DOMAIN}/s3/generate-s3-url`, {
+        const response = await adminClient.get(`/s3/generate-s3-url`, {
             params: {
                 filename: file.name,
                 filetype: file.type
