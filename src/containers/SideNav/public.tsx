@@ -1,6 +1,6 @@
 import React from "react";
 import SideNav from "components/SideNav";
-import { URI } from "constant/path";
+import { URI } from "common/path";
 
 const menus = [
 	// {

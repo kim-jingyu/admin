@@ -11,7 +11,7 @@ import { adminClient } from "apis/admin";
 import IconButton from "components/Form/Button/Icon";
 import { useNavigate } from "react-router-dom";
 import GeneralTaskList, { RangePickerOption } from "containers/Task/GeneralTaskList";
-import { URI } from "constant/path";
+import { URI } from "common/path";
 
 const RANGE_PICKER_OPTIONS: RangePickerOption[] = [
 	{

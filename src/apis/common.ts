@@ -4,7 +4,7 @@ import { Cookies } from "react-cookie";
 import { toast } from "react-toastify";
 import { adminClient } from "./admin";
 import { jwtDecode } from "jwt-decode";
-import { SERVER_DOMAIN } from "constant/config";
+import { SERVER_DOMAIN } from "common/config";
 const cookies = new Cookies();
 
 export const commonClient = axios.create({

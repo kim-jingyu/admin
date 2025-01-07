@@ -4,7 +4,7 @@ import IconButton from "components/Form/Button/Icon";
 import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
-import { URI } from "constant/path";
+import { URI } from "common/path";
 import _ from "lodash";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";

@@ -4,7 +4,7 @@ import Card from "components/Card";
 import Button from "components/Form/Button";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
 import Input, { InputFormat } from "components/Form/Input";
-import ImgDropper from "components/Form/Input/ImgDropper";
+import ImageDropper from "components/Form/Input/Image/ImageDropper";
 import InputUpperLabel from "components/Form/Input/Label/InputUpper";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
@@ -213,7 +213,7 @@ const ProductEditor = () => {
 										</div>
 									))}
 									<div className="w-40 h-40">
-										<ImgDropper onFilesSelected={onFilesSelected}></ImgDropper>
+										<ImageDropper onFilesSelected={onFilesSelected}></ImageDropper>
 									</div>
 								</div>
 							</div>

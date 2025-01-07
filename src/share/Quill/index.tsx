@@ -1,13 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
 import { VariableIcon } from "@heroicons/react/20/solid";
+import styles from 'components/Form/Editor/Quill/Basic/styles.module.scss';
 import { useModal } from 'components/Modal/Simple';
-import { useQuill } from 'react-quilljs';
-import Select from 'components/Form/Select';
-import Button from 'components/Form/Button';
 import _ from "lodash";
 import Quill from 'quill';
 import { Op } from 'quill/core';
-import styles from 'components/Form/Editor/Quill/Basic/styles.module.scss';
+import React, { useEffect, useRef, useState } from 'react';
+import { useQuill } from 'react-quilljs';
 
 // pink
 export const VARIABLE_BG_COLOR = "#ffcccc";

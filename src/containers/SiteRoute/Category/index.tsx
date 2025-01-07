@@ -1,4 +1,4 @@
-import { URI } from "constant/path";
+import { URI } from "common/path";
 import CategoryList from "pages/Category/List";
 import CategorySort from "pages/Category/List/sort";
 import React from "react";

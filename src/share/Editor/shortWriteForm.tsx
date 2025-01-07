@@ -11,17 +11,15 @@ const ShortWriteForm = ({ field, value = "", placeholder = "", onDataChanged = (
 
 	useEffect(() => {
 		formDataRef.current = { [field]: value };
-		console.log("[VariableWriteForm] useEffect [field]", field, placeholder);
-	}, [field, placeholder]);
+		onChange(field, value);
+	}, [field, value, placeholder]);
 
 	const onChange = (key, value) => {
-		console.log("[VariableWriteForm] onChange", key, value, formDataRef.current);
 		const newData = {
 			...formDataRef.current,
 			[key]: value,
 		};
 		formDataRef.current = newData;
-		console.log("@@@", formDataRef.current);
 		onDataChanged(newData);
 	};
 
@@ -40,12 +38,12 @@ const ShortWriteForm = ({ field, value = "", placeholder = "", onDataChanged = (
 					{/* <ArrowDownOnSquareIcon className="size-4" /> */}
 				</div>
 				<Input
+					value={formDataRef.current[field]}
 					placeholder={placeholder}
 					onChange={(v) => {
 						onChange(field, v);
 					}}
 					// value={value}
-					value={formDataRef.current[field]}
 					// buttonLabel="가져오기"
 				></Input>
 			</div>

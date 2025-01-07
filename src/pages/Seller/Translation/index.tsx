@@ -1,7 +1,7 @@
 import { adminClient } from "apis/admin";
 import { commonClient } from "apis/common";
 import Card from "components/Card";
-import { URI } from "constant/path";
+import { URI } from "common/path";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -11,6 +11,7 @@ import ShortFieldViewer from "../../../share/Editor/shortFieldViewer";
 
 import ShortWriteForm from "../../../share/Editor/shortWriteForm";
 import Button from "components/Form/Button";
+import { DEFAULT_LOCALE } from "common/constant";
 
 const SellerTranslation = () => {
 	const { sellerId } = useParams();
@@ -66,7 +67,7 @@ const SellerTranslation = () => {
 		}
 		const data = {
 			sellerId: parseInt(sellerId),
-			language: "ja",
+			locale: DEFAULT_LOCALE,
 			name: translatedFields.find((item) => item.key === "name")?.translatedValue,
 			description: translatedFields.find((item) => item.key === "description")?.translatedValue,
 		};

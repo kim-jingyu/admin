@@ -1,5 +1,5 @@
 import { AdminClient, adminClient } from "apis/admin";
-import { URI } from "constant/path";
+import { URI } from "common/path";
 import React, { useState, useEffect } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";

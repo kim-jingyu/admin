@@ -7,7 +7,7 @@ import { Route, Routes } from "react-router-dom";
 import ProductLists from "pages/Product/Lists";
 import ApprovalProductLists from "pages/Product/Lists/approval";
 import ProductEditor from "../../../pages/Product/Editor";
-import { URI } from "constant/path";
+import { URI } from "common/path";
 import ProductTranslation from "pages/Product/Translation";
 
 export default () => (

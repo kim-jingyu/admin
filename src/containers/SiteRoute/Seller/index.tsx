@@ -3,7 +3,7 @@ import { Routes, Route } from "react-router-dom";
 
 import SellerList from "pages/Seller/Lists";
 import SellerTranslation from "pages/Seller/Translation";
-import { URI } from "constant/path";
+import { URI } from "common/path";
 import ManagerList from "pages/Seller/Lists/manager";
 
 export default () => (

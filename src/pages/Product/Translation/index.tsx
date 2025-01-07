@@ -1,133 +1,110 @@
 import { adminClient } from "apis/admin";
 import { commonClient } from "apis/common";
+import QuillMadeArticle from "components/Article/QuillMade";
 import Card from "components/Card";
-import { URI } from "constant/path";
+import Button from "components/Form/Button";
+import { useModal } from "components/Modal/Simple";
 import _ from "lodash";
+import Quill from "quill";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { isEmptyOps } from "utils/helper";
-import Button from "components/Form/Button";
-import QuillWithVariable from "../../../share/Quill";
-import Quill from "quill";
 import { assembleQuillContentsWithFields } from "share/Editor/helper";
+import QuillWithVariable from "../../../share/Quill";
+import QuillOrigin from "share/Quill/origin";
+import { ProductData } from "share/Interface/product";
 import ShortFieldViewer from "share/Editor/shortFieldViewer";
+import { DEFAULT_LOCALE } from "common/constant";
 import ShortWriteForm from "share/Editor/shortWriteForm";
-import { useModal } from "components/Modal/Simple";
-import QuillMadeArticle from "components/Article/QuillMade";
+import { isEmptyOps } from "utils/helper";
 
 const ProductTranslation = () => {
 	const { productId } = useParams();
-	const [translated, setTranslated] = useState("");
 	const navigate = useNavigate();
-	// const [originQuill] = useState(new Quill(document.createElement('div')));
-	// const [transQuill] = useState(new Quill(document.createElement('div')));
-	const [productData, setProductData] = useState<any>({});
-	const [productTranslation, setProductTranlation] = useState<any>({});
-	const [originContents, setOriginContents] = useState([]);
-	const [translatedContents, setTranslatedContents] = useState([]);
-	// const [initialFormData, setInitialFormData] = useState({});
+	const [productData, setProductData] = useState<ProductData>({});
+	const [translationData, setTranslationData] = useState<ProductData>({});
 	const [originQuill, setOriginQuill] = useState(null);
 	const [transQuill, setTransQuill] = useState(null);
 	const [previewHtml, setPreviewHtml] = useState("");
-	const { Modal: PreviewModal, openModal: openPreviewModal, closeModal: closePreviewModal } = useModal({});
-
-	const [previewQuill, setPreviewQuill] = useState(new Quill(document.createElement("div")));
+	const [translatedFields, setTranslatedFields] = useState([]);
+	const { Modal: PreviewModal, openModal: openPreviewModal } = useModal();
 
 	useEffect(() => {
-		fetchProduct();
-		fetchProductTranslation();
+		fetchProductData();
+		fetchTranslationData();
 	}, [productId]);
 
-	useEffect(() => {
-		if (_.isNil(productData) || _.isNil(productData.contents)) {
-			return;
-		}
-		if (_.isNil(originQuill)) {
-			return;
-		}
-		const contents = productData.contents;
-		console.log("!!!!1", contents);
-		setOriginContents(contents);
-		console.log("[SET ORIGIN CONTENT BY UPDATE]", productData.contents);
-		originQuill.setContents(productData.contents);
-	}, [productData]);
-
-	useEffect(() => {
-		if (_.isNil(productTranslation) || _.isNil(productTranslation.contents)) {
-			return;
-		}
-		if (_.isNil(transQuill)) {
-			return;
-		}
-		const contents = productTranslation.contents;
-		console.log("!!!!2", contents);
-		setTranslatedContents(contents);
-		console.log("[SET TRANS CONTENT BY UPDATE]", productTranslation.contents);
-		transQuill.setContents(productTranslation.contents);
-	}, [productTranslation]);
-
-	const fetchProduct = async () => {
-		const ret = await commonClient.get(`/products/${productId}`);
-		setProductData(ret.data.data);
-		// const contents = ret.data.data.contents;
-		// console.log("!!!!1", contents);
-		// setOriginContents(contents);
-	};
-	
-	const fetchProductTranslation = async () => {
-		const ret = await commonClient.get(`/product-translations/${productId}`, { params: { locale: "jp" } });
-		setProductTranlation(ret.data.data);
-		// const contents = ret.data.data.contents;
-		// console.log("!!!!2", contents);
-		// setTranslatedContents(contents);
-	};
-
-	const onSave = async () => {
-		// if (translatedFields.some((field) => field.translatedValue === "" || isEmptyOps(field.translatedValue))) {
-		// 	toast.warn("모든 변수를 입력해주세요.");
-		// 	return false;
-		// }
-
-		// const originContents = originQuill.getContents();
-		const transContents = transQuill.getContents();
-
-		const data = {
-			productId: parseInt(productId),
-			locale: "ja",
-			name: "",
-			description: "",
-			contents: transContents,
-		};
-		// put
+	const fetchProductData = async () => {
 		try {
-			const ret = await adminClient.put(`/product-translations/${productId}`, data);
-			console.log(ret);
-			toast.success("저장이 완료되었습니다.");
-			return true;
-		} catch (e) {
-			console.error(e);
-			toast.error("변경사항 저장에 실패했습니다.");
+			const response = await commonClient.get(`/products/${productId}`);
+			setProductData(response.data.data);
+		} catch (error) {
+			toast.error("원본 데이터를 불러오는 중 오류가 발생했습니다.");
+		}
+	};
+
+	const fetchTranslationData = async () => {
+		try {
+			const response = await adminClient.get(`/product-translations/${productId}/${DEFAULT_LOCALE}`);
+			const translationData = response.data.data;
+			setTranslationData(translationData);
+			setTranslatedFields([
+				{ key: "name", translatedValue: translationData?.name },
+				{ key: "description", translatedValue: translationData?.description },
+			]);
+		} catch (error) {
+			toast.error("번역 데이터를 불러오는 중 오류가 발생했습니다.");
+		}
+	};
+
+	const onFormDataChanged = (data) => {
+		const newFields = translatedFields.map((field) => {
+			const { key, translatedValue } = field;
+			return {
+				...field,
+				translatedValue: data[key] ?? translatedValue,
+			};
+		});
+		setTranslatedFields(newFields);
+	};
+
+	const handleSave = async () => {
+		if (!transQuill) return;
+
+		if (translatedFields.some((field) => field.translatedValue === "" || isEmptyOps(field.translatedValue))) {
+			toast.warn("모든 변수를 입력해주세요.");
 			return false;
 		}
+		const translationContents = transQuill.getContents();
+		console.log(translationContents);
+		const payload = {
+			productId: parseInt(productId, 10),
+			locale: DEFAULT_LOCALE,
+			contents: translationContents.ops,
+			name: translatedFields.find((item) => item.key === "name")?.translatedValue,
+			description: translatedFields.find((item) => item.key === "description")?.translatedValue,
+		};
+
+		try {
+			await adminClient.post(`/product-translations`, payload);
+			toast.success("번역 내용이 성공적으로 저장되었습니다.");
+		} catch (error) {
+			toast.error("저장 중 오류가 발생했습니다.");
+		}
 	};
 
-	// const onOriginQuillReady = (quill) => {
-	// 	console.log("[ON ORIGIN QUILL READY]", quill, productData);
-	// 	setOriginQuill(quill);
-	// };
-
-	const createAndSetPreviewHtml = (contents, isTranslated) => {
-		// const fields = variableTableData;
-		// const shortFields = fields.map((elm) => ({ ...elm, type: PrescriptionTemplateFieldType.SHORT })); // because just table data. so, type is short
-		const newContents = assembleQuillContentsWithFields(contents, isTranslated);
-		console.log("[createAndSetPreviewHtml] newContents", newContents);
-		previewQuill.setContents(newContents);
-		setPreviewHtml(previewQuill.getSemanticHTML());
+	const handlePreview = (quill, isTranslated) => {
+		const contents = quill.getContents();
+		// const formattedContents = assembleQuillContentsWithFields(contents, isTranslated);
+		console.log(contents);
+		// setPreviewHtml(contents.ops);
+		// quill.setContents(newContents);
+		setPreviewHtml(quill.getSemanticHTML());
+		openPreviewModal();
 	};
 
 	return (
-		<>
+		<div className="p-4">
 			<Card>
 				<div className="p-2 flex flex-col space-y-2">
 					<div className="grid lg:grid-cols-2">
@@ -135,22 +112,13 @@ const ProductTranslation = () => {
 							<div>
 								<div className="text-xl font-bold">원본</div>
 								<Card>
-									{/* <div className="p-2">
-										<ShortFieldViewer field="name" value={sellerInfo?.name} withPapago={true}></ShortFieldViewer>
-										<ShortFieldViewer field="description" value={sellerInfo?.description} withPapago={true}></ShortFieldViewer>
-									</div> */}
-
-									<QuillWithVariable uid={"origin"}></QuillWithVariable>
-									<div className="flex justify-end me-2 mb-2">
-										<div>
-											<Button
-												onButtonClicked={() => {
-													createAndSetPreviewHtml(originQuill.getContents(), false);
-													openPreviewModal();
-												}}>
-												미리보기
-											</Button>
-										</div>
+									<div className="p-2">
+										<ShortFieldViewer field="name" value={productData?.name} withPapago={true}></ShortFieldViewer>
+										<ShortFieldViewer field="description" value={productData?.description} withPapago={true}></ShortFieldViewer>
+									</div>
+									<QuillOrigin uid="origin" onQuillReady={setOriginQuill} initialContents={productData?.contents} />
+									<div className="flex justify-end mt-2">
+										<Button onButtonClicked={() => handlePreview(originQuill, false)}>미리보기</Button>
 									</div>
 								</Card>
 							</div>
@@ -159,49 +127,32 @@ const ProductTranslation = () => {
 							<div>
 								<div className="text-xl font-bold">번역본</div>
 								<Card>
-									{/* <div className="p-2">
+									<div className="p-2">
 										<ShortWriteForm
 											field="name"
-											value={sellerInfo?.translatedName}
-											placeholder={sellerInfo?.name}
+											value={translationData?.name}
+											placeholder={productData?.name}
 											isForeignExample={true}
 											onDataChanged={onFormDataChanged}
 										/>
 										<ShortWriteForm
 											field="description"
-											value={sellerInfo?.translatedDescription}
-											placeholder={sellerInfo?.description}
+											value={translationData?.description}
+											placeholder={productData?.description}
 											isForeignExample={true}
 											onDataChanged={onFormDataChanged}
 										/>
-									</div> */}
-
-									<QuillWithVariable uid={"trans"}></QuillWithVariable>
-									<div className="flex justify-end me-2 mb-2">
-										<div>
-											<Button
-												onButtonClicked={() => {
-													createAndSetPreviewHtml(transQuill.getContents(), true);
-													openPreviewModal();
-												}}>
-												미리보기
-											</Button>
-										</div>
+									</div>
+									<QuillOrigin uid="trans" onQuillReady={setTransQuill} initialContents={translationData?.contents} />
+									<div className="flex justify-end mt-2">
+										<Button onButtonClicked={() => handlePreview(transQuill, true)}>미리보기</Button>
 									</div>
 								</Card>
 							</div>
 						</div>
 					</div>
 
-					{/* <div className="mb-2 px-2">
-						<h1 className="text-lg font-semibold">미리보기</h1>
-						<Card>
-							<div className="p-2">
-								<QuillMadeArticle htmlText={previewHtml}></QuillMadeArticle>
-							</div>
-						</Card>
-					</div> */}
-					<div className="flex justify-end space-x-2">
+					{/* <div className="flex justify-end space-x-2">
 						<div>
 							<Button
 								onButtonClicked={() => {
@@ -213,15 +164,26 @@ const ProductTranslation = () => {
 						<div>
 							<Button onButtonClicked={onSave}>저장</Button>
 						</div>
+					</div> */}
+				</div>
+				{/* 버튼 */}
+				{/* <div className="flex justify-end mt-4 space-x-2"></div> */}
+				<div className="flex justify-end space-x-2">
+					<div>
+						<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
+					</div>
+					<div>
+						<Button onButtonClicked={handleSave}>저장</Button>
 					</div>
 				</div>
 			</Card>
+
 			<PreviewModal>
 				<div>
 					<QuillMadeArticle htmlText={previewHtml}></QuillMadeArticle>
 				</div>
 			</PreviewModal>
-		</>
+		</div>
 	);
 };
 
