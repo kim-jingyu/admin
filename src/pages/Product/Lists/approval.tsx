@@ -8,12 +8,16 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import _ from "lodash";
 import { adminClient } from "apis/admin";
+import { ProductStatusEnum } from "common/constant";
 
 const ApprovalProductLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const fetchData = async () => {
 		try {
-			const ret = await adminClient.get(`/products`);
+			// const params = {
+			// 	statusList: statusList.length > 0 ? statusList.join(",") : undefined, // 콤마로 구분된 문자열 생성
+			// };
+			const ret = await adminClient.get(`/products`, { params: { statusList: ProductStatusEnum.PENDING.toString() } });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,

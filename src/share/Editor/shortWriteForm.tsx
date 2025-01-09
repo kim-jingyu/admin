@@ -11,7 +11,9 @@ const ShortWriteForm = ({ field, value = "", placeholder = "", onDataChanged = (
 
 	useEffect(() => {
 		formDataRef.current = { [field]: value };
-		onChange(field, value);
+		if (field && value) {
+			onChange(field, value);
+		}
 	}, [field, value, placeholder]);
 
 	const onChange = (key, value) => {

@@ -8,7 +8,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isEmptyOps } from "utils/helper";
 import ShortFieldViewer from "../../../share/Editor/shortFieldViewer";
-
 import ShortWriteForm from "../../../share/Editor/shortWriteForm";
 import Button from "components/Form/Button";
 import { DEFAULT_LOCALE } from "common/constant";
