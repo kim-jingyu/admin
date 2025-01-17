@@ -1,54 +1,34 @@
+import React, { useEffect, useState } from "react";
 import Input from "components/Form/Input";
-import _ from "lodash";
-import React, { useEffect, useRef, useState } from "react";
-import { randomString } from "utils/math";
 
-export const NAME_LIKE_FIELDS = ["이름", "name", "NAME"];
+interface ShortWriteFormProps {
+	field: string;
+	value?: string;
+	placeholder?: string;
+	showFieldLabel?: boolean;
+	onDataChanged?: (data: Record<string, string>) => void;
+}
 
-const ShortWriteForm = ({ field, value = "", placeholder = "", onDataChanged = (data) => {}, isForeignExample = false }) => {
-	const formDataRef = useRef({});
-	const [refreshKey, setRefreshKey] = useState(randomString());
+const ShortWriteForm: React.FC<ShortWriteFormProps> = ({ field, value = "", placeholder = "", showFieldLabel = false, onDataChanged = () => {} }) => {
+	const [inputValue, setInputValue] = useState(value);
 
+	// 외부에서 `value`가 변경될 때 내부 상태를 동기화
 	useEffect(() => {
-		formDataRef.current = { [field]: value };
-		if (field && value) {
-			onChange(field, value);
-		}
-	}, [field, value, placeholder]);
+		setInputValue(value || "");
+	}, [value]);
 
-	const onChange = (key, value) => {
-		const newData = {
-			...formDataRef.current,
-			[key]: value,
-		};
-		formDataRef.current = newData;
-		onDataChanged(newData);
+	const handleChange = (newValue: string) => {
+		setInputValue(newValue);
+		// 상위 컴포넌트에 전달
+		onDataChanged({ [field]: newValue });
 	};
 
-	if (_.isNil(field) || _.isNil(placeholder)) {
-		return null;
-	}
+	if (!field) return null;
 
 	return (
-		<div className="flex flex-col space-y-2" key={refreshKey}>
-			<div key={field}>
-				<div className="flex justify-between">
-					<h1 className="font-semibold text-sm mb-[2.5px]">{field}</h1>
-					{/* <div className="cursor-pointer" onClick={() => {
-                        onChange(field.key, exampleText);
-                    }}> */}
-					{/* <ArrowDownOnSquareIcon className="size-4" /> */}
-				</div>
-				<Input
-					value={formDataRef.current[field]}
-					placeholder={placeholder}
-					onChange={(v) => {
-						onChange(field, v);
-					}}
-					// value={value}
-					// buttonLabel="가져오기"
-				></Input>
-			</div>
+		<div className="flex flex-col space-y-2">
+			{showFieldLabel && field && <h1 className="font-semibold text-sm">{field}</h1>}
+			<Input value={inputValue} placeholder={placeholder} onChange={handleChange} />
 		</div>
 	);
 };

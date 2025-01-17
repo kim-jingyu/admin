@@ -128,14 +128,14 @@ const SellerTranslation = () => {
 											field="name"
 											value={sellerInfo?.translatedName}
 											placeholder={sellerInfo?.name}
-											isForeignExample={true}
+											// isForeignExample={true}
 											onDataChanged={onFormDataChanged}
 										/>
 										<ShortWriteForm
 											field="description"
 											value={sellerInfo?.translatedDescription}
 											placeholder={sellerInfo?.description}
-											isForeignExample={true}
+											// isForeignExample={true}
 											onDataChanged={onFormDataChanged}
 										/>
 									</div>

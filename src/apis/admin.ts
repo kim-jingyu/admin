@@ -95,7 +95,7 @@ adminClient.interceptors.request.use(
     config => {
         // 모든 요청의 header에 access-token 추가
         // 또는 로컬 스토리지나 상태에서 가져온 토큰
-        config.headers['Authorization'] = 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJsb2dpbklkIjoiYWRtaW4iLCJzdWIiOiJhZG1pbiIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTczNjIzNjQ3MSwiZXhwIjoxNzQ0MDEyNDcxfQ.cE2DzbWH3-mJ6rP7dYjfJph4eJoHgNfKig1jxHR5l5o';
+        config.headers['Authorization'] = 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJsb2dpbklkIjoiYWRtaW4iLCJzdWIiOiJhZG1pbiIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTczNjgzODE4NSwiZXhwIjoxNzQ0NjE0MTg1fQ.jGqu6MyrImOPD6ZudLFbaLoDDcrMww-Se6ghMNTOibM';
         return config;
     },
     error => {

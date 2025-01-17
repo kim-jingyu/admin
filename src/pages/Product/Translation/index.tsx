@@ -1,16 +1,13 @@
 import { adminClient } from "apis/admin";
-import { commonClient } from "apis/common";
+import { DEFAULT_LOCALE } from "common/constant";
 import Card from "components/Card";
 import Button from "components/Form/Button";
-import { useModal } from "components/Modal/Simple";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import ShortFieldViewer from "share/Editor/shortFieldViewer";
 import ShortWriteForm from "share/Editor/shortWriteForm";
-import { DEFAULT_LOCALE } from "common/constant";
-import QuillMadeArticle from "components/Article/QuillMade";
-import QuillOrigin from "share/Quill/origin";
+import QuillEditor from "share/Quill/editor";
 
 const ProductTranslation = () => {
 	const { productId } = useParams();
@@ -18,19 +15,21 @@ const ProductTranslation = () => {
 	const [productData, setProductData] = useState(null);
 	const [translatedFields, setTranslatedFields] = useState([]);
 	const [translatedOptions, setTranslatedOptions] = useState([]);
-	const [translatedContents, setTranslatedContents] = useState("");
-
+	const [translatedContents, setTranslatedContents] = useState(null);
 	const [originalContents, setOriginalContents] = useState(null);
 	const [quillEditor, setQuillEditor] = useState(null);
+	const [expandedOptions, setExpandedOptions] = useState({}); // 접기/펼치기 상태
 
 	useEffect(() => {
-		fetchProductData();
-		fetchTranslationData();
+		if (productId) {
+			fetchProductData();
+			fetchTranslationData();
+		}
 	}, [productId]);
 
 	const fetchProductData = async () => {
 		try {
-			const response = await commonClient.get(`/products/${productId}`);
+			const response = await adminClient.get(`/products/${productId}`);
 			const product = response.data.data;
 
 			setProductData(product);
@@ -53,6 +52,13 @@ const ProductTranslation = () => {
 				})),
 			}));
 			setTranslatedOptions(options);
+
+			// 옵션 접기/펼치기 상태 초기화
+			const defaultExpandedState = options.reduce((acc, option) => {
+				acc[option.optionId] = true;
+				return acc;
+			}, {});
+			setExpandedOptions(defaultExpandedState);
 		} catch (error) {
 			toast.error("원본 데이터를 불러오는 중 오류가 발생했습니다.");
 		}
@@ -61,43 +67,107 @@ const ProductTranslation = () => {
 	const fetchTranslationData = async () => {
 		try {
 			const response = await adminClient.get(`/product-translations/${productId}/${DEFAULT_LOCALE}`);
-			const translationData = response.data.data || {};
+			const translationData = response.data.data;
 
-			setTranslatedFields((prev) =>
-				prev.map((field) => ({
+			// 상품 번역 필드 업데이트
+			setTranslatedFields((prevFields) =>
+				prevFields.map((field) => ({
 					...field,
-					translatedValue: translationData[field.key] || "",
+					translatedValue: translationData.product[field.key] || "",
 				}))
 			);
 
-			setTranslatedContents(translationData.contents || "");
+			// 콘텐츠 번역 데이터 업데이트
+			setTranslatedContents(translationData.product.contents || null);
+
+			console.log(translationData.options);
+			// 옵션 번역 데이터만 가져오기
+			const translatedOptions = translationData.options.map((option) => ({
+				optionId: option.optionId,
+				translatedName: option.name,
+				values: option.values.map((value) => ({
+					valueId: value.valueId,
+					translatedValue: value.value,
+				})),
+			}));
+
+			// `translatedOptions`와 `product.options` 결합
+			combineOptionsWithTranslations(translatedOptions);
 		} catch (error) {
 			toast.warn("번역 데이터를 불러오지 못했습니다.");
 		}
 	};
 
+	const combineOptionsWithTranslations = (translatedOptions) => {
+		setTranslatedOptions((prevOptions) =>
+			prevOptions.map((option) => {
+				const translatedOption = translatedOptions.find((tOption) => tOption.optionId === option.optionId);
+
+				return {
+					...option,
+					translatedName: translatedOption?.translatedName || "",
+					values: option.values.map((value) => {
+						const translatedValue = translatedOption?.values.find((tValue) => tValue.valueId === value.valueId);
+
+						return {
+							...value,
+							translatedValue: translatedValue?.translatedValue || "",
+						};
+					}),
+				};
+			})
+		);
+	};
+
+	const toggleOption = (optionId) => {
+		setExpandedOptions((prev) => ({
+			...prev,
+			[optionId]: !prev[optionId],
+		}));
+	};
+
 	const handleSave = async () => {
-		if (translatedFields.some((field) => !field.translatedValue)) {
-			toast.warn("모든 필드를 입력해주세요.");
+		// 필드 값 검증
+		const missingField = translatedFields.find((field) => !field.translatedValue?.trim());
+		if (missingField) {
+			toast.warn(`"${missingField.key}" 항목을 입력해주세요.`);
 			return;
 		}
 
+		// contents 값 검증
+		if (!quillEditor?.getContents()?.ops?.length) {
+			toast.warn("Contents를 입력해주세요.");
+			return;
+		}
+
+		// 옵션 값 검증
+		const incompleteOption = translatedOptions.find(
+			(option) => !option.translatedName?.trim() || option.values.some((value) => !value.translatedValue?.trim())
+		);
+
+		if (incompleteOption) {
+			toast.warn(`"${incompleteOption.name}" 옵션 또는 그 값들 중 번역되지 않은 항목이 있습니다.`);
+			return;
+		}
+
+		// 페이로드 생성
 		const payload = {
 			productId: parseInt(productId, 10),
 			locale: DEFAULT_LOCALE,
 			name: translatedFields.find((field) => field.key === "name")?.translatedValue,
 			description: translatedFields.find((field) => field.key === "description")?.translatedValue,
-			contents: quillEditor?.getContents(),
+			contents: quillEditor?.getContents()?.ops,
 			options: translatedOptions.map((option) => ({
 				optionId: option.optionId,
-				translatedName: option.translatedName,
+				name: option.translatedName,
 				values: option.values.map((value) => ({
 					valueId: value.valueId,
-					translatedValue: value.translatedValue,
+					value: value.translatedValue,
 				})),
 			})),
 		};
 
+		// API 호출
 		try {
 			await adminClient.post(`/product-translations`, payload);
 			toast.success("번역 내용이 성공적으로 저장되었습니다.");
@@ -107,7 +177,13 @@ const ProductTranslation = () => {
 	};
 
 	const onFieldTranslationChanged = (key, value) => {
-		setTranslatedFields((prev) => prev.map((field) => (field.key === key ? { ...field, translatedValue: value } : field)));
+		// 값이 없거나 값이 이전 값과 같으면 상태를 업데이트하지 않음
+		if (!value) {
+			toast.warn(`${key} 값을 입력해주세요.`);
+			return;
+		}
+
+		setTranslatedFields((prevFields) => prevFields.map((field) => (field.key === key ? { ...field, translatedValue: value } : field)));
 	};
 
 	const onOptionTranslationChanged = (optionId, field, value) => {
@@ -133,20 +209,18 @@ const ProductTranslation = () => {
 				<div className="p-2 flex flex-col space-y-4">
 					{/* 상품 번역 */}
 					<div className="grid lg:grid-cols-2 gap-4">
-						{/* 원본 */}
 						<div>
 							<h2 className="text-xl font-bold">상품 원본</h2>
 							<Card>
 								<div className="p-2">
 									{translatedFields.map((field) => (
-										<ShortFieldViewer key={field.key} field={field.key} value={field.original} />
+										<ShortFieldViewer key={field.key} value={field.original} field={field.key} />
 									))}
-									{/* <QuillEditor uid="original" readOnly={true} initialContents={originalContents} /> */}
-									<QuillOrigin uid="original" onQuillReady={setQuillEditor} initialContents={productData?.contents} />
+									<h2 className="font-semibold text-sm">contents</h2>
+									<QuillEditor uid="original" readOnly={true} initialContents={originalContents} />
 								</div>
 							</Card>
 						</div>
-						{/* 번역 */}
 						<div>
 							<h2 className="text-xl font-bold">상품 번역</h2>
 							<Card>
@@ -154,14 +228,15 @@ const ProductTranslation = () => {
 									{translatedFields.map((field) => (
 										<ShortWriteForm
 											key={field.key}
-											field={field.key}
 											value={field.translatedValue}
+											field={field.key}
 											placeholder={field.original}
-											onDataChanged={(value) => onFieldTranslationChanged(field.key, value)}
+											showFieldLabel={true}
+											onDataChanged={(val) => onFieldTranslationChanged(field.key, val[field.key])}
 										/>
 									))}
-									{/* <QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} /> */}
-									<QuillOrigin uid="trans" onQuillReady={setQuillEditor} initialContents={translatedContents} />
+									<h2 className="font-semibold text-sm">contents</h2>
+									<QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} />
 								</div>
 							</Card>
 						</div>
@@ -173,22 +248,36 @@ const ProductTranslation = () => {
 						{translatedOptions.map((option) => (
 							<Card key={option.optionId} className="mb-4">
 								<div className="p-2">
-									<ShortWriteForm
-										field={`option-${option.optionId}`}
-										value={option.translatedName}
-										placeholder={option.name}
-										onDataChanged={(value) => onOptionTranslationChanged(option.optionId, "translatedName", value)}
-									/>
-									{option.values.map((value) => (
-										<div key={value.valueId} className="pl-4">
-											<ShortWriteForm
-												field={`value-${value.valueId}`}
-												value={value.translatedValue}
-												placeholder={value.value}
-												onDataChanged={(val) => onOptionValueTranslationChanged(option.optionId, value.valueId, val)}
-											/>
-										</div>
-									))}
+									<div className="flex items-center space-x-4">
+										<button
+											onClick={() => toggleOption(option.optionId)}
+											className="text-lg font-bold w-8 h-8 flex items-center justify-center bg-gray-200 rounded-full">
+											{expandedOptions[option.optionId] ? "-" : "+"}
+										</button>
+										<span className="text-sm text-gray-500 w-10 truncate">{option.name}</span>
+										<ShortWriteForm
+											field={`option-${option.optionId}`}
+											value={option.translatedName}
+											placeholder="번역된 옵션 이름"
+											onDataChanged={(val) =>
+												onOptionTranslationChanged(option.optionId, "translatedName", val[`option-${option.optionId}`])
+											}
+										/>
+									</div>
+									{expandedOptions[option.optionId] &&
+										option.values.map((value) => (
+											<div key={value.valueId} className="pl-8 flex items-center space-x-4">
+												<span className="text-sm text-gray-500 w-10 truncate">{value.value}</span>
+												<ShortWriteForm
+													field={`value-${value.valueId}`}
+													value={value.translatedValue}
+													placeholder="번역된 옵션 값"
+													onDataChanged={(val) =>
+														onOptionValueTranslationChanged(option.optionId, value.valueId, val[`value-${value.valueId}`])
+													}
+												/>
+											</div>
+										))}
 								</div>
 							</Card>
 						))}
