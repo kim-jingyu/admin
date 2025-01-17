@@ -3,7 +3,7 @@ import { formatDateTime } from "components/Table/Simple/presets";
 
 export const columns: Column[] = [
 	{
-		field: "staffId",
+		field: "adminId",
 		label: "직원ID",
 		visible: true,
 		creatable: true,
@@ -13,7 +13,7 @@ export const columns: Column[] = [
 		label: "비밀번호",
 		visible: false,
 		creatable: true,
-		editable: true,
+		editable: false,
 	},
 	{
 		field: "name",

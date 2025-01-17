@@ -72,7 +72,7 @@ const menus = [
 		subMenus: [
 			{
 				title: "직원목록",
-				to: "/staff/lists",
+				to: "/admin/lists",
 			},
 		],
 	},

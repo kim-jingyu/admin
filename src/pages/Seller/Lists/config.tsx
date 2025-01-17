@@ -11,7 +11,7 @@ export const sellerListColumns: Column[] = [
 	},
 	{
 		field: "name",
-		label: "이름",
+		label: "스토어명",
 		visible: true,
 		creatable: true,
 		editable: true,
@@ -20,7 +20,7 @@ export const sellerListColumns: Column[] = [
 		field: "password",
 		label: "비밀번호",
 		visible: false,
-		creatable: true,
+		creatable: false,
 		editable: false,
 	},
 	{
@@ -41,15 +41,22 @@ export const sellerListColumns: Column[] = [
 		field: "status",
 		label: "상태",
 		visible: true,
-		creatable: true,
-		editable: true,
+		creatable: false,
+		editable: false,
 	},
 	{
 		field: "logoUrl",
 		label: "로고주소",
 		visible: true,
-		creatable: true,
-		editable: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "imageUrl",
+		label: "이미지주소",
+		visible: true,
+		creatable: false,
+		editable: false,
 	},
 	{
 		field: "managers",
@@ -69,6 +76,13 @@ export const sellerListColumns: Column[] = [
 		label: "수정일",
 		visible: true,
 		render: formatDateTime,
+	},
+	{
+		field: "translations",
+		label: "번역",
+		visible: false,
+		creatable: false,
+		editable: false,
 	},
 ];
 

@@ -1,19 +1,18 @@
-import React, { useState } from "react";
-import PagingTable from "components/Table/Paging";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import { columns } from "./config";
-import axios from "axios";
-import { toast } from "react-toastify";
-import _ from "lodash";
 import { adminClient } from "apis/admin";
+import Card from "components/Card";
+import PagingTable from "components/Table/Paging";
+import { voidPagingTableData } from "components/Table/Paging/helper";
+import PageTitle from "components/Title/Page";
+import _ from "lodash";
+import React, { useState } from "react";
+import { toast } from "react-toastify";
+import { columns } from "./config";
 
-const StaffLists = () => {
+const AdminLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const fetchData = async () => {
 		try {
-			const ret = await adminClient.get(`/staffs`);
+			const ret = await adminClient.get(`/admins`);
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -29,13 +28,13 @@ const StaffLists = () => {
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
-			const ret = await adminClient.post(`/staffs`, data);
+			const ret = await adminClient.post(`/admins`, data);
 			console.log("[onCreate] ret", ret);
-			toast.success("staff saved successfully");
+			toast.success("admin saved successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onCreate] error", e);
-			toast.error("Failed to save staff");
+			toast.error("Failed to save admin");
 		}
 		return true;
 	};
@@ -43,34 +42,34 @@ const StaffLists = () => {
 	const onEdit = async (data) => {
 		console.log("[onEdit] callback", data);
 		try {
-			if (_.isNil(data.staffId)) {
-				throw new Error("staffId is required");
+			if (_.isNil(data.adminId)) {
+				throw new Error("adminId is required");
 			}
-			const ret = await adminClient.put(`/staffs/${data.staffId}`, _.omit(data, ["staffId"]));
+			const ret = await adminClient.put(`/admins/${data.adminId}`, _.omit(data, ["adminId"]));
 			console.log("[onEdit] ret", ret);
-			toast.success("staff updated successfully");
+			toast.success("admin updated successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onEdit] error", e);
-			toast.error("Failed to update staff");
+			toast.error("Failed to update admin");
 		}
 		return true;
 	};
 
 	const onDelete = async (data) => {
 		console.log("[onDelete] callback", data);
-		const ok = window.confirm("Are you sure to delete this staff?");
+		const ok = window.confirm("Are you sure to delete this admin?");
 		if (!ok) {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/staffs/${data.staffId}`);
+			const ret = await adminClient.delete(`/admins/${data.adminId}`);
 			console.log("[onDelete] ret", ret);
-			toast.success("staff deleted successfully");
+			toast.success("admin deleted successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete staff");
+			toast.error("Failed to delete admin");
 		}
 		return true;
 	};
@@ -93,4 +92,4 @@ const StaffLists = () => {
 	);
 };
 
-export default StaffLists;
+export default AdminLists;
