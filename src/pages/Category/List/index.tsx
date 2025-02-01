@@ -8,8 +8,13 @@ import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { applyCategorySelectable } from "utils/helper";
 import { columns } from "./config";
+import IconButton from "components/Form/Button/Icon";
+import { URI } from "common/path";
+import { useNavigate } from "react-router-dom";
 
 const CategoryList = () => {
+	const navigate = useNavigate();
+
 	const [categories, setCategories] = useState([]);
 	const [categoryInfos, setCategoryInfos] = useState([]);
 	const [isLoading, setIsLoading] = useState(false);
@@ -102,7 +107,27 @@ const CategoryList = () => {
 		return true;
 	};
 
-	const columnInfoWithSelectable = applyCategorySelectable(columns, categoryInfos);
+	const columnInfosWithTask = [
+		{
+			field: "task",
+			label: "작업",
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={() => {
+						navigate(`${URI.CATEGORY_EDITOR}/${row.categoryId}`);
+					}}>
+					<div className="text-xs">수정</div>
+				</IconButton>
+			),
+			// align: "center",
+		},
+		...columns?.map((info) => {
+			return info;
+		}),
+	];
+	const columnInfoWithSelectable = applyCategorySelectable(columnInfosWithTask, categoryInfos);
 
 	return (
 		<Card>
@@ -113,6 +138,7 @@ const CategoryList = () => {
 					fetchData={fetchData}
 					columns={columnInfoWithSelectable}
 					isCrudable={true}
+					isEditable={false}
 					onCreate={onCreate}
 					onEdit={onEdit}
 					onDelete={onDelete}

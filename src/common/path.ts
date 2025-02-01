@@ -1,15 +1,16 @@
 export const URI = {
-    LIST: 'list',
-    SELLER_LIST: '/seller/list',
-    MANAGER_LIST: '/manager/list',
-    SELLER_MANAGER_LIST: '/seller/manager/list',
-    CATEGORY_LIST: '/category/list',
+	LIST: "list",
+	SELLER_LIST: "/seller/list",
+	MANAGER_LIST: "/manager/list",
+	SELLER_MANAGER_LIST: "/seller/manager/list",
+	CATEGORY_LIST: "/category/list",
 
-    SORT: '/sort',
-    CATEGORY_SORT: '/category/sort',
+	SORT: "/sort",
+	CATEGORY_SORT: "/category/sort",
+    CATEGORY_EDITOR: "/category/editor",
+    EDITOR: "/editor",
 
-    TRANSLATION_EDITOR: '/translation/editor',
-    SELLER_TRANSLATION_EDITOR: '/seller/translation/editor',
-    PRODUCT_TRANSLATION_EDITOR: '/product/translation/editor',
-
-}
+	TRANSLATION_EDITOR: "/translation/editor",
+	SELLER_TRANSLATION_EDITOR: "/seller/translation/editor",
+	PRODUCT_TRANSLATION_EDITOR: "/product/translation/editor",
+};

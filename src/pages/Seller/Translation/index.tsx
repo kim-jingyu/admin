@@ -130,6 +130,7 @@ const SellerTranslation = () => {
 											placeholder={sellerInfo?.name}
 											// isForeignExample={true}
 											onDataChanged={onFormDataChanged}
+											showFieldLabel={true}
 										/>
 										<ShortWriteForm
 											field="description"
@@ -137,6 +138,7 @@ const SellerTranslation = () => {
 											placeholder={sellerInfo?.description}
 											// isForeignExample={true}
 											onDataChanged={onFormDataChanged}
+											showFieldLabel={true}
 										/>
 									</div>
 								</Card>

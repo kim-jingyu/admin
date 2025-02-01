@@ -214,7 +214,7 @@ const ProductTranslation = () => {
 							<Card>
 								<div className="p-2">
 									{translatedFields.map((field) => (
-										<ShortFieldViewer key={field.key} value={field.original} field={field.key} />
+										<ShortFieldViewer key={field.key} value={field.original} field={field.key} withPapago={true} />
 									))}
 									<h2 className="font-semibold text-sm">contents</h2>
 									<QuillEditor uid="original" readOnly={true} initialContents={originalContents} />
@@ -246,7 +246,7 @@ const ProductTranslation = () => {
 					<div>
 						<h2 className="text-xl font-bold">옵션 번역</h2>
 						{translatedOptions.map((option) => (
-							<Card key={option.optionId} className="mb-4">
+							<Card key={option.optionId}>
 								<div className="p-2">
 									<div className="flex items-center space-x-4">
 										<button
