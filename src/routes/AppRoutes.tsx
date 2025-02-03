@@ -12,6 +12,7 @@ import CategoryRoute from "routes/Category";
 import ProductRoute from "routes/Product";
 import PromotionRoute from "routes/Promotion";
 import ProfileRoute from "routes/Profile";
+import OrderRoute from "routes/Order";
 
 import UserRoute from "routes/User";
 import SellerRoute from "routes/Seller";
@@ -89,6 +90,13 @@ const AppRoutes: React.FC = () => {
 							element={
 								<PrivateRoute>
 									<ProfileRoute />
+								</PrivateRoute>
+							}></Route>
+						<Route
+							path="/order/*"
+							element={
+								<PrivateRoute>
+									<OrderRoute />
 								</PrivateRoute>
 							}></Route>
 						{/* </PrivateRoute> */}
