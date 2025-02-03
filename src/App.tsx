@@ -1,20 +1,17 @@
-import React from 'react';
+import React, { useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import PublicSideNav from 'containers/SideNav/public';
-import PublicSiteRoute from 'containers/SiteRoute/public';
 
 import "./App.scss";
+import SpinnerMedium from "components/Spinner/Medium";
+import AppRoutes from "routes/AppRoutes";
 
-
-function App() {
-  return (
-    <div className="main-container">
-      <PublicSideNav></PublicSideNav>
-      <div className="main-content">
-        <PublicSiteRoute></PublicSiteRoute>
-      </div>
-    </div>
-  );
-}
+const App: React.FC = () => {
+	return (
+		<div className="">
+			{/* <PublicTopNav></PublicTopNav> */}
+			<AppRoutes />
+		</div>
+	);
+};
 
 export default App;

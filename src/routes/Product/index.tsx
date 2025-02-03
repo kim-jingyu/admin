@@ -6,7 +6,7 @@ import { Route, Routes } from "react-router-dom";
 // import CategoryLists from "pages/Category/Lists";
 import ProductLists from "pages/Product/Lists";
 import ApprovalProductLists from "pages/Product/Lists/approval";
-import ProductEditor from "../../../pages/Product/Editor";
+import ProductEditor from "../../pages/Product/Editor";
 import { URI } from "common/path";
 import ProductTranslation from "pages/Product/Translation";
 

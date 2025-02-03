@@ -1,6 +1,5 @@
-import React from 'react';
 import logo from 'assets/logo/logo-no-background.png';
-import Card from 'components/Card';
+import React from 'react';
 
 const Home = () => {
     return (

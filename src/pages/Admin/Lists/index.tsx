@@ -47,7 +47,7 @@ const AdminLists = () => {
 			}
 			const ret = await adminClient.put(`/admins/${data.adminId}`, _.omit(data, ["adminId"]));
 			console.log("[onEdit] ret", ret);
-			toast.success("admin updated successfully");
+			toast.success(`admin updated successfully\npassword:${ret.data.data.password}`);
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onEdit] error", e);

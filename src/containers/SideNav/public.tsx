@@ -3,70 +3,6 @@ import SideNav from "components/SideNav";
 import { URI } from "common/path";
 
 const menus = [
-	// {
-	//     title: "Main",
-	//     subMenus: [
-	//         {
-	//             title: "Home",
-	//             to: "/main/home",
-	//         },
-	//     ],
-	// },
-	// {
-	//     title: "Shop",
-	//     subMenus: [
-	//         {
-	//             title: "Lists",
-	//             to: "/shop/lists",
-	//         },
-	//         // {
-	//         //     title: "Lists",
-	//         //     to: "/product/lists",
-	//         // },
-	//         // {
-	//         //     title: "Overviews",
-	//         //     to: "/product/overviews",
-	//         // },
-	//         // {
-	//         //     title: "Features",
-	//         //     to: "/product/features",
-	//         // },
-	//     ],
-	// },
-	// {
-	//     title: "Category",
-	//     subMenus: [
-	//         {
-	//             title: "Lists",
-	//             to: "/category/lists",
-	//         },
-	//         // {
-	//         //     title: "Lists",
-	//         //     to: "/category/lists",
-	//         // },
-	//     ],
-	// },
-	// {
-	//     title: "Product",
-	//     subMenus: [
-	//         {
-	//             title: "Lists",
-	//             to: "/product/lists",
-	//         },
-	//         {
-	//             title: "Editor",
-	//             to: "/product/editor",
-	//         },
-	//         // {
-	//         //     title: "Overviews",
-	//         //     to: "/product/overviews",
-	//         // },
-	//         // {
-	//         //     title: "Features",
-	//         //     to: "/product/features",
-	//         // },
-	//     ],
-	// },
 	{
 		title: "직원관리",
 		subMenus: [
@@ -104,6 +40,23 @@ const menus = [
 			//     title: "회원관리",
 			//     to: "/user/editor",
 			// },
+		],
+	},
+	{
+		title: "서비스관리",
+		subMenus: [
+			// {
+			// 	title: "프로모션",
+			// 	to: "/promotion/promotion",
+			// },
+			{
+				title: "배너",
+				to: "/promotion/banner",
+			},
+			{
+				title: "쿠폰",
+				to: "/promotion/coupon",
+			},
 		],
 	},
 	{
@@ -180,21 +133,8 @@ const menus = [
 		],
 	},
 	{
-		title: "프로모션 및 광고",
-		subMenus: [
-			{
-				title: "프로모션",
-				to: "/promotion/promotion",
-			},
-			{
-				title: "광고",
-				to: "/promotion/ad",
-			},
-			{
-				title: "쿠폰",
-				to: "/promotion/coupon",
-			},
-		],
+		title: "내정보",
+		to: "/profile",
 	},
 	// {
 	//     title: "Order",
