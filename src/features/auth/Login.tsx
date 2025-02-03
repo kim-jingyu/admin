@@ -11,13 +11,15 @@ const Login: React.FC = () => {
 		e.preventDefault();
 		try {
 			const response = await authService.login(userId, password);
+			console.log(response);
 
-			if (response.status === 201) {
+			if (response.statusCode === 201) {
 				// Save the access token in localStorage
 				// const { access_token } = response.data.data;
 				// localStorage.setItem("access_token", access_token);
 				alert("Login successful!");
-				navigate("/");
+				// navigate("/");
+				window.location.href = "/";
 			}
 		} catch (error) {
 			console.error("Login failed:", error);

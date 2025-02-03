@@ -44,7 +44,7 @@ const getCurrentUser = async () => {
 const logout = () => {
 	localStorage.removeItem("access_token");
 	localStorage.removeItem("refresh_token");
-	window.location.href = "/login"; // Redirect to login page
+	// window.location.href = "/login"; // Redirect to login page
 };
 
 export const authService = {

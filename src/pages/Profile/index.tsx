@@ -9,6 +9,7 @@ import { formatDate } from "components/Table/Simple/presets";
 import { toast } from "react-toastify";
 import PageTitle from "components/Title/Page";
 import authClient from "apis/auth";
+import { authService } from "services/authService";
 
 const ProfilePage = () => {
 	const [cookies, setCookie, removeCookie] = useCookies();
@@ -105,8 +106,9 @@ const ProfilePage = () => {
 		// console.log("[MyAccount] onLogoutRequested");
 		// const ret = await authClient.post("/logout");
 		// console.log("[MyAccount] onLogout ret", ret.data);
-		localStorage.removeItem("refreshToken");
-		removeCookie("Authorization", { path: "/" });
+		// localStorage.removeItem("refreshToken");
+		// removeCookie("Authorization", { path: "/" });
+		authService.logout();
 		toast.success("로그아웃 되었습니다.");
 		navigate("/login");
 	};
