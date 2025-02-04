@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import axios from "axios";
 import { adminClient } from "apis/admin";
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { uploadCdnImg } from "utils/file";
 
 const CategoryEditor = () => {
@@ -76,7 +75,7 @@ const CategoryEditor = () => {
 
 	return (
 		<div className="max-w-4xl mx-auto p-6 bg-white shadow-md rounded-lg mt-10">
-			<h1 className="text-2xl font-bold text-gray-800 mb-6">Edit Category</h1>
+			<h1 className="text-2xl font-bold text-gray-800 mb-6">카테고리 수정</h1>
 			<form onSubmit={handleSubmit} className="space-y-4">
 				<div>
 					<label className="block text-gray-700 font-semibold">Name</label>

@@ -85,6 +85,8 @@ const AppRoutes: React.FC = () => {
 									<PromotionRoute />
 								</PrivateRoute>
 							}></Route>
+
+						{/* <Route path="/banner/:bannerId" element={<BannerEditorPage />}></Route> */}
 						<Route
 							path="/profile/*"
 							element={

@@ -1,17 +1,15 @@
-import React, { useState } from "react";
-import PagingTable from "components/Table/Paging";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import { columns } from "./config";
-import axios from "axios";
-import { toast } from "react-toastify";
-import _ from "lodash";
 import { adminClient } from "apis/admin";
-import IconButton from "components/Form/Button/Icon";
-import { useNavigate } from "react-router-dom";
-import GeneralTaskList, { RangePickerOption } from "containers/Task/GeneralTaskList";
 import { URI } from "common/path";
+import Card from "components/Card";
+import IconButton from "components/Form/Button/Icon";
+import { voidPagingTableData } from "components/Table/Paging/helper";
+import PageTitle from "components/Title/Page";
+import GeneralTaskList, { RangePickerOption } from "containers/Task/GeneralTaskList";
+import _ from "lodash";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { columns } from "./config";
 
 const RANGE_PICKER_OPTIONS: RangePickerOption[] = [
 	{
