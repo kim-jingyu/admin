@@ -35,10 +35,8 @@ const BannerListPage = () => {
 	};
 
 	const onCreate = async (data) => {
-		console.log("[onCreate] callback", data);
 		try {
 			const ret = await adminClient.post(`/banners`, data);
-			console.log("[onCreate] ret", ret);
 			toast.success("banner saved successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -49,13 +47,11 @@ const BannerListPage = () => {
 	};
 
 	const onEdit = async (data) => {
-		console.log("[onEdit] callback", data);
 		try {
 			if (_.isNil(data.bannerId)) {
 				throw new Error("bannerId is required");
 			}
 			const ret = await adminClient.put(`/banners/${data.bannerId}`, _.omit(data, ["bannerId"]));
-			console.log("[onEdit] ret", ret);
 			toast.success("banner updated successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -66,14 +62,12 @@ const BannerListPage = () => {
 	};
 
 	const onDelete = async (data) => {
-		console.log("[onDelete] callback", data);
 		const ok = window.confirm("Are you sure to delete this banner?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await adminClient.delete(`/banners/${data.bannerId}`);
-			console.log("[onDelete] ret", ret);
 			toast.success("banner deleted successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -107,7 +101,6 @@ const BannerListPage = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>배너목록</PageTitle>
-				{/* <GeneralTaskList columnInfos={columnInfosWithTask} rangePickerOptions={RANGE_PICKER_OPTIONS} fetchDataUrl={"/banners"}></GeneralTaskList> */}
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}

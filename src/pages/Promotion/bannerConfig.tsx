@@ -1,6 +1,5 @@
-import { InputFormat } from "components/Form/Input";
 import { Column } from "components/Table/Simple";
-import { formatBoolean, formatDate, formatDateTime, formatDollar } from "components/Table/Simple/presets";
+import { formatBoolean, formatDateTime } from "components/Table/Simple/presets";
 
 export const columns: Column[] = [
 	{
