@@ -3,13 +3,22 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
+interface CategoryInfo {
+	imagePlaceholder: string;
+	imageNumber: string;
+	imageInfo: string;
+	sizeGuide: Record<string, string[]>;
+	optionGuide: Record<string, string[]>;
+	measurementGuide: Record<string, string[]>;
+}
+
 const CategoryInfoEditorPage = () => {
 	const { categoryId } = useParams();
 	const navigate = useNavigate();
 
 	const [isCreate, setIsCreate] = useState(true);
 	const [category, setCategory] = useState({ categoryId: categoryId, name: "" });
-	const [categoryInfo, setCategoryInfo] = useState({
+	const [categoryInfo, setCategoryInfo] = useState<CategoryInfo>({
 		imagePlaceholder: "https://example.com/size_placeholder.png",
 		imageNumber: "https://example.com/size_number.png",
 		imageInfo: "https://example.com/size_info.png",
@@ -48,7 +57,13 @@ const CategoryInfoEditorPage = () => {
 		try {
 			const res = await adminClient.get(`/product-category-info/${categoryId}`);
 			if (res.data.data) {
-				setCategoryInfo(res.data.data);
+				const categoryInfo: CategoryInfo = {
+					...res.data.data,
+					sizeGuide: JSON.parse(res.data.data.sizeGuide),
+					optionGuide: JSON.parse(res.data.data.optionGuide),
+					measurementGuide: JSON.parse(res.data.data.measurementGuide),
+				};
+				setCategoryInfo(categoryInfo);
 				setIsCreate(false);
 			}
 		} catch (error) {
@@ -56,16 +71,19 @@ const CategoryInfoEditorPage = () => {
 			console.error("카테고리 가이드 불러오기 실패:", error);
 		}
 	};
+    
 
 	const handleChange = (e) => {
 		const { name, value } = e.target;
 		try {
+			const data = JSON.parse(value);
 			setCategoryInfo((prev) => ({
 				...prev,
-				[name]: JSON.parse(value), // 입력값을 JSON 객체로 변환
+				[name]: data, // 입력값을 JSON 객체로 변환
 			}));
 		} catch (error) {
-			console.error("JSON 파싱 오류:", error);
+			toast.warn("형식을 맞추어 등록해주세요.");
+			// console.error("JSON 파싱 오류:", error);
 		}
 	};
 
