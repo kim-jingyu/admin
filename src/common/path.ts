@@ -8,6 +8,7 @@ export const URI = {
 	SORT: "/sort",
 	CATEGORY_SORT: "/category/sort",
 	CATEGORY_EDITOR: "/category/editor",
+	CATEGORY_INFO_EDITOR: "/category/info/editor",
 	EDITOR: "/editor",
 	BANNER_EDITOR: "/promotion/banner/editor",
 
