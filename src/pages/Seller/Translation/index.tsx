@@ -11,6 +11,7 @@ import ShortFieldViewer from "../../../share/Editor/shortFieldViewer";
 import ShortWriteForm from "../../../share/Editor/shortWriteForm";
 import Button from "components/Form/Button";
 import { DEFAULT_LOCALE } from "common/constant";
+import LongWriteForm from "share/Editor/longWriteForm";
 
 const SellerTranslation = () => {
 	const { sellerId } = useParams();
@@ -132,7 +133,7 @@ const SellerTranslation = () => {
 											onDataChanged={onFormDataChanged}
 											showFieldLabel={true}
 										/>
-										<ShortWriteForm
+										<LongWriteForm
 											field="description"
 											value={sellerInfo?.translatedDescription}
 											placeholder={sellerInfo?.description}

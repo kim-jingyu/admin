@@ -1,7 +1,9 @@
 import { adminClient } from "apis/admin";
+import { SERVER_DOMAIN } from "common/config";
 import { DEFAULT_LOCALE } from "common/constant";
 import Card from "components/Card";
 import Button from "components/Form/Button";
+import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -236,7 +238,8 @@ const ProductTranslation = () => {
 										/>
 									))}
 									<h2 className="font-semibold text-sm">contents</h2>
-									<QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} />
+									{/* <QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} /> */}
+									<QuillEditorWithImageUploader placeholder="Enter product details..." onQuillReady={setQuillEditor} domain={SERVER_DOMAIN} />
 								</div>
 							</Card>
 						</div>
