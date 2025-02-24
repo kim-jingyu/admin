@@ -10,6 +10,7 @@
 
 # production
 /build
+/build_pre
 
 # misc
 .DS_Store
