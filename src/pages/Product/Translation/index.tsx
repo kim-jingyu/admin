@@ -239,7 +239,12 @@ const ProductTranslation = () => {
 									))}
 									<h2 className="font-semibold text-sm">contents</h2>
 									{/* <QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} /> */}
-									<QuillEditorWithImageUploader placeholder="Enter product details..." onQuillReady={setQuillEditor} domain={SERVER_DOMAIN} />
+									<QuillEditorWithImageUploader
+										placeholder="Enter product details..."
+										initialContents={translatedContents}
+										onQuillReady={setQuillEditor}
+										domain={SERVER_DOMAIN}
+									/>
 								</div>
 							</Card>
 						</div>
