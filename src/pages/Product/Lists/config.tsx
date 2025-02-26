@@ -1,6 +1,7 @@
 import { InputFormat } from "components/Form/Input";
 import { Column } from "components/Table/Simple";
 import { formatBoolean, formatDate, formatDateTime, formatDollar } from "components/Table/Simple/presets";
+import { ellipsisString } from "utils/strUtils";
 
 export const columns: Column[] = [
 	{
@@ -30,6 +31,9 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return ellipsisString(row.name, 14);
+		},
 	},
 	{
 		field: "description",
@@ -37,6 +41,16 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return ellipsisString(row.description, 10);
+		},
+	},
+	{
+		field: "isActive",
+		label: "활성화",
+		visible: true,
+		render: formatBoolean,
+		align: "center",
 	},
 	{
 		field: "price",
@@ -80,13 +94,6 @@ export const columns: Column[] = [
 		creatable: true,
 		editable: true,
 		align: "right",
-	},
-	{
-		field: "isActive",
-		label: "활성화",
-		visible: true,
-		render: formatBoolean,
-		align: "center",
 	},
 	{
 		field: "createdAt",
