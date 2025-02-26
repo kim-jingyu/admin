@@ -1,7 +1,7 @@
 import { InputFormat } from "components/Form/Input";
 import { Column } from "components/Table/Simple";
 import { formatBoolean, formatDate, formatDateTime, formatDollar } from "components/Table/Simple/presets";
-import { ellipsisString } from "utils/strUtils";
+import { ellipsisString } from "utils/strUtil";
 
 export const columns: Column[] = [
 	{
