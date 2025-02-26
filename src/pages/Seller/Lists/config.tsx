@@ -1,5 +1,6 @@
 import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
+import { ellipsisString } from "utils/strUtil";
 
 export const sellerListColumns: Column[] = [
 	{
@@ -15,6 +16,9 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return ellipsisString(row.name, 15);
+		},
 	},
 	{
 		field: "password",
@@ -29,6 +33,9 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return ellipsisString(row.description, 10);
+		},
 	},
 	{
 		field: "businessLicense",
@@ -50,6 +57,9 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
+		render: (value, field, row) => {
+			return ellipsisString(row.logoUrl, 15);
+		},
 	},
 	{
 		field: "imageUrl",
@@ -57,6 +67,9 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
+		render: (value, field, row) => {
+			return ellipsisString(row.imageUrl, 15);
+		},
 	},
 	{
 		field: "managers",

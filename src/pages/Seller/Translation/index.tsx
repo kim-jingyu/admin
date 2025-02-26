@@ -15,17 +15,10 @@ import LongWriteForm from "share/Editor/longWriteForm";
 
 const SellerTranslation = () => {
 	const { sellerId } = useParams();
-	const [translated, setTranslated] = useState("");
 	const navigate = useNavigate();
-	// const [originQuill] = useState(new Quill(document.createElement('div')));
-	// const [transQuill] = useState(new Quill(document.createElement('div')));
-	const [originPrescriptionHtml, setOriginPrescriptionHtml] = useState("");
 	const [sellerInfo, setSellerInfo] = useState(null);
-	const [translatedPrescriptionHtml, setTranslatedPrescriptionHtml] = useState("");
 	const [translatedFields, setTranslatedFields] = useState([]);
-	const [translatedContents, setTranslatedContents] = useState([]);
 	const [initialFormData, setInitialFormData] = useState({});
-	const [submissionTableDataBySection, setSubmissionTableDataBySection] = useState([]);
 
 	useEffect(() => {
 		if (_.isNil(sellerId) || _.isEmpty(sellerId)) {
@@ -37,6 +30,13 @@ const SellerTranslation = () => {
 		fetchSeller();
 	}, []);
 
+	const fetchSeller = async () => {
+		const ret = await commonClient.get(`/sellers/${sellerId}/translation`);
+		setSellerInfo(ret.data.data);
+		// setTranslatedContents(translated_contents);
+		// createAndUpdateHtmlPreview(fields, translated_contents);
+	};
+
 	useEffect(() => {
 		if (_.isNil(sellerInfo)) {
 			return;
@@ -46,22 +46,21 @@ const SellerTranslation = () => {
 		formData["description"] = sellerInfo.description;
 
 		setInitialFormData(formData);
-	}, [sellerInfo]);
 
-	const fetchSeller = async () => {
-		const ret = await commonClient.get(`/sellers/${sellerId}/translation`);
-		setSellerInfo(ret.data.data);
-		const { name, description, translatedName, translatedDescription } = ret.data.data;
+		const { name, description, translatedName, translatedDescription } = sellerInfo;
 		setTranslatedFields([
 			{ key: "name", translatedValue: translatedName },
 			{ key: "description", translatedValue: translatedDescription },
 		]);
-		// setTranslatedContents(translated_contents);
-		// createAndUpdateHtmlPreview(fields, translated_contents);
-	};
+	}, [sellerInfo]);
+
+	useEffect(() => {
+		console.log("Updated translatedFields:", translatedFields);
+	}, [translatedFields]);
 
 	const onSave = async () => {
-		if (translatedFields.some((field) => field.translatedValue === "" || isEmptyOps(field.translatedValue))) {
+		console.log(translatedFields);
+		if (!translatedFields || translatedFields.some((field) => field.translatedValue === "" || isEmptyOps(field.translatedValue))) {
 			toast.warn("모든 변수를 입력해주세요.");
 			return false;
 		}
@@ -71,6 +70,7 @@ const SellerTranslation = () => {
 			name: translatedFields.find((item) => item.key === "name")?.translatedValue,
 			description: translatedFields.find((item) => item.key === "description")?.translatedValue,
 		};
+		console.log(data);
 		// put
 		try {
 			const ret = await adminClient.put(`/seller-translations/${sellerId}`, data);
@@ -83,26 +83,35 @@ const SellerTranslation = () => {
 			return false;
 		}
 	};
-
 	const onFormDataChanged = (data) => {
-		const newFields = translatedFields.map((field) => {
-			const { key, translatedValue } = field;
-			return {
+		setTranslatedFields((prevFields) => {
+			console.log("@@@", prevFields);
+			if (!prevFields || prevFields.length === 0) {
+				return prevFields;
+			}
+			return prevFields.map((field) => ({
 				...field,
-				translatedValue: data[key] ?? translatedValue,
-			};
+				translatedValue: data[field.key] ?? field.translatedValue,
+			}));
 		});
-		setTranslatedFields(newFields);
-		createAndUpdateHtmlPreview(newFields, translatedContents);
 	};
 
-	const createAndUpdateHtmlPreview = (fields, contents) => {
-		console.log("[DoctorPrescriptionWritePage] onFormDataChanged fields, contents", fields, contents);
-		// const newContents = assembleQuillContentsWithFields(contents, fields, true);
-		// console.log("[DoctorPrescriptionWritePage] onFormDataChanged newContents", newContents);
-		// transQuill.setContents(newContents);
-		// setTranslatedPrescriptionHtml(transQuill.getSemanticHTML());
-	};
+	// const onFormDataChanged = (data) => {
+	// 	console.log("@@@", translatedFields, !translatedFields || translatedFields.length == 0);
+	// 	console.log("###", data);
+	// 	if (!translatedFields || translatedFields.length === 0) {
+	// 		return;
+	// 	}
+	// 	const newFields = translatedFields.map((field) => {
+	// 		const { key, translatedValue } = field;
+	// 		return {
+	// 			...field,
+	// 			translatedValue: data[key] ?? translatedValue,
+	// 		};
+	// 	});
+	// 	console.log("!!!", translatedFields, newFields, data);
+	// 	setTranslatedFields(newFields);
+	// };
 
 	return (
 		<>
@@ -129,17 +138,17 @@ const SellerTranslation = () => {
 											field="name"
 											value={sellerInfo?.translatedName}
 											placeholder={sellerInfo?.name}
-											// isForeignExample={true}
 											onDataChanged={onFormDataChanged}
 											showFieldLabel={true}
+											showCopyButton={true}
 										/>
-										<LongWriteForm
+										<ShortWriteForm
 											field="description"
 											value={sellerInfo?.translatedDescription}
 											placeholder={sellerInfo?.description}
-											// isForeignExample={true}
 											onDataChanged={onFormDataChanged}
 											showFieldLabel={true}
+											showCopyButton={true}
 										/>
 									</div>
 								</Card>

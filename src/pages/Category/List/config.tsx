@@ -1,5 +1,6 @@
 import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
+import { ellipsisString } from "utils/strUtil";
 
 export const columns: Column[] = [
 	{
@@ -29,6 +30,16 @@ export const columns: Column[] = [
 		editable: true,
 		render: (value, field, row) => {
 			return row.parentCategory?.name;
+		},
+	},
+	{
+		field: "imageUrl",
+		label: "이미지",
+		visible: true,
+		creatable: true,
+		editable: true,
+		render: (value, field, row) => {
+			return ellipsisString(row.imageUrl, 15);
 		},
 	},
 	{

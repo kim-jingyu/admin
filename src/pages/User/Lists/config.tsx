@@ -2,63 +2,93 @@ import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
 
 export const columns: Column[] = [
-    {
-        field: "userId",
-        label: "사용자ID",
-        visible: true,
-        creatable: true,
-    },
-    {
-        field: "password",
-        label: "비밀번호",
-        visible: true,
-        creatable: true,
-    },
-    {
-        field: "name",
-        label: "이름",
-        visible: true,
-        creatable: true,
-        editable: true,
-    },
-    {
-        field: "email",
-        label: "이메일",
-        visible: true,
-        creatable: true,
-        editable: true,
-    },
-    {
-        field: "phoneNumber",
-        label: "전화번호",
-        visible: true,
-        creatable: true,
-        editable: true
-    },
-    {
-        field: "address",
-        label: "주소",
-        visible: true,
-        creatable: true,
-        editable: true
-    },
-    {
-        field: "status",
-        label: "상태",
-        visible: true,
-        creatable: true,
-        editable: true
-    },
-    {
-        field: "createdAt",
-        label: "생성일",
-        visible: true,
-        render: formatDateTime
-    },
-    {
-        field: "updatedAt",
-        label: "수정일",
-        visible: true,
-        render: formatDateTime
-    }
-]
+	{
+		field: "userId",
+		label: "사용자ID",
+		visible: true,
+		creatable: true,
+	},
+	{
+		field: "password",
+		label: "비밀번호",
+		visible: false,
+		creatable: true,
+	},
+	{
+		field: "name",
+		label: "이름",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "email",
+		label: "이메일",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "phoneNumber",
+		label: "전화번호",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "point",
+		label: "포인트",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "lineId",
+		label: "라인아이디",
+		visible: false,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "appleId",
+		label: "애플아이디",
+		visible: false,
+		creatable: false,
+		editable: false,
+	},
+	// {
+	// 	field: "address",
+	// 	label: "주소",
+	// 	visible: true,
+	// 	creatable: true,
+	// 	editable: true,
+	// },
+	{
+		field: "status",
+		label: "상태",
+		visible: true,
+		render: (value, field, row) => {
+			return row.status == "normal" ? "활성" : "비활성";
+		},
+		creatable: true,
+		editable: true,
+		selectable: {
+			getOptions: () => [
+				{ value: "normal", name: "활성" },
+				{ value: "blind", name: "비활성" },
+			],
+		},
+	},
+	{
+		field: "createdAt",
+		label: "생성일",
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: "updatedAt",
+		label: "수정일",
+		visible: true,
+		render: formatDateTime,
+	},
+];

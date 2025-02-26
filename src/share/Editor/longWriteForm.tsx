@@ -17,6 +17,7 @@ const LongWriteForm = ({
 	placeholder = "",
 	onDataChanged = (data) => {},
 	showFieldLabel = false,
+	showCopyButton = false,
 	isForeignExample = false,
 }) => {
 	const formDataRef = useRef({});
@@ -69,7 +70,6 @@ const LongWriteForm = ({
 		return null;
 	}
 
-	console.log(quillsRef);
 	const txt = quillsRef.current[field]?.getText();
 	const isIntendedEmpty = txt === INTENDED_EMPTY_TEXT;
 
@@ -100,7 +100,7 @@ const LongWriteForm = ({
 						</div>
 					)}
 				</div>
-				{!isIntendedEmpty && (
+				{!isIntendedEmpty && showCopyButton && (
 					<div
 						className="cursor-pointer"
 						onClick={() => {

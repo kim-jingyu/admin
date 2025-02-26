@@ -24,8 +24,7 @@ const ProductTranslation = () => {
 
 	useEffect(() => {
 		if (productId) {
-			fetchProductData();
-			fetchTranslationData();
+			fetchProductData().then(fetchTranslationData); // `fetchProductData`가 완료된 후 실행
 		}
 	}, [productId]);
 
@@ -71,30 +70,17 @@ const ProductTranslation = () => {
 			const response = await adminClient.get(`/product-translations/${productId}/${DEFAULT_LOCALE}`);
 			const translationData = response.data.data;
 
-			// 상품 번역 필드 업데이트
-			setTranslatedFields((prevFields) =>
-				prevFields.map((field) => ({
+			setTranslatedFields((prevFields) => {
+				return prevFields.map((field) => ({
 					...field,
-					translatedValue: translationData.product[field.key] || "",
-				}))
-			);
+					translatedValue: translationData.product?.[field.key] || field.translatedValue, // 기존 값 유지
+				}));
+			});
 
-			// 콘텐츠 번역 데이터 업데이트
 			setTranslatedContents(translationData.product.contents || null);
 
 			console.log(translationData.options);
-			// 옵션 번역 데이터만 가져오기
-			const translatedOptions = translationData.options.map((option) => ({
-				optionId: option.optionId,
-				translatedName: option.name,
-				values: option.values.map((value) => ({
-					valueId: value.valueId,
-					translatedValue: value.value,
-				})),
-			}));
-
-			// `translatedOptions`와 `product.options` 결합
-			combineOptionsWithTranslations(translatedOptions);
+			combineOptionsWithTranslations(translationData.options);
 		} catch (error) {
 			toast.warn("번역 데이터를 불러오지 못했습니다.");
 		}
