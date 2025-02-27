@@ -92,6 +92,20 @@ const BannerListPage = () => {
 				</IconButton>
 			),
 		},
+		{
+			field: "translationTask",
+			label: "번역",
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={() => {
+						navigate(`${URI.BANNER_TRANSLATION_EDITOR}/${row.bannerId}`);
+					}}>
+					<div className="text-xs">번역</div>
+				</IconButton>
+			),
+		},
 		...columns?.map((info) => {
 			return info;
 		}),
