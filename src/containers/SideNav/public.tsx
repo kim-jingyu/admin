@@ -20,7 +20,7 @@ const menus = [
 				to: URI.SELLER_LIST,
 			},
 			{
-				title: "직원목록",
+				title: "매니저목록",
 				to: URI.SELLER_MANAGER_LIST,
 			},
 			// {

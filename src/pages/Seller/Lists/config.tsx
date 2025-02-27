@@ -73,7 +73,7 @@ export const sellerListColumns: Column[] = [
 	},
 	{
 		field: "managers",
-		label: "직원목록",
+		label: "매니저목록",
 		visible: false,
 		creatable: false,
 		editable: false,

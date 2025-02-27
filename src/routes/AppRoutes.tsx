@@ -22,7 +22,9 @@ const AppRoutes: React.FC = () => {
 	return (
 		<UserProvider>
 			<div className="main-container">
-				<PublicSideNav></PublicSideNav>
+				<PrivateRoute>
+					<PublicSideNav></PublicSideNav>
+				</PrivateRoute>
 				<div className="main-content">
 					<Routes>
 						<Route path="/login" element={<Login />} />
