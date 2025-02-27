@@ -9,6 +9,7 @@ export const URI = {
 	CATEGORY_SORT: "/category/sort",
 	CATEGORY_EDITOR: "/category/editor",
 	CATEGORY_INFO_EDITOR: "/category/info/editor",
+	CATEGORY_TRANSLATION_EDITOR: "/category/translation/editor",
 	EDITOR: "/editor",
 	BANNER_EDITOR: "/promotion/banner/editor",
 

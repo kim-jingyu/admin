@@ -1,10 +1,11 @@
 import { URI } from "common/path";
-import CategoryInfoEditorPage from "pages/Category/categoryInfoEditorPage";
+import CategoryInfoEditorPage from "pages/Category/Editor/categoryInfoEditorPage";
 import CategoryEditor from "pages/Category/Editor";
 import CategoryList from "pages/Category/List";
 import CategorySort from "pages/Category/List/sort";
 import React from "react";
 import { Route, Routes } from "react-router-dom";
+import CategoryTranslationPage from "pages/Category/Editor/categoryTranslationPage";
 
 export default () => (
 	<Routes>
@@ -15,6 +16,9 @@ export default () => (
 		</Route>
 		<Route path={"info" + URI.EDITOR}>
 			<Route path=":categoryId" element={<CategoryInfoEditorPage />}></Route>
+		</Route>
+		<Route path={"translation" + URI.EDITOR}>
+			<Route path=":categoryId" element={<CategoryTranslationPage />}></Route>
 		</Route>
 	</Routes>
 );

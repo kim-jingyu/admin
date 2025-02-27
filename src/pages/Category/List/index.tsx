@@ -20,6 +20,8 @@ const CategoryList = () => {
 	const [isLoading, setIsLoading] = useState(false);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 
+	const WINDOW_SIZE = 100;
+
 	useEffect(() => {
 		AdminClient.getCategoryInfos().then((infos) => {
 			setCategoryInfos(infos);
@@ -31,13 +33,13 @@ const CategoryList = () => {
 		try {
 			const params = {
 				page: 1,
-				limit: 1000,
+				limit: WINDOW_SIZE,
 			};
 			const ret = await adminClient.get(`/categories`, { params });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
-				page: 1,
+				page: ret.data.data.page ?? 1,
 				total: ret.data.data.total,
 			};
 		} catch (e) {
@@ -110,7 +112,7 @@ const CategoryList = () => {
 	const columnInfosWithTask = [
 		{
 			field: "task",
-			label: "작업",
+			label: "수정",
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
@@ -137,6 +139,20 @@ const CategoryList = () => {
 			),
 			// align: "center",
 		},
+		{
+			field: "translationTask",
+			label: "번역작업",
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={() => {
+						navigate(`${URI.CATEGORY_TRANSLATION_EDITOR}/${row.categoryId}`);
+					}}>
+					<div className="text-xs">번역</div>
+				</IconButton>
+			),
+		},
 		...columns?.map((info) => {
 			return info;
 		}),
@@ -156,6 +172,7 @@ const CategoryList = () => {
 					onCreate={onCreate}
 					onEdit={onEdit}
 					onDelete={onDelete}
+					windowSize={WINDOW_SIZE}
 				/>
 			</div>
 		</Card>
