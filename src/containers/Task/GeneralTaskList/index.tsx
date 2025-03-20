@@ -1,17 +1,17 @@
-import React, { useEffect, useState, useCallback } from "react";
-import PagingTable from "components/Table/Paging";
-import { isNil, isEmpty } from "lodash";
-import Select from "components/Form/Select";
+import authClient from "apis/auth";
+import excelIcon from "assets/logo/excel.png";
+import IconButton from "components/Form/Button/Icon";
 import RangeDatePicker from "components/Form/Datepicker/Range";
 import ToggleSearchInput from "components/Form/Input/ToggleSearch";
-import { useSearchParams } from "react-router-dom";
-import IconButton from "components/Form/Button/Icon";
-import excelIcon from "assets/logo/excel.png";
+import Select from "components/Form/Select";
 import SpinnerMedium from "components/Spinner/Medium";
-import { randomString } from "utils/math";
-import moment from "moment";
-import { adminClient, AdminClient } from "apis/admin";
+import PagingTable from "components/Table/Paging";
 import { Column, RowInfo } from "components/Table/Simple";
+import { isEmpty, isNil } from "lodash";
+import moment from "moment";
+import React, { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { randomString } from "utils/math";
 
 interface FilterOption {
 	label: string;
@@ -30,6 +30,7 @@ interface GeneralTaskListProps {
 	children?: React.ReactNode;
 	randomKeyExternal?: string;
 	windowSize?: number;
+	isStickyFirstCol?: boolean;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -47,6 +48,7 @@ export default function GeneralTaskList({
 	children,
 	randomKeyExternal = "",
 	windowSize = 20,
+	isStickyFirstCol = true,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any> | null>(null);
@@ -130,7 +132,7 @@ export default function GeneralTaskList({
 
 			const params = { page, limit, ...filterParams };
 			try {
-				const response = await adminClient.get(fetchDataUrl, { params });
+				const response = await authClient.get(fetchDataUrl, { params });
 				if (!response.data.success) {
 					return { items: [], page: 1, total: 0 };
 				}
@@ -145,8 +147,21 @@ export default function GeneralTaskList({
 
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl || !filterParams) return;
-		AdminClient.downloadXlsx(excelDownloadUrl, filterParams, excelFileName);
+		downloadXlsx(excelDownloadUrl, filterParams, excelFileName);
 	}, [excelDownloadUrl, filterParams, excelFileName]);
+
+	const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
+		const ret = await authClient.get(url, { params, responseType: "blob" });
+		const blob = new Blob([ret.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+		const downloadUrl = window.URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = downloadUrl;
+		link.download = fileName; // 다운로드할 파일 이름 설정
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		window.URL.revokeObjectURL(downloadUrl);
+	};
 
 	if (!isReady) return <SpinnerMedium />;
 
@@ -208,7 +223,7 @@ export default function GeneralTaskList({
 				rowInfo={createRowInfo()}
 				disableSort
 				windowSize={windowSize}
-				isStickyFirstCol={windowWidth > 640}
+				isStickyFirstCol={isStickyFirstCol && windowWidth > 640}
 				refreshKey={randomKey}
 			/>
 		</div>
