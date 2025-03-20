@@ -79,8 +79,8 @@ export default function GeneralTaskList({
 			...(searchText && { search_text: searchText }),
 			...Object.fromEntries(
 				Object.entries(filterSelections)
-					.filter(([, value]) => !isNil(value?.value))
-					.map(([field, value]) => [field, value.value])
+					.filter(([, value]) => !isNil(value.selected?.value))
+					.map(([field, value]) => [field, value.selected.value])
 			),
 			...(dateRange &&
 				dateRangeField && {
@@ -90,7 +90,7 @@ export default function GeneralTaskList({
 		};
 
 		setFilterParams(params);
-		setRandomKey(randomString());
+		setRandomKey(randomString()); // filterParams가 변경될 때마다 새로고침
 	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, rangePickerOptions.length]);
 
 	useEffect(() => {
@@ -129,13 +129,16 @@ export default function GeneralTaskList({
 			if (!filterParams) return { items: [], page: 1, total: 0 };
 
 			const params = { page, limit, ...filterParams };
-			// const response = await AdminClient.get(fetchDataUrl, { params });
-			const response = await adminClient.get(fetchDataUrl, { params });
-
-			if (!response.data.success) {
+			try {
+				const response = await adminClient.get(fetchDataUrl, { params });
+				if (!response.data.success) {
+					return { items: [], page: 1, total: 0 };
+				}
+				return response.data.data;
+			} catch (error) {
+				console.error("[fetchData] error:", error);
 				return { items: [], page: 1, total: 0 };
 			}
-			return response.data.data;
 		},
 		[fetchDataUrl, filterParams]
 	);
