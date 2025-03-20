@@ -148,7 +148,7 @@ const ProductEditor = () => {
 	return (
 		<Card>
 			<div className="p-3">
-				<PageTitle>Product Editor</PageTitle>
+				<PageTitle>상품 수정</PageTitle>
 				<Card paddingClassNames="p-0 mb-2">
 					<div className="flex flex-col space-y-1 p-2">
 						<Input
