@@ -1,152 +1,174 @@
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { isNil } from "lodash";
 import { adminClient } from "apis/admin";
 import { URI } from "common/path";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
-import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
-import GeneralTaskList, { RangePickerOption } from "containers/Task/GeneralTaskList";
-import _ from "lodash";
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import GeneralTaskList from "containers/Task/GeneralTaskList";
 import { columns } from "./config";
+import { Column } from "components/Table/Simple"; // Column 타입 임포트
 
-const RANGE_PICKER_OPTIONS: RangePickerOption[] = [
+const RANGE_PICKER_OPTIONS = [
+	{ label: "모든 날짜", field: "" },
+	{ label: "등록일", field: "created_at" },
+];
+
+const FILTERS = [
 	{
-		label: "모든 날짜",
-		field: null,
+		label: "셀러",
+		field: "sellerId",
+		fetchItems: async () => {
+			try {
+				const response = await adminClient.get("/sellers");
+				return [
+					{ name: "모든 셀러", value: "" },
+					...response.data.data.items.map((seller: any) => ({
+						name: seller.name,
+						value: seller.sellerId,
+					})),
+				];
+			} catch (error) {
+				console.error("Failed to fetch sellers:", error);
+				return [{ name: "모든 셀러", value: "" }];
+			}
+		},
 	},
 	{
-		label: "베송시작일",
-		field: "deliver_at",
+		label: "카테고리",
+		field: "categoryId",
+		fetchItems: async () => {
+			try {
+				const response = await adminClient.get("/categories");
+				return [
+					{ name: "모든 카테고리", value: "" },
+					...response.data.data.items.map((category: any) => ({
+						name: category.name,
+						value: category.categoryId,
+					})),
+				];
+			} catch (error) {
+				console.error("Failed to fetch categories:", error);
+				return [{ name: "모든 카테고리", value: "" }];
+			}
+		},
 	},
 ];
 
-const ProductLists = () => {
-	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
+export default function ProductLists() {
+	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const navigate = useNavigate();
-	const fetchData = async () => {
+
+	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
-			const ret = await adminClient.get(`/products`);
-			console.log("[fetchData] ret", ret);
+			const response = await adminClient.get(`/products`, {
+				params: { page, limit, ...additionalParams },
+			});
 			return {
-				items: ret.data.data.items,
-				page: 1,
-				total: ret.data.data.total,
+				items: response.data.data.items,
+				page: response.data.data.page || page,
+				total: response.data.data.total,
 			};
-		} catch (e) {
-			console.error("[fetchData] error", e);
-			return voidPagingTableData;
+		} catch (error) {
+			console.error("[fetchData] error", error);
+			return { items: [], page: 1, total: 0 };
 		}
 	};
 
-	const onCreate = async (data) => {
-		console.log("[onCreate] callback", data);
+	const onCreate = async (data: any) => {
 		try {
-			const ret = await adminClient.post(`/products`, data);
-			console.log("[onCreate] ret", ret);
-			toast.success("product saved successfully");
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error("[onCreate] error", e);
+			const response = await adminClient.post(`/products`, data);
+			toast.success("Product saved successfully");
+			setRefreshKey(Date.now().toString());
+			return response.data.success;
+		} catch (error) {
+			console.error("[onCreate] error", error);
 			toast.error("Failed to save product");
+			return false;
 		}
-		return true;
 	};
 
-	const onEdit = async (data) => {
-		console.log("[onEdit] callback", data);
+	const onEdit = async (data: any) => {
 		try {
-			if (_.isNil(data.productId)) {
-				throw new Error("productId is required");
-			}
-			if (_.isNil(data.price)) {
-				throw new Error("price is required");
-			}
-			// stockQuantity
-			if (_.isNil(data.stockQuantity)) {
-				throw new Error("stockQuantity is required");
-			}
-			// price to number
-			data.price = Number(data.price);
-			// stockQuantity to number
-			data.stockQuantity = Number(data.stockQuantity);
-			const ret = await adminClient.put(`/products/${data.productId}`, _.omit(data, ["productId"]));
-			console.log("[onEdit] ret", ret);
-			toast.success("product updated successfully");
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error("[onEdit] error", e);
+			if (isNil(data.productId)) throw new Error("productId is required");
+			if (isNil(data.price)) throw new Error("price is required");
+			if (isNil(data.stockQuantity)) throw new Error("stockQuantity is required");
+
+			const updatedData = {
+				...data,
+				price: Number(data.price),
+				stockQuantity: Number(data.stockQuantity),
+			};
+
+			const response = await adminClient.put(`/products/${data.productId}`, updatedData);
+			toast.success("Product updated successfully");
+			setRefreshKey(Date.now().toString());
+			return response.data.success;
+		} catch (error) {
+			console.error("[onEdit] error", error);
 			toast.error("Failed to update product");
+			return false;
 		}
-		return true;
 	};
 
-	const onDelete = async (data) => {
-		console.log("[onDelete] callback", data);
-		const ok = window.confirm("Are you sure to delete this product?");
-		if (!ok) {
-			return;
-		}
+	const onDelete = async (data: any) => {
+		if (!window.confirm("Are you sure to delete this product?")) return false;
+
 		try {
-			const ret = await adminClient.delete(`/products/${data.productId}`);
-			console.log("[onDelete] ret", ret);
-			toast.success("product deleted successfully");
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error("[onDelete] error", e);
+			const response = await adminClient.delete(`/products/${data.productId}`);
+			toast.success("Product deleted successfully");
+			setRefreshKey(Date.now().toString());
+			return response.data.success;
+		} catch (error) {
+			console.error("[onDelete] error", error);
 			toast.error("Failed to delete product");
+			return false;
 		}
-		return true;
 	};
 
-	const columnInfosWithTask = [
+	// Column 타입에 맞게 명시적으로 정의
+	const columnInfosWithTask: Column[] = [
 		{
 			field: "task",
 			label: "작업",
 			visible: true,
-			render: (value, field, row) => (
-				<IconButton
-					paddingClassName="px-2 py-1"
-					onButtonClicked={() => {
-						navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`);
-					}}>
+			render: (_value: any, _field: string, row: any) => (
+				<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
 					<div className="text-xs">상품번역</div>
 				</IconButton>
 			),
-			align: "center",
+			align: "center" as const, // "center"를 리터럴 타입으로 명시
 		},
-		...columns?.map((info) => {
-			// if (info.field === "purchase_detail") {
-			//     return {
-			//         ...info,
-			//         render: (value, field, row) => <CalculatorIcon className="size-4 cursor-pointer" onClick={() => { openPurchaseViewerModal(row) }}></CalculatorIcon>,
-			//         visible: true,
-			//         align: "center"
-			//     }
-			// }
-			return info;
-		}),
+		...columns.map((info) => ({
+			...info,
+			// 필요 시 커스텀 렌더링 추가
+			// ...(info.field === "purchase_detail" && {
+			//   render: (value, field, row) => (
+			//     <CalculatorIcon className="size-4 cursor-pointer" onClick={() => openPurchaseViewerModal(row)} />
+			//   ),
+			//   align: "center" as const,
+			// }),
+		})),
 	];
 
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>상품목록</PageTitle>
-				<GeneralTaskList columnInfos={columnInfosWithTask} rangePickerOptions={RANGE_PICKER_OPTIONS} fetchDataUrl={"/products"}></GeneralTaskList>
-				{/* <PagingTable
-                    refreshKey={refreshKey}
-                    fetchData={fetchData}
-                    columns={columns}
-                    isCrudable={true}
-                    onCreate={onCreate}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                    isCreatable={false}
-                /> */}
+				<GeneralTaskList
+					columns={columnInfosWithTask}
+					fetchDataUrl="/products"
+					filters={FILTERS}
+					rangePickerOptions={RANGE_PICKER_OPTIONS}
+					excelDownloadUrl="/products/export"
+					excelFileName="products.xlsx"
+					randomKeyExternal={refreshKey}
+					windowSize={20}>
+					{/* 필요 시 추가적인 UI 요소 */}
+				</GeneralTaskList>
 			</div>
 		</Card>
 	);
-};
-
-export default ProductLists;
+}
