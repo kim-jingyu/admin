@@ -17,7 +17,7 @@ const Login: React.FC = () => {
 				// Save the access token in localStorage
 				// const { access_token } = response.data.data;
 				// localStorage.setItem("access_token", access_token);
-				alert("Login successful!");
+				// alert("Login successful!");
 				// navigate("/");
 				window.location.href = "/";
 			}
