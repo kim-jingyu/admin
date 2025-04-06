@@ -1,40 +1,136 @@
+import { STORE_DOMAIN } from "common/config";
+import { getOrderItemStatusLabel } from "common/labels";
 import { Column } from "components/Table/Simple";
 import { formatDateTime, formatDollar } from "components/Table/Simple/presets";
+import React from "react";
+import { Link } from "react-router-dom";
+import { formatCurrency } from "utils/strUtil";
 
 export const columns: Column[] = [
 	{
-		field: "orderId",
-		label: "주문ID",
+		field: "orderItemId",
+		label: "주문상세ID",
 		visible: true,
 	},
 	{
-		field: "user",
-		label: "사용자",
+		field: "order.orderId",
+		label: "주문ID",
 		visible: true,
-		render: (value, field, row) => {
-			return row.user?.name;
-		},
 	},
 	{
 		field: "status",
 		label: "상태",
 		visible: true,
+		render: (value) => getOrderItemStatusLabel(value) || "",
 	},
 	{
-		field: "items",
-		label: "아이템",
-		visible: false,
-	},
-	{
-		field: "totalPrice",
-		label: "총 가격",
+		field: "seller.name",
+		label: "판매자",
 		visible: true,
-		render: formatDollar,
+	},
+	{
+		field: "product.productId",
+		label: "상품번호",
+		visible: true,
+		render: (value, field, row) => {
+			const url = STORE_DOMAIN + "/product/" + value;
+			return (
+				<Link to={url} target="_blank" className="inline-block text-rose-600 px-6 py-2 rounded transition">
+					{value}
+				</Link>
+			);
+		},
+	},
+	{
+		field: "product.name",
+		label: "주문 상품",
+		visible: true,
+	},
+	{
+		field: "productOptionValue",
+		label: "옵션",
+		visible: true,
+	},
+	{
+		field: "quantity",
+		label: "수량",
+		visible: true,
+	},
+	{
+		field: "order.payment_method",
+		label: "결제 방법",
+		visible: true,
+		render: (value) => (value === "CREDIT_CARD" ? "신용카드" : value || "미지정"),
+	},
+	{
+		field: "price",
+		label: "상품가",
+		visible: true,
+		render: (value) => formatCurrency(Number(value) || 0, "ja"), // 기본값 0, 일본 엔화로 포맷
 		align: "right",
 	},
 	{
+		field: "shippingFee",
+		label: "배송비",
+		visible: true,
+		render: (value) => formatCurrency(Number(value) || 0, "ja"), // shippingGroup.shippingFee 사용
+		align: "right",
+	},
+	// {
+	// 	field: "order.finalPayment",
+	// 	label: "최종 결제금액",
+	// 	visible: true,
+	// 	render: (value) => formatCurrency(Number(value) || 0, "ja"), // 기본값 0
+	// 	align: "right",
+	// },
+	{
+		field: "order.user.userId",
+		label: "구매자",
+		visible: true,
+	},
+	{
+		field: "recipientName",
+		label: "수령인",
+		visible: true,
+	},
+	{
+		field: "recipientPhone",
+		label: "연락처",
+		visible: true,
+	},
+	{
+		field: "shippingAddress",
+		label: "배송지",
+		visible: true,
+		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
+	},
+	{
+		field: "shippingCompany",
+		label: "배송사",
+		visible: true,
+		// render: (value) => value || "없음",
+	},
+	{
+		field: "trackingNumber",
+		label: "운송장 번호",
+		visible: true,
+		// render: (value) => value || "없음",
+	},
+	{
 		field: "createdAt",
-		label: "생성일",
+		label: "주문일",
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: "deliveredAt",
+		label: "배송완료일",
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: "confirmedAt",
+		label: "구매확정일",
 		visible: true,
 		render: formatDateTime,
 	},
@@ -43,5 +139,25 @@ export const columns: Column[] = [
 		label: "수정일",
 		visible: true,
 		render: formatDateTime,
+	},
+	{
+		field: "order",
+		label: "주문",
+		visible: false,
+	},
+	{
+		field: "product",
+		label: "주문",
+		visible: false,
+	},
+	{
+		field: "seller",
+		label: "판매자",
+		visible: false,
+	},
+	{
+		field: "shippingGroup",
+		label: "배송정보",
+		visible: false,
 	},
 ];

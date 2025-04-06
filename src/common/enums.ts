@@ -1,0 +1,108 @@
+export enum ProductStatusEnum {
+	PENDING = "PENDING", // '승인대기',
+	REJECTED = "REJECTED", // '승인거절',
+	WAITING_FOR_SALE = "WAITING_FOR_SALE", //'판매대기',
+	ON_SALE = "ON_SALE", // '판매중',
+	SOLD_OUT = "SOLD_OUT", //'품절',
+	SALE_STOPPED = "SALE_STOPPED", //'판매중지',
+	SALE_ENDED = "SALE_ENDED", //'판매종료',
+	SALE_PROHIBITED = "SALE_PROHIBITED", //'판매금지',
+}
+
+export enum OrderStatus {
+	PENDING = "PENDING", // 결제 대기 중
+	PAID = "PAID", // 결제 완료
+	SHIPPED = "SHIPPED", // 배송 중
+	DELIVERED = "DELIVERED", // 배송 완료
+	CONFIRMED = "CONFIRMED", // 구매 확정
+	CANCELED = "CANCELED", // 주문 취소
+	RETURNED = "RETURNED", // 반품
+	EXCHANGED = "EXCHANGED", // 교환
+}
+
+export enum OrderItemStatus {
+	PENDING = "PENDING", // 결제 전
+	PAID = "PAID", // 결제 완료
+	PREPARING = "PREPARING", // 상품 준비 중
+	SHIPPED = "SHIPPED", // 배송 중
+	DELIVERED = "DELIVERED", // 배송 완료
+	CONFIRMED = "CONFIRMED", // 구매 확정
+
+	CANCEL_REQUESTED = "CANCEL_REQUESTED", // 취소 요청
+	CANCELED_PENDING = "CANCELED_PENDING", // 취소중
+	CANCELED = "CANCELED", // 취소 완료
+	RETURN_REQUESTED = "RETURN_REQUESTED",
+	RETURNED_PENDING = "RETURNED_PENDING",
+	RETURNED = "RETURNED",
+	EXCHANGE_REQUESTED = "EXCHANGE_REQUESTED",
+	EXCHANGED = "EXCHANGED",
+	DELIVERY_FAILED = "DELIVERY_FAILED", // 배송 실패
+}
+
+export enum OrderActionType {
+	CONFIRMED = "CONFIRMED", // 구매확정
+	CANCEL = "CANCEL", // 취소 요청
+	RETURN = "RETURN", // 반품 요청
+	EXCHANGE = "EXCHANGE", // 교환 요청
+	SHIP = "SHIP",
+	ROLLBACK = "ROLLBACK",
+}
+
+export enum OrderActionStatus {
+	PENDING = "PENDING",
+	APPROVED = "APPROVED",
+	REJECTED = "REJECTED",
+}
+
+export enum OrderCancelStatus {
+	REQUESTED = "REQUESTED", // '취소 요청',
+	APPROVED = "APPROVED",
+	IN_PROGRESS = "IN_PROGRESS", // '취소중',
+	COMPLETED = "COMPLETED", // '취소완료',
+	REJECTED = "REJECTED", // '취소철회',
+	FORCED_IN_PROGRESS = "FORCED_IN_PROGRESS", // '직권취소중',
+	FORCED_COMPLETED = "FORCED_COMPLETED", // '직권취소완료',
+}
+
+export enum OrderExchangeStatus {
+	REQUESTED = "REQUESTED", // '교환요청',
+	APPROVED = "APPROVED",
+	PICKING_UP = "PICKING_UP", // '수거중',
+	PICKED_UP = "PICKED_UP", // '수거완료',
+	RESHIPPING = "RESHIPPING", // '교환재배송중',
+	WITHDRAWN = "WITHDRAWN", // '교환철회',
+	COMPLETED = "COMPLETED", // '교환완료',
+}
+
+export enum OrderReturnStatus {
+	REQUESTED = "REQUESTED", // '반품요청',
+	APPROVED = "APPROVED",
+	PICKING_UP = "PICKING_UP", // '수거중',
+	PICKED_UP = "PICKED_UP", // '수거완료',
+	WITHDRAWN = "WITHDRAWN", // '반품철회',
+	COMPLETED = "COMPLETED", // '반품완료',
+	REJECTED = "REJECTED",
+}
+
+export enum ShippingStatus {
+	PENDING = "PENDING",
+	SHIPPED = "SHIPPED",
+	DELIVERED = "DELIVERED",
+}
+
+export enum OrderCancelReason {
+	CHANGE_OF_MIND = "CHANGE_OF_MIND", // '단순변심',
+	MISTAKE = "MISTAKE", //'주문 실수',
+	DEFECTIVE = "DEFECTIVE", // 상품 불량
+	DELAY = "DELAY", //'배송 지연',
+	SOLD_OUT = "SOLD_OUT", //'상품 품절',
+	ETC = "ETC", //'기타',
+}
+
+export enum OrderReturnReason {
+	CHANGE_OF_MIND = "CHANGE_OF_MIND", // 단순 변심
+	DEFECTIVE = "DEFECTIVE", // 상품 불량/하자
+	WRONG_ITEM = "WRONG_ITEM", // 오배송
+	DELAYED = "DELAYED", // 배송 지연
+	ETC = "ETC", // 기타
+}
