@@ -1,17 +1,17 @@
-import authClient from "apis/auth";
-import excelIcon from "assets/logo/excel.png";
-import IconButton from "components/Form/Button/Icon";
+import React, { useEffect, useState, useCallback } from "react";
+import PagingTable, { PagingTableData } from "components/Table/Paging";
+import { isNil, isEmpty } from "lodash";
+import Select from "components/Form/Select";
 import RangeDatePicker from "components/Form/Datepicker/Range";
 import ToggleSearchInput from "components/Form/Input/ToggleSearch";
-import Select from "components/Form/Select";
-import SpinnerMedium from "components/Spinner/Medium";
-import PagingTable from "components/Table/Paging";
-import { Column, RowInfo } from "components/Table/Simple";
-import { isEmpty, isNil } from "lodash";
-import moment from "moment";
-import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import IconButton from "components/Form/Button/Icon";
+import excelIcon from "assets/logo/excel.png";
+import SpinnerMedium from "components/Spinner/Medium";
+import moment from "moment";
+import { Column, RowInfo } from "components/Table/Simple";
 import { randomString } from "utils/math";
+import authClient from "apis/auth";
 
 interface FilterOption {
 	label: string;
@@ -22,7 +22,8 @@ interface FilterOption {
 
 interface GeneralTaskListProps {
 	columns: Column[];
-	fetchDataUrl: string;
+	fetchDataUrl?: string;
+	customFetchData?: (items: any[]) => any[];
 	filters?: FilterOption[];
 	rangePickerOptions?: Array<{ label: string; field: string }>;
 	excelDownloadUrl?: string;
@@ -40,7 +41,8 @@ const createRowInfo = (): RowInfo => ({
 
 export default function GeneralTaskList({
 	columns,
-	fetchDataUrl,
+	fetchDataUrl = "",
+	customFetchData,
 	filters = [],
 	rangePickerOptions = [],
 	excelDownloadUrl,
@@ -60,6 +62,12 @@ export default function GeneralTaskList({
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
 
 	const initialize = useCallback(async () => {
+		if (!filters || filters.length == 0) {
+			setIsReady(true);
+			// setFilterSelections((prev) => ({ ...prev }));
+			return;
+		}
+
 		const fetchPromises = filters.filter((f) => f.fetchItems).map((f) => f.fetchItems!().then((items) => ({ field: f.field, items: items || [] })));
 
 		const results = await Promise.all(fetchPromises);
@@ -78,7 +86,7 @@ export default function GeneralTaskList({
 		if (!isReady || (rangePickerOptions.length > 0 && !dateRange)) return;
 
 		const params: Record<string, any> = {
-			...(searchText && { search_text: searchText }),
+			...(searchText && { searchText: searchText }),
 			...Object.fromEntries(
 				Object.entries(filterSelections)
 					.filter(([, value]) => !isNil(value.selected?.value))
@@ -86,14 +94,15 @@ export default function GeneralTaskList({
 			),
 			...(dateRange &&
 				dateRangeField && {
-					[`${dateRangeField}_start`]: dateRange[0],
-					[`${dateRangeField}_end`]: dateRange[1],
+					searchAtField: dateRangeField,
+					searchAtStart: dateRange[0],
+					searchAtEnd: dateRange[1],
 				}),
 		};
 
 		setFilterParams(params);
 		setRandomKey(randomString()); // filterParams가 변경될 때마다 새로고침
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, rangePickerOptions.length]);
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, rangePickerOptions?.length]);
 
 	useEffect(() => {
 		setRandomKey(randomKeyExternal);
@@ -136,6 +145,10 @@ export default function GeneralTaskList({
 				if (!response.data.success) {
 					return { items: [], page: 1, total: 0 };
 				}
+				if (customFetchData) {
+					response.data.data.items = customFetchData(response.data.data.items);
+				}
+
 				return response.data.data;
 			} catch (error) {
 				console.error("[fetchData] error:", error);
