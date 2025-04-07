@@ -48,13 +48,14 @@ export const applyCategorySelectable = (columnInfos: Column[], categoryInfos: an
 					if (_.isNil(categoryInfos) || _.isNil(value)) {
 						return value;
 					}
-					const target = JSON.parse(value);
-					const category = categoryInfos.find((elm) => elm.categoryId === target.categoryId);
-					// const category = categoryInfos.find((elm) => {
-					//     console.log(elm.categoryId, target)
-					//     if (elm.categoryId === target.categoryId)
-					//         return elm;
-					// });
+					console.log(value);
+					const target = value; //JSON.parse(value);
+					// const category = categoryInfos.find((elm) => elm.categoryId === target.categoryId);
+					const category = categoryInfos.find((elm) => {
+						console.log(elm.categoryId, target);
+						if (elm.categoryId === target.categoryId) return elm;
+					});
+					console.log(target.categoryId);
 					return category?.name ?? value;
 				},
 				selectable: {

@@ -100,6 +100,10 @@ const menus = [
 				title: "반품관리",
 				to: "/order/return",
 			},
+			{
+				title: "교환관리",
+				to: "/order/exchange",
+			},
 		],
 	},
 	{

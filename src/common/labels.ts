@@ -35,10 +35,14 @@ export const getOrderItemStatusLabel = (status: OrderItemStatus | string): strin
 			return "반품 요청";
 		case OrderItemStatus.RETURNED_PENDING:
 			return "반품 승인 요청";
+		case OrderItemStatus.RETURN_PICKUP_PENDING:
+			return "반품 수거 요청";
 		case OrderItemStatus.RETURNED:
 			return "반품 완료";
 		case OrderItemStatus.EXCHANGE_REQUESTED:
 			return "교환 요청";
+		case OrderItemStatus.EXCHANGE_PICKUP_PENDING:
+			return "교환 수거 요청";
 		case OrderItemStatus.EXCHANGED:
 			return "교환 완료";
 		case OrderItemStatus.DELIVERY_FAILED:
