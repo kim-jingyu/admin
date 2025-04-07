@@ -93,6 +93,10 @@ const menus = [
 				to: "/order/lists",
 			},
 			{
+				title: "취소관리",
+				to: "/order/cancel",
+			},
+			{
 				title: "반품관리",
 				to: "/order/return",
 			},

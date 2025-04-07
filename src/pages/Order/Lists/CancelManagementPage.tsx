@@ -1,0 +1,327 @@
+import authClient from "apis/auth";
+import { getOrderActionReasonLabel, getOrderActionStatusLabel } from "common/labels";
+import Card from "components/Card";
+import IconButton from "components/Form/Button/Icon";
+import Modal from "components/Modal";
+import { formatDateTime } from "components/Table/Simple/presets";
+import PageTitle from "components/Title/Page";
+import GeneralTaskList from "containers/Task/GeneralTaskList";
+import React, { useEffect, useState } from "react";
+import { columns } from "./config";
+import Button from "components/Form/Button";
+import { randomString } from "utils/math";
+import Checkbox from "components/Form/Checkbox";
+
+const RANGE_PICKER_OPTIONS = [
+	{ label: "모든 날짜", field: "" },
+	{ label: "취소 요청일", field: "cancel_requested_at" },
+];
+
+export default function CancelManagementPage() {
+	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
+	const [selectedIds, setSelectedIds] = useState<number[]>([]);
+	const [rowMap, setRowMap] = useState<Record<number, any>>({});
+	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
+	const [actions, setActions] = useState<any[]>([]);
+	const [showDetailModal, setShowDetailModal] = useState(false);
+	const [selectedRow, setSelectedRow] = useState<any | null>(null);
+
+	const [showRefundModal, setShowRefundModal] = useState(false);
+	const [refundAccount, setRefundAccount] = useState("");
+
+	const [showReasonModal, setShowReasonModal] = useState(false);
+	const [cancelReason, setCancelReason] = useState("");
+
+	const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+	const [withdrawReason, setWithdrawReason] = useState("");
+
+	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([]);
+
+	const FILTERS = [
+		{
+			label: "상태",
+			field: "status",
+			items: [
+				{ name: "모든 상태", value: "" },
+				{ name: "취소 요청", value: "CANCEL_REQUESTED" },
+				{ name: "취소 진행중", value: "CANCELED_PENDING" },
+			],
+		},
+		// {
+		// 	label: "상태",
+		// 	field: "cancelStatus",
+		// 	items: [
+		// 		{ name: "전체", value: "" },
+		// 		{ name: "취소 요청", value: "REQUESTED" },
+		// 		{ name: "취소 진행중", value: "IN_PROGRESS" },
+		// 		{ name: "취소 승인", value: "APPROVED" },
+		// 		{ name: "취소 철회", value: "REJECTED" },
+		// 	],
+		// },
+		{
+			label: "판매자",
+			field: "sellerId",
+			items: sellerFilterOptions,
+		},
+	];
+
+	useEffect(() => {
+		setSelectedIds([]);
+	}, [refreshKey]);
+
+	useEffect(() => {
+		const fetchSellers = async () => {
+			try {
+				const res = await authClient.get("/sellers");
+				const sellers = res.data?.data?.items || [];
+
+				const options = [
+					{ name: "전체 판매자", value: "" },
+					...sellers.map((seller: any) => ({
+						name: seller.name,
+						value: seller.sellerId.toString(),
+					})),
+				];
+
+				setSellerFilterOptions(options);
+			} catch (error) {
+				console.error("판매자 목록 불러오기 실패", error);
+			}
+		};
+
+		fetchSellers();
+	}, []);
+
+	const onCheckboxChanged = (checked: boolean, id: number) => {
+		setSelectedIds((prev) => {
+			const updated = checked ? [...prev, id] : prev.filter((i) => i !== id);
+			return updated;
+		});
+	};
+
+	const openDetailModal = async (row: any) => {
+		setSelectedDetailItem(row);
+		setShowDetailModal(true);
+
+		try {
+			const res = await authClient.get(`/order-items/${row.orderItemId}/actions`);
+			setActions(res.data.data || []);
+		} catch (err) {
+			alert("상세 정보를 불러오는 데 실패했습니다.");
+		}
+	};
+
+	const handleOpenRefundApprove = () => {
+		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
+		setShowRefundModal(true);
+		setSelectedRow(rowMap[selectedIds[0]]);
+		console.log(rowMap);
+	};
+
+	const submitRefund = async () => {
+		if (!window.confirm("환불 요청 처리를 진행하시겠습니까?")) return;
+		await authClient.patch("/order-items/cancel/request-refund", {
+			orderItemIds: selectedIds,
+			refundAccount,
+		});
+		alert("환불 요청 처리 완료");
+		setShowRefundModal(false);
+		setRefreshKey(randomString());
+	};
+
+	const handleOpenRefundComplete = async () => {
+		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
+		if (!window.confirm("환불 완료 처리하시겠습니까?")) return;
+		await authClient.patch("/order-items/cancel/refund-complete", {
+			orderItemIds: selectedIds,
+		});
+		alert("환불 완료 처리됨");
+		setRefreshKey(Date.now().toString());
+	};
+
+	const handleOpenChangeReason = () => {
+		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
+		setSelectedRow(rowMap[selectedIds[0]]);
+		setCancelReason("CHANGE_OF_MIND");
+		setShowReasonModal(true);
+	};
+
+	const submitChangeReason = async () => {
+		await authClient.patch("/order-items/cancel/change-reason", {
+			orderItemId: selectedIds[0],
+			reason: cancelReason,
+		});
+		alert("사유 변경 완료");
+		setShowReasonModal(false);
+		setRefreshKey(Date.now().toString());
+	};
+
+	const handleOpenWithdraw = () => {
+		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
+		setSelectedRow(rowMap[selectedIds[0]]);
+		setWithdrawReason("");
+		setShowWithdrawModal(true);
+	};
+
+	const submitWithdraw = async () => {
+		await authClient.patch("/order-items/cancel/withdraw", {
+			orderItemId: selectedIds[0],
+			reason: withdrawReason,
+		});
+		alert("취소 철회 완료");
+		setShowWithdrawModal(false);
+		setRefreshKey(Date.now().toString());
+	};
+
+	const columnInfosWithTask = [
+		{
+			field: "task",
+			label: "작업",
+			visible: true,
+			render: (_value, _field: string, row: any) => (
+				<div className="flex items-center space-x-1.5">
+					<Checkbox checked={selectedIds.includes(row.orderItemId)} onChange={(checked) => onCheckboxChanged(checked, row.orderItemId)} />
+					<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
+						<div className="text-xs">상세보기</div>
+					</IconButton>
+				</div>
+			),
+			align: "center" as const,
+		},
+		...columns,
+	];
+
+	return (
+		<Card>
+			<div className="p-4">
+				<PageTitle>취소 관리</PageTitle>
+				<p className="text-sm text-gray-500 mb-4">※ 취소 관리 목록입니다.</p>
+
+				<div className="flex gap-2 mb-4">
+					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundApprove}>
+						환불 요청 처리
+					</button>
+					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundComplete}>
+						환불 완료 처리
+					</button>
+					<button className="bg-green-500 text-white px-4 py-2 rounded" onClick={handleOpenChangeReason}>
+						취소 사유 변경 처리
+					</button>
+					<button className="bg-red-500 text-white px-4 py-2 rounded" onClick={handleOpenWithdraw}>
+						취소 철회 처리
+					</button>
+				</div>
+
+				<GeneralTaskList
+					columns={columnInfosWithTask}
+					fetchDataUrl="/order-items/cancel"
+					filters={FILTERS}
+					rangePickerOptions={RANGE_PICKER_OPTIONS}
+					excelDownloadUrl="/order-items/cancel/excel"
+					excelFileName="cancel-management.xlsx"
+					randomKeyExternal={refreshKey}
+					windowSize={20}
+					isStickyFirstCol={true}
+					customFetchData={(items) => {
+						// const map = Object.fromEntries(items.map((item) => [item.orderItemId, item]));
+						// setRowMap(map);
+						return items;
+					}}></GeneralTaskList>
+			</div>
+
+			{showDetailModal && selectedDetailItem && (
+				<Modal title="주문 상세 내역" onClose={() => setShowDetailModal(false)}>
+					<div className="p-4 space-y-4">
+						<p>상세주문번호: {selectedDetailItem.orderItemId}</p>
+						<p>주문번호: {selectedDetailItem.order?.orderId}</p>
+						<p>상태: {selectedDetailItem.status}</p>
+						<p>취소 상태: {selectedDetailItem.cancelStatus || "-"}</p>
+						<p>상품명: {selectedDetailItem.product?.name}</p>
+						<p>운송장: {selectedDetailItem.trackingNumber || "-"}</p>
+						<p>택배사: {selectedDetailItem.shippingCompany || "-"}</p>
+						<p>환불 계좌: {selectedDetailItem.refundAccount || "-"}</p>
+						<hr />
+						<h3 className="font-semibold">변경 이력</h3>
+						{actions.length > 0 ? (
+							<table className="w-full text-sm border">
+								<thead>
+									<tr className="bg-gray-100">
+										<th className="border px-2 py-1">유형</th>
+										<th className="border px-2 py-1">상태</th>
+										<th className="border px-2 py-1">사유</th>
+										<th className="border px-2 py-1">변경일시</th>
+									</tr>
+								</thead>
+								<tbody>
+									{actions.map((action, idx) => (
+										<tr key={idx}>
+											<td className="border px-2 py-1 text-center">{action.actionType}</td>
+											<td className="border px-2 py-1 text-center">{getOrderActionStatusLabel(action.status)}</td>
+											<td className="border px-2 py-1">{getOrderActionReasonLabel(action)}</td>
+											<td className="border px-2 py-1 text-center">{formatDateTime(action.createdAt)}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						) : (
+							<p>이력 없음</p>
+						)}
+					</div>
+				</Modal>
+			)}
+
+			{/* 환불 요청 처리 모달 */}
+			{showRefundModal && (
+				<Modal title="환불 요청 처리" onClose={() => setShowRefundModal(false)}>
+					<div className="p-4 space-y-4">
+						{/* <div>반품 접수번호: {selectedRow.orderItemId}</div>
+						<div>주문번호: {selectedRow.order?.orderId}</div> */}
+						<p>환불 계좌 (선택)</p>
+						<input
+							className="w-full border p-2 rounded"
+							placeholder="우리은행 1234567890"
+							value={refundAccount}
+							onChange={(e) => setRefundAccount(e.target.value)}
+						/>
+						<Button onButtonClicked={submitRefund}>환불 요청 처리</Button>
+					</div>
+				</Modal>
+			)}
+
+			{/* 취소 사유 변경 모달 */}
+			{showReasonModal && (
+				<Modal title="취소 사유 변경" onClose={() => setShowReasonModal(false)}>
+					<div className="p-4 space-y-4">
+						{/* <div>반품 접수번호: {selectedRow.orderItemId}</div>
+						<div>주문번호: {selectedRow.order?.orderId}</div> */}
+						<select className="w-full border p-2 rounded" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)}>
+							<option value="CHANGE_OF_MIND">단순 변심</option>
+							<option value="DEFECTIVE">상품 불량</option>
+							<option value="DELAY">배송 지연</option>
+							<option value="SOLD_OUT">상품 품절</option>
+							<option value="ETC">기타</option>
+						</select>
+						<Button onButtonClicked={submitChangeReason}>변경</Button>
+					</div>
+				</Modal>
+			)}
+
+			{/* 취소 철회 처리 모달 */}
+			{showWithdrawModal && (
+				<Modal title="취소 철회 처리" onClose={() => setShowWithdrawModal(false)}>
+					<div className="p-4 space-y-4">
+						{/* <div>반품 접수번호: {selectedRow.orderItemId}</div>
+						<div>주문번호: {selectedRow.order?.orderId}</div> */}
+						<textarea
+							className="w-full border p-2 rounded"
+							placeholder="철회 사유"
+							value={withdrawReason}
+							onChange={(e) => setWithdrawReason(e.target.value)}
+						/>
+						<Button onButtonClicked={submitWithdraw}>철회 처리</Button>
+					</div>
+				</Modal>
+			)}
+		</Card>
+	);
+}

@@ -16,7 +16,6 @@ const RANGE_PICKER_OPTIONS = [
 
 export default function OrderListPage() {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
-	const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
@@ -34,9 +33,9 @@ export default function OrderListPage() {
 				{ name: "배송 중", value: "SHIPPED" },
 				{ name: "배송 완료", value: "DELIVERED" },
 				{ name: "구매 확정", value: "CONFIRMED" },
-				{ name: "취소", value: "CANCELED" },
-				{ name: "반품", value: "RETURNED" },
-				{ name: "교환", value: "EXCHANGED" },
+				{ name: "취소 완료", value: "CANCELED" },
+				{ name: "반품 완료", value: "RETURNED" },
+				{ name: "교환 완료", value: "EXCHANGED" },
 			],
 		},
 		{

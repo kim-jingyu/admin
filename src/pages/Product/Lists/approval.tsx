@@ -1,14 +1,13 @@
-import React, { useState } from "react";
-import PagingTable from "components/Table/Paging";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import { columns } from "./config";
-import axios from "axios";
-import { toast } from "react-toastify";
-import _ from "lodash";
 import { adminClient } from "apis/admin";
-import { ProductStatusEnum } from "common/constant";
+import { ProductStatusEnum } from "common/enums";
+import Card from "components/Card";
+import PagingTable from "components/Table/Paging";
+import { voidPagingTableData } from "components/Table/Paging/helper";
+import PageTitle from "components/Title/Page";
+import _ from "lodash";
+import React, { useState } from "react";
+import { toast } from "react-toastify";
+import { columns } from "./config";
 
 const ApprovalProductLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
