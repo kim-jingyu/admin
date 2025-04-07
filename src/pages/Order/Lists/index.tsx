@@ -79,6 +79,149 @@ export default function OrderListPage() {
 			alert("상세 정보를 불러오는 데 실패했습니다.");
 		}
 	};
+	const getAvailableAdminActions = (status: string): string[] => {
+		switch (status) {
+			case "PAID":
+			case "PREPARING":
+				return ["취소 요청"];
+			case "DELIVERED":
+				return ["반품 요청", "교환 요청"];
+			case "CANCEL_REQUESTED":
+				return ["환불 요청", "사유 변경", "철회"];
+			case "CANCELED_PENDING":
+				return ["환불 완료"];
+			case "RETURN_REQUESTED":
+				return ["수거 요청", "철회"];
+			case "RETURN_PICKUP_PENDING":
+				return ["환불 요청"];
+			case "RETURNED_PENDING":
+				return ["환불 완료"];
+			case "EXCHANGE_REQUESTED":
+				return ["수거 요청", "철회"];
+			case "EXCHANGE_PICKUP_PENDING":
+				return ["재배송 입력"];
+			default:
+				return [];
+		}
+	};
+
+	const renderAdminActionButtons = (status: string, orderItemId: number) => {
+		const actions = getAvailableAdminActions(status);
+		if (actions.length == 0) {
+			return;
+		}
+
+		return (
+			<div className="space-x-2 mt-4">
+				{actions.map((actionName) => (
+					<button
+						key={actionName}
+						className={`px-3 py-1 rounded text-white ${
+							actionName === "철회" ? "bg-red-500" : actionName === "재배송 입력" ? "bg-green-500" : "bg-blue-500"
+						}`}
+						onClick={() => handleAdminAction(actionName, orderItemId, status)}>
+						{actionName}
+					</button>
+				))}
+			</div>
+		);
+	};
+	const handleAdminAction = async (action: string, orderItemId: number, status: string) => {
+		try {
+			const type = getActionType(status);
+
+			switch (action) {
+				case "취소 요청":
+					await authClient.patch(`/order-items/cancel/request`, {
+						orderItemId,
+					});
+					alert("취소 요청 상태로 변경되었습니다.");
+					break;
+
+				case "반품 요청":
+					await authClient.patch(`/order-items/return/request`, {
+						orderItemId,
+					});
+					alert("반품 요청 상태로 변경되었습니다.");
+					break;
+
+				case "교환 요청":
+					await authClient.patch(`/order-items/exchange/request`, {
+						orderItemId,
+					});
+					alert("교환 요청 상태로 변경되었습니다.");
+					break;
+
+				case "수거 요청":
+					await authClient.patch(`/order-items/${type}/request-pickup`, {
+						orderItemIds: [orderItemId],
+					});
+					alert("수거 요청이 처리되었습니다.");
+					break;
+
+				case "환불 요청":
+					await authClient.patch(`/order-items/${type}/request-refund`, {
+						orderItemIds: [orderItemId],
+					});
+					alert("환불 요청이 처리되었습니다.");
+					break;
+
+				case "환불 완료":
+					await authClient.patch(`/order-items/${type}/refund-complete`, {
+						orderItemIds: [orderItemId],
+					});
+					alert("환불이 완료되었습니다.");
+					break;
+
+				case "재배송 입력": {
+					const trackingNumber = prompt("운송장 번호를 입력하세요:");
+					const shippingCompany = prompt("택배사를 입력하세요:");
+					if (!trackingNumber || !shippingCompany) return;
+					await authClient.patch(`/order-items/${type}/reship`, {
+						orderItemId,
+						trackingNumber,
+						shippingCompany,
+					});
+					alert("재배송 입력이 완료되었습니다.");
+					break;
+				}
+
+				case "사유 변경": {
+					const reason = prompt("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):");
+					if (!reason) return;
+					await authClient.patch(`/order-items/${type}/change-reason`, {
+						orderItemId,
+						reason,
+					});
+					alert("사유가 변경되었습니다.");
+					break;
+				}
+
+				case "철회": {
+					const reason = prompt("철회 사유를 입력하세요:");
+					if (!reason) return;
+					await authClient.patch(`/order-items/${type}/withdraw`, {
+						orderItemId,
+						reason,
+					});
+					alert("철회가 완료되었습니다.");
+					break;
+				}
+			}
+			setShowDetailModal(false);
+			setRefreshKey(Date.now().toString());
+		} catch (err) {
+			console.error(err);
+			alert("처리에 실패했습니다.");
+		}
+	};
+
+	const getActionType = (status: string): "cancel" | "return" | "exchange" => {
+		if (status.startsWith("CANCEL")) return "cancel";
+		if (status.startsWith("RETURN")) return "return";
+		if (status.startsWith("EXCHANGE")) return "exchange";
+		return "cancel"; // fallback
+	};
 
 	const columnInfosWithTask = [
 		{
@@ -129,6 +272,7 @@ export default function OrderListPage() {
 						<p>상품명: {selectedDetailItem.product?.name}</p>
 						<p>운송장: {selectedDetailItem.trackingNumber || "-"}</p>
 						<p>택배사: {selectedDetailItem.shippingCompany || "-"}</p>
+
 						<hr />
 						<h3 className="font-semibold">변경 이력</h3>
 						{actions.length > 0 ? (
@@ -155,6 +299,8 @@ export default function OrderListPage() {
 						) : (
 							<p>이력 없음</p>
 						)}
+						<hr />
+						{renderAdminActionButtons(selectedDetailItem.status, selectedDetailItem.orderItemId)}
 					</div>
 				</Modal>
 			)}

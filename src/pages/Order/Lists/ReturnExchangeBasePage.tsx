@@ -16,6 +16,7 @@ import { columns } from "./config";
 
 // Props 정의
 interface ReturnExchangeBasePageProps {
+	actionType: string;
 	title: string;
 	description: string;
 	fetchDataUrl: string;
@@ -27,6 +28,7 @@ interface ReturnExchangeBasePageProps {
 }
 
 export default function ReturnExchangeBasePage({
+	actionType,
 	title,
 	description,
 	fetchDataUrl,
@@ -105,7 +107,7 @@ export default function ReturnExchangeBasePage({
 
 	const handlePickupRequest = async () => {
 		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
-		await authClient.patch("/order-items/return/request-pickup", {
+		await authClient.patch("/order-items/" + actionType + "/request-pickup", {
 			orderItemIds: selectedIds,
 		});
 		alert("수거 요청 처리 완료");
@@ -118,7 +120,7 @@ export default function ReturnExchangeBasePage({
 	};
 
 	const submitRefund = async () => {
-		await authClient.patch("/order-items/return/request-refund", {
+		await authClient.patch("/order-items" + actionType + "request-refund", {
 			orderItemIds: selectedIds,
 			refundAccount,
 		});
@@ -133,7 +135,7 @@ export default function ReturnExchangeBasePage({
 	};
 
 	const submitReship = async () => {
-		await authClient.patch("/order-items/exchange/reship", {
+		await authClient.patch("/order-items" + actionType + "reship", {
 			orderItemId: selectedIds[0],
 			trackingNumber,
 			shippingCompany,
@@ -149,7 +151,7 @@ export default function ReturnExchangeBasePage({
 	};
 
 	const submitChangeReason = async () => {
-		await authClient.patch("/order-items/return/change-reason", {
+		await authClient.patch("/order-items" + actionType + "change-reason", {
 			orderItemId: selectedIds[0],
 			reason,
 		});
@@ -164,7 +166,7 @@ export default function ReturnExchangeBasePage({
 	};
 
 	const submitWithdraw = async () => {
-		await authClient.patch("/order-items/return/withdraw", {
+		await authClient.patch("/order-items" + actionType + "withdraw", {
 			orderItemId: selectedIds[0],
 			reason: withdrawReason,
 		});

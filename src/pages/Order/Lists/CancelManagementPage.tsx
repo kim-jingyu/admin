@@ -14,7 +14,7 @@ import Checkbox from "components/Form/Checkbox";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
-	{ label: "취소 요청일", field: "cancel_requested_at" },
+	{ label: "주문일", field: "created_at" },
 ];
 
 export default function CancelManagementPage() {
