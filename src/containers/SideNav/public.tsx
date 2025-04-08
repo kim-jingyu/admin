@@ -97,6 +97,10 @@ const menus = [
 				to: "/order/delivery",
 			},
 			{
+				title: "구매확정목록",
+				to: "/order/confirm",
+			},
+			{
 				title: "취소관리",
 				to: "/order/cancel",
 			},
