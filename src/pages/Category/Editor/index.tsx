@@ -2,6 +2,10 @@ import { adminClient } from "apis/admin";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { uploadCdnImg } from "utils/file";
+import Checkbox from "components/Form/Checkbox";
+import Card from "components/Card";
+import PageTitle from "components/Title/Page";
+import { toast } from "react-toastify";
 
 const CategoryEditor = () => {
 	const { categoryId } = useParams();
@@ -11,7 +15,7 @@ const CategoryEditor = () => {
 		name: "",
 		slug: "",
 		imageUrl: "",
-		// sortOrder: 100,
+		isOpen: true,
 		parentCategoryId: "0",
 	});
 
@@ -26,13 +30,11 @@ const CategoryEditor = () => {
 					name: data.name,
 					slug: data.slug,
 					imageUrl: data.imageUrl,
-					// sortOrder: data.sortOrder,
-					parentCategoryId: data.parentCategory?.categoryId || 0, // parentCategory 객체에서 ID 가져오기
+					isOpen: data.isOpen,
+					parentCategoryId: data.parentCategory?.categoryId || 0,
 				});
 			})
 			.catch((err) => console.error(err));
-		// .then((res) => setCategory(res.data.data))
-		// .catch((err) => console.error(err));
 
 		adminClient
 			.get("/categories")
@@ -41,7 +43,11 @@ const CategoryEditor = () => {
 	}, [categoryId]);
 
 	const handleChange = (e) => {
-		setCategory({ ...category, [e.target.name]: e.target.value });
+		if (e.target.type === "checkbox") {
+			setCategory({ ...category, [e.target.name]: e.target.checked });
+		} else {
+			setCategory({ ...category, [e.target.name]: e.target.value });
+		}
 	};
 
 	const uploadImage = async (file) => {
@@ -67,71 +73,106 @@ const CategoryEditor = () => {
 		adminClient
 			.put(`/categories/${categoryId}`, { ...category, parentCategoryId: parseInt(category.parentCategoryId) })
 			.then(() => {
-				alert("Category updated successfully!");
+				toast.success("카테고리 수정 완료");
 				navigate("/category/list");
 			})
-			.catch((err) => console.error(err));
+			.catch((err) => {
+				toast.error("카테고리 수정 실패");
+				console.error(err);
+			});
 	};
 
 	return (
-		<div className="max-w-4xl mx-auto p-6 bg-white shadow-md rounded-lg mt-10">
-			<h1 className="text-2xl font-bold text-gray-800 mb-6">카테고리 수정</h1>
-			<form onSubmit={handleSubmit} className="space-y-4">
-				<div>
-					<label className="block text-gray-700 font-semibold">Name</label>
-					<input
-						type="text"
-						name="name"
-						value={category.name}
-						onChange={handleChange}
-						className="w-full border-gray-300 rounded-lg shadow-sm focus:ring focus:ring-blue-300 focus:border-blue-500"
-					/>
-				</div>
-				<div>
-					<label className="block text-gray-700 font-semibold">Slug</label>
-					<input
-						type="text"
-						name="slug"
-						value={category.slug}
-						onChange={handleChange}
-						className="w-full border-gray-300 rounded-lg shadow-sm focus:ring focus:ring-blue-300 focus:border-blue-500"
-					/>
-				</div>
-				{/* <div>
-					<label className="block text-gray-700 font-semibold">Sort Order</label>
-					<input
-						type="number"
-						name="sort_order"
-						value={category.sort_order}
-						onChange={handleChange}
-						className="w-full border-gray-300 rounded-lg shadow-sm focus:ring focus:ring-blue-300 focus:border-blue-500"
-					/>
-				</div> */}
-				<div>
-					<label className="block text-gray-700 font-semibold">Parent Category</label>
-					<select
-						name="parentCategoryId"
-						value={category.parentCategoryId}
-						onChange={handleChange}
-						className="w-full border-gray-300 rounded-lg shadow-sm focus:ring focus:ring-blue-300 focus:border-blue-500">
-						<option value={0}>최상위 카테고리</option>
-						{categories.map((cat) => (
-							<option key={cat.categoryId} value={cat.categoryId}>
-								{cat.name}
-							</option>
-						))}
-					</select>
-				</div>
-				<div>
-					<label className="block text-gray-700 font-semibold">Image</label>
-					{category.imageUrl && <img src={category.imageUrl} alt="Category" className="w-32 h-32 object-cover rounded mt-2" />}
-					<input type="file" accept="image/*" onChange={handleImageUpload} className="w-full border-gray-300 rounded-lg shadow-sm mt-2" />
-				</div>
-				<button type="submit" className="mt-6 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 transition">
-					Save Changes
-				</button>
-			</form>
-		</div>
+		<Card>
+			<div className="p-6">
+				<PageTitle>카테고리 수정</PageTitle>
+				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">이름</label>
+							<input
+								type="text"
+								name="name"
+								value={category.name}
+								onChange={handleChange}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+							/>
+						</div>
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">슬러그</label>
+							<input
+								type="text"
+								name="slug"
+								value={category.slug}
+								onChange={handleChange}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+							/>
+						</div>
+					</div>
+
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">상위 카테고리</label>
+							<select
+								name="parentCategoryId"
+								value={category.parentCategoryId}
+								onChange={handleChange}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+								<option value={0}>최상위 카테고리</option>
+								{categories.map((cat) => (
+									<option key={cat.categoryId} value={cat.categoryId}>
+										{cat.name}
+									</option>
+								))}
+							</select>
+						</div>
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">공개여부</label>
+							<div className="flex items-center">
+								<Checkbox checked={category.isOpen} onChange={(checked) => setCategory({ ...category, isOpen: checked })} />
+								<span className="ml-2 text-sm text-gray-600">{category.isOpen ? "공개" : "비공개"}</span>
+							</div>
+						</div>
+					</div>
+
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">이미지</label>
+						{category.imageUrl && (
+							<div className="mt-2">
+								<img src={category.imageUrl} alt="Category" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
+							</div>
+						)}
+						<div className="mt-2">
+							<input
+								type="file"
+								accept="image/*"
+								onChange={handleImageUpload}
+								className="block w-full text-sm text-gray-500
+									file:mr-4 file:py-2 file:px-4
+									file:rounded-md file:border-0
+									file:text-sm file:font-semibold
+									file:bg-blue-50 file:text-blue-700
+									hover:file:bg-blue-100"
+							/>
+						</div>
+					</div>
+
+					<div className="flex justify-end space-x-3 pt-4">
+						<button
+							type="button"
+							onClick={() => navigate("/category/list")}
+							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+							취소
+						</button>
+						<button
+							type="submit"
+							className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+							저장
+						</button>
+					</div>
+				</form>
+			</div>
+		</Card>
 	);
 };
 

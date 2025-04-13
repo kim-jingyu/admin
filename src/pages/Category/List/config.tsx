@@ -1,6 +1,8 @@
 import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
 import { ellipsisString } from "utils/strUtil";
+import React from "react";
+import Checkbox from "components/Form/Checkbox";
 
 export const columns: Column[] = [
 	{
@@ -16,20 +18,23 @@ export const columns: Column[] = [
 		editable: true,
 	},
 	{
-		field: "slug",
-		label: "슬러그",
+		field: "isOpen",
+		label: "공개여부",
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return <Checkbox checked={value} data={{ row, field }} />;
+		},
 	},
 	{
-		field: "parentCategory",
+		field: "parentCategory.name",
 		label: "상위카테고리",
 		visible: true,
 		creatable: true,
 		editable: true,
 		render: (value, field, row) => {
-			return row.parentCategory?.name;
+			return row.parentCategory?.name || "";
 		},
 	},
 	{
@@ -39,7 +44,7 @@ export const columns: Column[] = [
 		creatable: true,
 		editable: true,
 		render: (value, field, row) => {
-			return ellipsisString(row.imageUrl, 15);
+			return <span title={row.imageUrl}>{ellipsisString(row.imageUrl, 15)}</span>;
 		},
 	},
 	{
