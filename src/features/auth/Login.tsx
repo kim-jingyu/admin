@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { authService } from "services/authService";
 
 const Login: React.FC = () => {
@@ -11,21 +12,19 @@ const Login: React.FC = () => {
 		e.preventDefault();
 		try {
 			const response = await authService.login(userId, password);
-			console.log(response);
 
 			if (response.statusCode === 201) {
-				// Save the access token in localStorage
-				// const { access_token } = response.data.data;
-				// localStorage.setItem("access_token", access_token);
-				// alert("Login successful!");
-				// navigate("/");
-				window.location.href = "/";
+				if (response.data.passwordResetRequired) {
+					window.location.href = "/profile/reset-password";
+				} else {
+					window.location.href = "/";
+				}
 			}
 		} catch (error) {
 			console.error("Login failed:", error);
+			toast.error("아이디 또는 비밀번호가 일치하지 않습니다.");
 			// setError("Invalid userId or password. Please try again.");
 		}
-		navigate("/");
 	};
 
 	const handleSocialLogin = (provider) => {
@@ -65,7 +64,7 @@ const Login: React.FC = () => {
 							className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 text-sm focus:ring-indigo-500 focus:border-indigo-500"
 						/>
 					</div>
-					<button type="submit" className="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700">
+					<button type="submit" className="w-full bg-rose-400 text-white py-2 px-4 rounded-md hover:bg-rose-500">
 						Login
 					</button>
 				</form>
