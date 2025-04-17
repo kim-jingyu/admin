@@ -18,4 +18,11 @@ export const URI = {
 	TRANSLATION_EDITOR: "/translation/editor",
 	SELLER_TRANSLATION_EDITOR: "/seller/translation/editor",
 	PRODUCT_TRANSLATION_EDITOR: "/product/translation/editor",
+
+	ATTRIBUTE_TYPE_LIST: "/category/attributes/types",
+	ATTRIBUTE_TYPE_EDITOR: "/category/attributes/types/editor",
+	ATTRIBUTE_TYPE_TRANSLATION_EDITOR: "/category/attributes/types/translation/editor",
+	ATTRIBUTE_VALUE_LIST: "/category/attributes/values",
+	ATTRIBUTE_VALUE_EDITOR: "/category/attributes/values/editor",
+	ATTRIBUTE_VALUE_TRANSLATION_EDITOR: "/category/attributes/values/translation/editor",
 };

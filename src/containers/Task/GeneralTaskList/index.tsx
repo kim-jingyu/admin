@@ -32,6 +32,8 @@ interface GeneralTaskListProps {
 	randomKeyExternal?: string;
 	windowSize?: number;
 	isStickyFirstCol?: boolean;
+	showSearchInput?: boolean;
+	createUrl?: string;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -51,6 +53,7 @@ export default function GeneralTaskList({
 	randomKeyExternal = "",
 	windowSize = 20,
 	isStickyFirstCol = true,
+	showSearchInput = true,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any> | null>(null);
@@ -208,17 +211,19 @@ export default function GeneralTaskList({
 								/>
 							</div>
 						)}
-						<div className="min-w-36">
-							<ToggleSearchInput
-								upperLabel="검색"
-								upButtonLabel="적용"
-								downButtonLabel="해제"
-								initialValue={searchText}
-								initialIsUp={isEmpty(searchText)}
-								onToggle={(isUp, value) => setSearchText(isUp ? "" : value)}
-								placeholder="검색어 입력"
-							/>
-						</div>
+						{showSearchInput && (
+							<div className="min-w-36">
+								<ToggleSearchInput
+									upperLabel="검색"
+									upButtonLabel="적용"
+									downButtonLabel="해제"
+									initialValue={searchText}
+									initialIsUp={isEmpty(searchText)}
+									onToggle={(isUp, value) => setSearchText(isUp ? "" : value)}
+									placeholder="검색어 입력"
+								/>
+							</div>
+						)}
 					</div>
 					<div className="flex space-x-2">
 						{children}

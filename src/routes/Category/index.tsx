@@ -6,6 +6,10 @@ import CategorySort from "pages/Category/List/sort";
 import React from "react";
 import { Route, Routes } from "react-router-dom";
 import CategoryTranslationPage from "pages/Category/Editor/categoryTranslationPage";
+import AttributeTypeListPage from "pages/Category/List/attributeTypeListPage";
+import AttributeValueListPage from "pages/Category/List/attributeValueListPage";
+import AttributeTypeEditorPage from "pages/Category/Editor/attributeTypeEditorPage";
+import AttributeValueEditorPage from "pages/Category/Editor/attributeValueEditorPage";
 
 export default () => (
 	<Routes>
@@ -19,6 +23,17 @@ export default () => (
 		</Route>
 		<Route path={"translation" + URI.EDITOR}>
 			<Route path=":categoryId" element={<CategoryTranslationPage />}></Route>
+		</Route>
+		<Route path={"/attributes/types"} element={<AttributeTypeListPage />}></Route>
+
+		<Route path={"/attributes/types" + URI.EDITOR}>
+			<Route index element={<AttributeTypeEditorPage />}></Route>
+			<Route path=":id" element={<AttributeTypeEditorPage />}></Route>
+		</Route>
+		<Route path={"/attributes/values"} element={<AttributeValueListPage />}></Route>
+		<Route path={"/attributes/values" + URI.EDITOR}>
+			<Route index element={<AttributeValueEditorPage />}></Route>
+			<Route path=":id" element={<AttributeValueEditorPage />}></Route>
 		</Route>
 	</Routes>
 );

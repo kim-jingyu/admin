@@ -70,6 +70,14 @@ const menus = [
 				title: "카테고리정렬",
 				to: URI.CATEGORY_SORT,
 			},
+			{
+				title: "속성유형관리",
+				to: URI.ATTRIBUTE_TYPE_LIST,
+			},
+			{
+				title: "속성값관리",
+				to: URI.ATTRIBUTE_VALUE_LIST,
+			},
 		],
 	},
 	{
