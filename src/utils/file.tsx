@@ -1,5 +1,4 @@
 import axios from "axios";
-import { adminClient } from "apis/admin";
 import { commonClient } from "apis/common";
 
 export const uploadCdnImg = async (file: File) => {

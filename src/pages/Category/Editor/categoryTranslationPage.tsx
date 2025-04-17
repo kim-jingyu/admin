@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import { DEFAULT_LOCALE } from "common/constant";
 import { URI } from "common/path";
 import Card from "components/Card";
@@ -32,7 +32,7 @@ const CategoryTranslation = () => {
 	// ✅ 원본 카테고리 데이터 가져오기
 	const fetchCategory = async () => {
 		try {
-			const response = await adminClient.get(`/categories/${categoryId}`);
+			const response = await authClient.get(`/categories/${categoryId}`);
 			setCategoryInfo(response.data.data);
 		} catch (error) {
 			console.error(error);
@@ -43,7 +43,7 @@ const CategoryTranslation = () => {
 	// ✅ 번역된 카테고리 데이터 가져오기
 	const fetchCategoryTranslation = async () => {
 		try {
-			const response = await adminClient.get(`/category-translations/${categoryId}/${DEFAULT_LOCALE}`);
+			const response = await authClient.get(`/category-translations/${categoryId}/${DEFAULT_LOCALE}`);
 			setTranslatedInfo({
 				name: response.data.data.name || "",
 				// imageUrl: response.data.data.translatedImageUrl || "",
@@ -72,10 +72,10 @@ const CategoryTranslation = () => {
 
 		try {
 			if (isTranslationExists) {
-				await adminClient.put(`/category-translations/${categoryId}/${DEFAULT_LOCALE}`, data);
+				await authClient.put(`/category-translations/${categoryId}/${DEFAULT_LOCALE}`, data);
 				toast.success("번역 데이터가 성공적으로 업데이트되었습니다.");
 			} else {
-				await adminClient.post(`/category-translations`, data);
+				await authClient.post(`/category-translations`, data);
 				toast.success("번역 데이터가 성공적으로 생성되었습니다.");
 				setIsTranslationExists(true);
 			}

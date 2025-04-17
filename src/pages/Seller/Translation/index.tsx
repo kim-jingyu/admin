@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import { commonClient } from "apis/common";
 import Card from "components/Card";
 import { URI } from "common/path";
@@ -73,7 +73,7 @@ const SellerTranslation = () => {
 		console.log(data);
 		// put
 		try {
-			const ret = await adminClient.put(`/seller-translations/${sellerId}`, data);
+			const ret = await authClient.put(`/seller-translations/${sellerId}`, data);
 			console.log(ret);
 			toast.success("저장이 완료되었습니다.");
 			return true;

@@ -1,4 +1,3 @@
-import { adminClient } from "apis/admin";
 import Card from "components/Card";
 import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
@@ -7,12 +6,13 @@ import _ from "lodash";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { columns } from "./config";
+import authClient from "apis/auth";
 
 const ShopLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const fetchData = async () => {
 		try {
-			const ret = await adminClient.get(`/shops`);
+			const ret = await authClient.get(`/shops`);
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -28,7 +28,7 @@ const ShopLists = () => {
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
-			const ret = await adminClient.post(`/shops`, data);
+			const ret = await authClient.post(`/shops`, data);
 			console.log("[onCreate] ret", ret);
 			toast.success("Shop saved successfully");
 			setRefreshKey(_.uniqueId());
@@ -42,7 +42,7 @@ const ShopLists = () => {
 	const onEdit = async (data) => {
 		console.log("[onEdit] callback", data);
 		try {
-			const ret = await adminClient.put(`/shops/${data.id}`, _.omit(data, ["id"]));
+			const ret = await authClient.put(`/shops/${data.id}`, _.omit(data, ["id"]));
 			console.log("[onEdit] ret", ret);
 			toast.success("Shop updated successfully");
 			setRefreshKey(_.uniqueId());
@@ -60,7 +60,7 @@ const ShopLists = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/shops/${data.id}`);
+			const ret = await authClient.delete(`/shops/${data.id}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("Shop deleted successfully");
 			setRefreshKey(_.uniqueId());

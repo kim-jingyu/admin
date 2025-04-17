@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
 import PagingTable from "components/Table/Paging";
@@ -16,7 +16,7 @@ const SellerList = () => {
 	const navigate = useNavigate();
 	const fetchData = async () => {
 		try {
-			const ret = await adminClient.get(`/sellers`);
+			const ret = await authClient.get(`/sellers`);
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -32,7 +32,7 @@ const SellerList = () => {
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
-			const ret = await adminClient.post(`/sellers`, data);
+			const ret = await authClient.post(`/sellers`, data);
 			console.log("[onCreate] ret", ret);
 			toast.success("seller saved successfully");
 			setRefreshKey(_.uniqueId());
@@ -49,7 +49,7 @@ const SellerList = () => {
 			if (_.isNil(data.sellerId)) {
 				throw new Error("sellerId is required");
 			}
-			const ret = await adminClient.put(`/sellers/${data.sellerId}`, _.omit(data, ["sellerId"]));
+			const ret = await authClient.put(`/sellers/${data.sellerId}`, _.omit(data, ["sellerId"]));
 			console.log("[onEdit] ret", ret);
 			toast.success("seller updated successfully");
 			setRefreshKey(_.uniqueId());
@@ -67,7 +67,7 @@ const SellerList = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/sellers/${data.sellerId}`);
+			const ret = await authClient.delete(`/sellers/${data.sellerId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("seller deleted successfully");
 			setRefreshKey(_.uniqueId());

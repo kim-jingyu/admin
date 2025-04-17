@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import { URI } from "common/path";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
@@ -21,7 +21,7 @@ const BannerListPage = () => {
 				page,
 				limit,
 			};
-			const ret = await adminClient.get(`/banners`, { params });
+			const ret = await authClient.get(`/banners`, { params });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -36,7 +36,7 @@ const BannerListPage = () => {
 
 	const onCreate = async (data) => {
 		try {
-			const ret = await adminClient.post(`/banners`, data);
+			const ret = await authClient.post(`/banners`, data);
 			toast.success("banner saved successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -51,7 +51,7 @@ const BannerListPage = () => {
 			if (_.isNil(data.bannerId)) {
 				throw new Error("bannerId is required");
 			}
-			const ret = await adminClient.put(`/banners/${data.bannerId}`, _.omit(data, ["bannerId"]));
+			const ret = await authClient.put(`/banners/${data.bannerId}`, _.omit(data, ["bannerId"]));
 			toast.success("banner updated successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -67,7 +67,7 @@ const BannerListPage = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/banners/${data.bannerId}`);
+			const ret = await authClient.delete(`/banners/${data.bannerId}`);
 			toast.success("banner deleted successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {

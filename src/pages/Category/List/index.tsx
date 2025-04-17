@@ -1,16 +1,17 @@
-import { AdminClient, adminClient } from "apis/admin";
+import { AdminClient } from "apis/admin";
+import authClient from "apis/auth";
+import { URI } from "common/path";
 import Card from "components/Card";
+import IconButton from "components/Form/Button/Icon";
 import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { applyCategorySelectable } from "utils/helper";
 import { columns } from "./config";
-import IconButton from "components/Form/Button/Icon";
-import { URI } from "common/path";
-import { useNavigate } from "react-router-dom";
 
 const CategoryList = () => {
 	const navigate = useNavigate();
@@ -35,7 +36,7 @@ const CategoryList = () => {
 				page: 1,
 				limit: WINDOW_SIZE,
 			};
-			const ret = await adminClient.get(`/categories`, { params });
+			const ret = await authClient.get(`/categories`, { params });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -58,7 +59,7 @@ const CategoryList = () => {
 				parentCategoryId: data.parentCategory,
 			};
 			delete transformedData.parentCategory;
-			const ret = await adminClient.post(`/categories`, transformedData);
+			const ret = await authClient.post(`/categories`, transformedData);
 			console.log("[onCreate] ret", ret);
 			toast.success("category saved successfully");
 			// setRefreshKey(_.uniqueId());
@@ -80,7 +81,7 @@ const CategoryList = () => {
 				parentCategoryId: data.parentCategory,
 			};
 			delete transformedData.parentCategory;
-			const ret = await adminClient.put(`/categories/${data.categoryId}`, _.omit(transformedData, ["categoryId"]));
+			const ret = await authClient.put(`/categories/${data.categoryId}`, _.omit(transformedData, ["categoryId"]));
 			console.log("[onEdit] ret", ret);
 			toast.success("category updated successfully");
 			setRefreshKey(_.uniqueId());
@@ -98,7 +99,7 @@ const CategoryList = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/categories/${data.categoryId}`);
+			const ret = await authClient.delete(`/categories/${data.categoryId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("category deleted successfully");
 			setRefreshKey(_.uniqueId());

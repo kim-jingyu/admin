@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { uploadCdnImg } from "utils/file";
@@ -19,7 +19,7 @@ const BannerEditorPage = () => {
 	useEffect(() => {
 		console.log(bannerId);
 		if (bannerId) {
-			adminClient
+			authClient
 				.get(`/banners/${bannerId}`)
 				.then((res) => {
 					setBanner(res.data.data);
@@ -53,7 +53,7 @@ const BannerEditorPage = () => {
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		try {
-			await adminClient.put(`/banners/${bannerId}`, banner);
+			await authClient.put(`/banners/${bannerId}`, banner);
 			alert("배너가 성공적으로 수정되었습니다!");
 			navigate("/promotion/banner");
 		} catch (error) {

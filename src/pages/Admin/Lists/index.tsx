@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import Card from "components/Card";
 import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
@@ -12,7 +12,7 @@ const AdminLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const fetchData = async () => {
 		try {
-			const ret = await adminClient.get(`/admins`);
+			const ret = await authClient.get(`/admins`);
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -28,7 +28,7 @@ const AdminLists = () => {
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
-			const ret = await adminClient.post(`/admins`, data);
+			const ret = await authClient.post(`/admins`, data);
 			console.log("[onCreate] ret", ret);
 			toast.success("admin saved successfully");
 			setRefreshKey(_.uniqueId());
@@ -45,7 +45,7 @@ const AdminLists = () => {
 			if (_.isNil(data.adminId)) {
 				throw new Error("adminId is required");
 			}
-			const ret = await adminClient.put(`/admins/${data.adminId}`, _.omit(data, ["adminId"]));
+			const ret = await authClient.put(`/admins/${data.adminId}`, _.omit(data, ["adminId"]));
 			console.log("[onEdit] ret", ret);
 			toast.success(`admin updated successfully\npassword:${ret.data.data.password}`);
 			setRefreshKey(_.uniqueId());
@@ -63,7 +63,7 @@ const AdminLists = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/admins/${data.adminId}`);
+			const ret = await authClient.delete(`/admins/${data.adminId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("admin deleted successfully");
 			setRefreshKey(_.uniqueId());

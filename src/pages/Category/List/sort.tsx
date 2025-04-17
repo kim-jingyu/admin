@@ -1,6 +1,5 @@
-import { AdminClient, adminClient } from "apis/admin";
-import { URI } from "common/path";
-import React, { useState, useEffect } from "react";
+import authClient from "apis/auth";
+import React, { useEffect, useState } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { toast } from "react-toastify";
@@ -81,7 +80,7 @@ const CategorySort = () => {
 			};
 			// const response = await fetch("/categories");
 			// const data = await response.json();
-			const ret = await adminClient.get(`/categories`, { params });
+			const ret = await authClient.get(`/categories`, { params });
 
 			const normalizedData = normalizeData(ret.data.data.items);
 			console.log("Normalized Data:", normalizedData);
@@ -153,7 +152,7 @@ const CategorySort = () => {
 		try {
 			console.log("[handleSave]", categories);
 			// 정렬된 카테고리를 저장
-			await adminClient.put(`/categories/sort`, { categories });
+			await authClient.put(`/categories/sort`, { categories });
 			toast.success("카테고리가 저장되었습니다!");
 		} catch (error) {
 			console.error("카테고리를 저장하는 중 오류 발생:", error);

@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import { SERVER_DOMAIN } from "common/config";
 import { DEFAULT_LOCALE } from "common/constant";
 import Card from "components/Card";
@@ -30,7 +30,7 @@ const ProductTranslation = () => {
 
 	const fetchProductData = async () => {
 		try {
-			const response = await adminClient.get(`/products/${productId}`);
+			const response = await authClient.get(`/products/${productId}`);
 			const product = response.data.data;
 
 			setProductData(product);
@@ -67,7 +67,7 @@ const ProductTranslation = () => {
 
 	const fetchTranslationData = async () => {
 		try {
-			const response = await adminClient.get(`/product-translations/${productId}/${DEFAULT_LOCALE}`);
+			const response = await authClient.get(`/product-translations/${productId}/${DEFAULT_LOCALE}`);
 			const translationData = response.data.data;
 
 			setTranslatedFields((prevFields) => {
@@ -157,7 +157,7 @@ const ProductTranslation = () => {
 
 		// API 호출
 		try {
-			await adminClient.post(`/product-translations`, payload);
+			await authClient.post(`/product-translations`, payload);
 			toast.success("번역 내용이 성공적으로 저장되었습니다.");
 		} catch (error) {
 			toast.error("저장 중 오류가 발생했습니다.");

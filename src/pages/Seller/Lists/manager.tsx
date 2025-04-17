@@ -1,4 +1,4 @@
-import { AdminClient, adminClient } from "apis/admin";
+import { AdminClient } from "apis/admin";
 import Card from "components/Card";
 import ToggleSearchInput from "components/Form/Input/ToggleSearch";
 import PagingTable from "components/Table/Paging";
@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { managerListColumns } from "./config";
 import { applySellerSelectable } from "utils/helper";
+import authClient from "apis/auth";
 
 const ManagerList = () => {
 	const [sellerInfos, setSellerInfos] = useState([]);
@@ -39,7 +40,7 @@ const ManagerList = () => {
 				limit,
 				...filterParams,
 			};
-			const ret = await adminClient.get(`/managers`, { params });
+			const ret = await authClient.get(`/managers`, { params });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -55,7 +56,7 @@ const ManagerList = () => {
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
-			const ret = await adminClient.post(`/managers`, data);
+			const ret = await authClient.post(`/managers`, data);
 			console.log("[onCreate] ret", ret);
 			toast.success("매니저 등록에 성공하였습니다.");
 			// setRefreshKey(_.uniqueId());
@@ -72,7 +73,7 @@ const ManagerList = () => {
 			if (_.isNil(data.managerId)) {
 				throw new Error("managerId is required");
 			}
-			const ret = await adminClient.put(`/managers/${data.managerId}`, _.omit(data, ["managerId"]));
+			const ret = await authClient.put(`/managers/${data.managerId}`, _.omit(data, ["managerId"]));
 			console.log("[onEdit] ret", ret);
 			toast.success("manager updated successfully");
 			setRefreshKey(_.uniqueId());
@@ -90,7 +91,7 @@ const ManagerList = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/managers/${data.managerId}`);
+			const ret = await authClient.delete(`/managers/${data.managerId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("manager deleted successfully");
 			setRefreshKey(_.uniqueId());

@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -46,7 +46,7 @@ const CategoryInfoEditorPage = () => {
 
 	const fetchCategory = async () => {
 		try {
-			const res = await adminClient.get(`/categories/${categoryId}`);
+			const res = await authClient.get(`/categories/${categoryId}`);
 			setCategory(res.data.data);
 		} catch (error) {
 			console.error("카테고리 정보 불러오기 실패:", error);
@@ -55,7 +55,7 @@ const CategoryInfoEditorPage = () => {
 
 	const fetchCategoryInfo = async () => {
 		try {
-			const res = await adminClient.get(`/product-category-info/${categoryId}`);
+			const res = await authClient.get(`/product-category-info/${categoryId}`);
 			if (res.data.data) {
 				const categoryInfo: CategoryInfo = {
 					...res.data.data,
@@ -71,7 +71,6 @@ const CategoryInfoEditorPage = () => {
 			console.error("카테고리 가이드 불러오기 실패:", error);
 		}
 	};
-    
 
 	const handleChange = (e) => {
 		const { name, value } = e.target;
@@ -99,9 +98,9 @@ const CategoryInfoEditorPage = () => {
 			};
 
 			if (isCreate) {
-				await adminClient.post(`/product-category-info`, payload);
+				await authClient.post(`/product-category-info`, payload);
 			} else {
-				await adminClient.put(`/product-category-info/${categoryId}`, payload);
+				await authClient.put(`/product-category-info/${categoryId}`, payload);
 			}
 			alert("카테고리 가이드가 저장되었습니다.");
 			navigate("/category/list");

@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import Card from "components/Card";
 import { URI } from "common/path";
 import _ from "lodash";
@@ -32,7 +32,7 @@ const BannerTranslationPage = () => {
 	// ✅ 원본 배너 데이터 가져오기
 	const fetchBanner = async () => {
 		try {
-			const response = await adminClient.get(`/banners/${bannerId}`);
+			const response = await authClient.get(`/banners/${bannerId}`);
 			setBannerInfo(response.data.data);
 		} catch (error) {
 			console.error(error);
@@ -43,7 +43,7 @@ const BannerTranslationPage = () => {
 	// ✅ 번역된 배너 데이터 가져오기
 	const fetchBannerTranslation = async () => {
 		try {
-			const response = await adminClient.get(`/banner-translations/${bannerId}/${DEFAULT_LOCALE}`);
+			const response = await authClient.get(`/banner-translations/${bannerId}/${DEFAULT_LOCALE}`);
 			setTranslatedInfo({
 				title: response.data.data.title || "",
 				description: response.data.data.description || "",
@@ -73,10 +73,10 @@ const BannerTranslationPage = () => {
 
 		try {
 			if (isTranslationExists) {
-				await adminClient.put(`/banner-translations/${bannerId}`, data);
+				await authClient.put(`/banner-translations/${bannerId}`, data);
 				toast.success("번역 데이터가 성공적으로 업데이트되었습니다.");
 			} else {
-				await adminClient.post(`/banner-translations`, data);
+				await authClient.post(`/banner-translations`, data);
 				toast.success("번역 데이터가 성공적으로 생성되었습니다.");
 				setIsTranslationExists(true);
 			}

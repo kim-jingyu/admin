@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { uploadCdnImg } from "utils/file";
@@ -22,7 +22,7 @@ const CategoryEditor = () => {
 	const [categories, setCategories] = useState([]); // 모든 카테고리 목록
 
 	useEffect(() => {
-		adminClient
+		authClient
 			.get(`/categories/${categoryId}`)
 			.then((res) => {
 				const data = res.data.data;
@@ -36,7 +36,7 @@ const CategoryEditor = () => {
 			})
 			.catch((err) => console.error(err));
 
-		adminClient
+		authClient
 			.get("/categories")
 			.then((res) => setCategories(res.data.data.items))
 			.catch((err) => console.error(err));
@@ -70,7 +70,7 @@ const CategoryEditor = () => {
 
 	const handleSubmit = (e) => {
 		e.preventDefault();
-		adminClient
+		authClient
 			.put(`/categories/${categoryId}`, { ...category, parentCategoryId: parseInt(category.parentCategoryId) })
 			.then(() => {
 				toast.success("카테고리 수정 완료");

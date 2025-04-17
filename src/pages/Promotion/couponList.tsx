@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import Card from "components/Card";
 import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
@@ -17,7 +17,7 @@ const CouponListPage = () => {
 				page,
 				limit,
 			};
-			const ret = await adminClient.get(`/coupons`, { params });
+			const ret = await authClient.get(`/coupons`, { params });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -93,7 +93,7 @@ const CouponListPage = () => {
 			if (!isValidData(formattedData)) {
 				return;
 			}
-			const ret = await adminClient.post(`/coupons`, formattedData);
+			const ret = await authClient.post(`/coupons`, formattedData);
 			toast.success("coupon saved successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -119,7 +119,7 @@ const CouponListPage = () => {
 			if (!isValidData(formattedData)) {
 				return;
 			}
-			const ret = await adminClient.put(`/coupons/${data.couponId}`, _.omit(formattedData, ["couponId"]));
+			const ret = await authClient.put(`/coupons/${data.couponId}`, _.omit(formattedData, ["couponId"]));
 			toast.success("coupon updated successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -135,7 +135,7 @@ const CouponListPage = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/coupons/${data.couponId}`);
+			const ret = await authClient.delete(`/coupons/${data.couponId}`);
 			toast.success("coupon deleted successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {

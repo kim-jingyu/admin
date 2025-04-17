@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isNil } from "lodash";
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import { URI } from "common/path";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
@@ -22,7 +22,7 @@ const FILTERS = [
 		field: "sellerId",
 		fetchItems: async () => {
 			try {
-				const response = await adminClient.get("/sellers");
+				const response = await authClient.get("/sellers");
 				return [
 					{ name: "모든 셀러", value: "" },
 					...response.data.data.items.map((seller: any) => ({
@@ -41,7 +41,7 @@ const FILTERS = [
 		field: "categoryId",
 		fetchItems: async () => {
 			try {
-				const response = await adminClient.get("/categories");
+				const response = await authClient.get("/categories");
 				return [
 					{ name: "모든 카테고리", value: "" },
 					...response.data.data.items.map((category: any) => ({
@@ -63,7 +63,7 @@ export default function ProductLists() {
 
 	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
-			const response = await adminClient.get(`/products`, {
+			const response = await authClient.get(`/products`, {
 				params: { page, limit, ...additionalParams },
 			});
 			return {
@@ -79,7 +79,7 @@ export default function ProductLists() {
 
 	const onCreate = async (data: any) => {
 		try {
-			const response = await adminClient.post(`/products`, data);
+			const response = await authClient.post(`/products`, data);
 			toast.success("Product saved successfully");
 			setRefreshKey(Date.now().toString());
 			return response.data.success;
@@ -102,7 +102,7 @@ export default function ProductLists() {
 				stockQuantity: Number(data.stockQuantity),
 			};
 
-			const response = await adminClient.put(`/products/${data.productId}`, updatedData);
+			const response = await authClient.put(`/products/${data.productId}`, updatedData);
 			toast.success("Product updated successfully");
 			setRefreshKey(Date.now().toString());
 			return response.data.success;
@@ -117,7 +117,7 @@ export default function ProductLists() {
 		if (!window.confirm("Are you sure to delete this product?")) return false;
 
 		try {
-			const response = await adminClient.delete(`/products/${data.productId}`);
+			const response = await authClient.delete(`/products/${data.productId}`);
 			toast.success("Product deleted successfully");
 			setRefreshKey(Date.now().toString());
 			return response.data.success;

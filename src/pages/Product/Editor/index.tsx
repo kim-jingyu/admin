@@ -1,5 +1,5 @@
 import { MinusCircleIcon } from "@heroicons/react/24/outline";
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import Card from "components/Card";
 import Button from "components/Form/Button";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
@@ -27,7 +27,6 @@ const ProductEditor = () => {
 	});
 
 	useEffect(() => {
-		console.log("[useEffect] product_id", productId);
 		if (_.isNil(productId)) {
 			return;
 		}
@@ -36,8 +35,7 @@ const ProductEditor = () => {
 
 	const fetchData = async () => {
 		try {
-			const ret = await adminClient.get(`/products/${productId}`);
-			console.log("[fetchData] ret", ret);
+			const ret = await authClient.get(`/products/${productId}`);
 			const newFormData = {
 				shopId: ret.data.shopId,
 				categoryId: ret.data.categoryId,
@@ -83,7 +81,7 @@ const ProductEditor = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/products/${productId}`);
+			const ret = await authClient.delete(`/products/${productId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("Product deleted successfully");
 			navigate(-1);
@@ -110,7 +108,7 @@ const ProductEditor = () => {
 		};
 		console.log("[onCreate] body", body);
 		try {
-			const ret = await adminClient.post("${SERVER_DOMAIN}/products", body);
+			const ret = await authClient.post("${SERVER_DOMAIN}/products", body);
 			console.log("[onCreate] ret", ret);
 			toast.success("Product saved successfully");
 		} catch (e) {
@@ -136,7 +134,7 @@ const ProductEditor = () => {
 		};
 		console.log("[onSave] body", body);
 		try {
-			const ret = await adminClient.put(`/products/${productId}`, body);
+			const ret = await authClient.put(`/products/${productId}`, body);
 			console.log("[onSave] ret", ret);
 			toast.success("Product saved successfully");
 		} catch (e) {

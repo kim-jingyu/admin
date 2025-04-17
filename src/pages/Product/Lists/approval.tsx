@@ -1,4 +1,4 @@
-import { adminClient } from "apis/admin";
+import authClient from "apis/auth";
 import { ProductStatusEnum } from "common/enums";
 import Card from "components/Card";
 import PagingTable from "components/Table/Paging";
@@ -16,7 +16,7 @@ const ApprovalProductLists = () => {
 			// const params = {
 			// 	statusList: statusList.length > 0 ? statusList.join(",") : undefined, // 콤마로 구분된 문자열 생성
 			// };
-			const ret = await adminClient.get(`/products`, { params: { statusList: ProductStatusEnum.PENDING.toString() } });
+			const ret = await authClient.get(`/products`, { params: { statusList: ProductStatusEnum.PENDING.toString() } });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
@@ -32,7 +32,7 @@ const ApprovalProductLists = () => {
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
-			const ret = await adminClient.post(`/products`, data);
+			const ret = await authClient.post(`/products`, data);
 			console.log("[onCreate] ret", ret);
 			toast.success("product saved successfully");
 			setRefreshKey(_.uniqueId());
@@ -60,7 +60,7 @@ const ApprovalProductLists = () => {
 			data.price = Number(data.price);
 			// stockQuantity to number
 			data.stockQuantity = Number(data.stockQuantity);
-			const ret = await adminClient.put(`/products/${data.productId}`, _.omit(data, ["productId"]));
+			const ret = await authClient.put(`/products/${data.productId}`, _.omit(data, ["productId"]));
 			console.log("[onEdit] ret", ret);
 			toast.success("product updated successfully");
 			setRefreshKey(_.uniqueId());
@@ -78,7 +78,7 @@ const ApprovalProductLists = () => {
 			return;
 		}
 		try {
-			const ret = await adminClient.delete(`/products/${data.productId}`);
+			const ret = await authClient.delete(`/products/${data.productId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("product deleted successfully");
 			setRefreshKey(_.uniqueId());
