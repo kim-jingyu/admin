@@ -78,6 +78,14 @@ const menus = [
 				title: "속성값관리",
 				to: URI.ATTRIBUTE_VALUE_LIST,
 			},
+			{
+				title: "측정필드관리",
+				to: URI.MEASUREMENT_FIELD_LIST,
+			},
+			// {
+			// 	title: "측정값관리",
+			// 	to: URI.MEASUREMENT_VALUE_LIST,
+			// },
 		],
 	},
 	{

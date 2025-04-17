@@ -21,8 +21,11 @@ export const URI = {
 
 	ATTRIBUTE_TYPE_LIST: "/category/attributes/types",
 	ATTRIBUTE_TYPE_EDITOR: "/category/attributes/types/editor",
-	ATTRIBUTE_TYPE_TRANSLATION_EDITOR: "/category/attributes/types/translation/editor",
 	ATTRIBUTE_VALUE_LIST: "/category/attributes/values",
 	ATTRIBUTE_VALUE_EDITOR: "/category/attributes/values/editor",
-	ATTRIBUTE_VALUE_TRANSLATION_EDITOR: "/category/attributes/values/translation/editor",
+
+	MEASUREMENT_FIELD_LIST: "/category/measurements/fields",
+	MEASUREMENT_FIELD_EDITOR: "/category/measurements/fields/editor",
+	MEASUREMENT_VALUE_LIST: "/category/measurements/values",
+	MEASUREMENT_VALUE_EDITOR: "/category/measurements/values/editor",
 };

@@ -10,7 +10,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { columns } from "./attributeTypeConfig";
-import Button from "components/Form/Button";
 
 const AttributeTypeListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
@@ -18,7 +17,7 @@ const AttributeTypeListPage = () => {
 
 	const fetchData = async (page: number, limit: number) => {
 		try {
-			const params = { page, limit };
+			const params = { page, limit: 1000 };
 			const ret = await authClient.get(`/attributes/types`, { params });
 			return {
 				items: ret.data.data.items,
@@ -29,33 +28,6 @@ const AttributeTypeListPage = () => {
 			console.error("[fetchData] error", e);
 			return voidPagingTableData;
 		}
-	};
-
-	const onCreate = async (data: any) => {
-		try {
-			await authClient.post(`/attributes/types`, data);
-			toast.success("Attribute type created successfully");
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error("[onCreate] error", e);
-			toast.error("Failed to create attribute type");
-		}
-		return true;
-	};
-
-	const onEdit = async (data: any) => {
-		try {
-			if (_.isNil(data.id)) {
-				throw new Error("id is required");
-			}
-			await authClient.put(`/attributes/types/${data.id}`, _.omit(data, ["id"]));
-			toast.success("Attribute type updated successfully");
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error("[onEdit] error", e);
-			toast.error("Failed to update attribute type");
-		}
-		return true;
 	};
 
 	const onDelete = async (data: any) => {
@@ -87,20 +59,6 @@ const AttributeTypeListPage = () => {
 				</IconButton>
 			),
 		},
-		// {
-		// 	field: "translationTask",
-		// 	label: "번역",
-		// 	visible: true,
-		// 	render: (value: any, field: string, row: any) => (
-		// 		<IconButton
-		// 			paddingClassName="px-2 py-1"
-		// 			onButtonClicked={() => {
-		// 				navigate(`${URI.ATTRIBUTE_TYPE_TRANSLATION_EDITOR}/${row.id}`);
-		// 			}}>
-		// 			<div className="text-xs">번역</div>
-		// 		</IconButton>
-		// 	),
-		// },
 		...columns.map((info) => ({ ...info })),
 	];
 
@@ -113,10 +71,6 @@ const AttributeTypeListPage = () => {
 					fetchData={fetchData}
 					columns={columnInfosWithTask}
 					isCrudable={true}
-					// isEditable={false}
-					// isDeletable={true}
-					// onCreate={onCreate}
-					// onEdit={onEdit}
 					onDelete={onDelete}
 					createUrl={URI.ATTRIBUTE_TYPE_EDITOR}
 					editUrl={URI.ATTRIBUTE_TYPE_EDITOR}

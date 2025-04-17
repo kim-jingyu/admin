@@ -10,6 +10,10 @@ import AttributeTypeListPage from "pages/Category/List/attributeTypeListPage";
 import AttributeValueListPage from "pages/Category/List/attributeValueListPage";
 import AttributeTypeEditorPage from "pages/Category/Editor/attributeTypeEditorPage";
 import AttributeValueEditorPage from "pages/Category/Editor/attributeValueEditorPage";
+import MeasurementFieldListPage from "pages/Category/List/measurementFieldListPage";
+import MeasurementValueListPage from "pages/Category/List/measurementValueListPage";
+import MeasurementFieldEditorPage from "pages/Category/Editor/measurementFieldEditorPage";
+import MeasurementValueEditorPage from "pages/Category/Editor/measurementValueEditorPage";
 
 export default () => (
 	<Routes>
@@ -34,6 +38,16 @@ export default () => (
 		<Route path={"/attributes/values" + URI.EDITOR}>
 			<Route index element={<AttributeValueEditorPage />}></Route>
 			<Route path=":id" element={<AttributeValueEditorPage />}></Route>
+		</Route>
+		<Route path={"/measurements/fields"} element={<MeasurementFieldListPage />}></Route>
+		<Route path={"/measurements/fields" + URI.EDITOR}>
+			<Route index element={<MeasurementFieldEditorPage />}></Route>
+			<Route path=":id" element={<MeasurementFieldEditorPage />}></Route>
+		</Route>
+		<Route path={"/measurements/values"} element={<MeasurementValueListPage />}></Route>
+		<Route path={"/measurements/values" + URI.EDITOR}>
+			<Route index element={<MeasurementValueEditorPage />}></Route>
+			<Route path=":id" element={<MeasurementValueEditorPage />}></Route>
 		</Route>
 	</Routes>
 );
