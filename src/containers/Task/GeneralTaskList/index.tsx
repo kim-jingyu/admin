@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import PagingTable, { PagingTableData } from "components/Table/Paging";
-import { isNil, isEmpty } from "lodash";
+import { isNil, isEmpty, debounce, isEqual } from "lodash";
 import Select from "components/Form/Select";
 import RangeDatePicker from "components/Form/Datepicker/Range";
 import ToggleSearchInput from "components/Form/Input/ToggleSearch";
@@ -33,7 +33,6 @@ interface GeneralTaskListProps {
 	windowSize?: number;
 	isStickyFirstCol?: boolean;
 	showSearchInput?: boolean;
-	createUrl?: string;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -64,20 +63,53 @@ export default function GeneralTaskList({
 	const [dateRange, setDateRange] = useState<[string, string] | null>(null);
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
 
+	// Memoize rangePickerOptions to ensure stability
+	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
+
+	// Memoize filter items to ensure stable references
+	const memoizedFilterItems = useMemo(() => {
+		const result: Record<string, Array<{ name: string; value: any }>> = {};
+		filters.forEach((filter) => {
+			if (filter.items) {
+				result[filter.field] = filter.items;
+			}
+		});
+		return result;
+	}, [filters]);
+
 	const initialize = useCallback(async () => {
-		if (!filters || filters.length == 0) {
+		if (!filters || filters.length === 0) {
 			setIsReady(true);
-			// setFilterSelections((prev) => ({ ...prev }));
 			return;
 		}
 
-		const fetchPromises = filters.filter((f) => f.fetchItems).map((f) => f.fetchItems!().then((items) => ({ field: f.field, items: items || [] })));
+		const fetchPromises = filters
+			.filter((f) => f.fetchItems)
+			.map((f) =>
+				f.fetchItems!().then((items) => ({
+					field: f.field,
+					items: items || [],
+				}))
+			);
 
 		const results = await Promise.all(fetchPromises);
-		const initialSelections = Object.fromEntries(
-			results.map(({ field, items }) => [field, { items, selected: items[0] || { name: "선택 없음", value: "" } }])
-		);
-		setFilterSelections((prev) => ({ ...prev, ...initialSelections }));
+		setFilterSelections((prev) => {
+			const newSelections = { ...prev };
+			results.forEach(({ field, items }) => {
+				if (!newSelections[field]?.selected) {
+					newSelections[field] = {
+						items,
+						selected: items[0] || { name: "선택 없음", value: "" },
+					};
+				} else {
+					newSelections[field] = {
+						...newSelections[field],
+						items,
+					};
+				}
+			});
+			return newSelections;
+		});
 		setIsReady(true);
 	}, [filters]);
 
@@ -85,11 +117,20 @@ export default function GeneralTaskList({
 		initialize();
 	}, [initialize]);
 
-	useEffect(() => {
-		if (!isReady || (rangePickerOptions.length > 0 && !dateRange)) return;
+	// Debounce randomKey updates
+	const debouncedSetRandomKey = useMemo(
+		() =>
+			debounce(() => {
+				setRandomKey(randomString());
+			}, 300),
+		[]
+	);
 
-		const params: Record<string, any> = {
-			...(searchText && { searchText: searchText }),
+	useEffect(() => {
+		if (!isReady || (stableRangePickerOptions.length > 0 && !dateRange)) return;
+
+		const params = {
+			...(searchText && { searchText }),
 			...Object.fromEntries(
 				Object.entries(filterSelections)
 					.filter(([, value]) => !isNil(value.selected?.value))
@@ -97,18 +138,31 @@ export default function GeneralTaskList({
 			),
 			...(dateRange &&
 				dateRangeField && {
-					searchAtField: dateRangeField,
-					searchAtStart: dateRange[0],
-					searchAtEnd: dateRange[1],
-				}),
+				searchAtField: dateRangeField,
+				searchAtStart: dateRange[0],
+				searchAtEnd: dateRange[1],
+			}),
 		};
 
-		setFilterParams(params);
-		setRandomKey(randomString()); // filterParams가 변경될 때마다 새로고침
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, rangePickerOptions?.length]);
+		setFilterParams((prev) => {
+			if (!isEqual(prev, params)) {
+				return params;
+			}
+			return prev;
+		});
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, stableRangePickerOptions]);
 
 	useEffect(() => {
-		setRandomKey(randomKeyExternal);
+		if (filterParams) {
+			debouncedSetRandomKey();
+		}
+		return () => debouncedSetRandomKey.cancel();
+	}, [filterParams, debouncedSetRandomKey]);
+
+	useEffect(() => {
+		if (randomKeyExternal) {
+			setRandomKey(randomKeyExternal);
+		}
 	}, [randomKeyExternal]);
 
 	useEffect(() => {
@@ -117,10 +171,11 @@ export default function GeneralTaskList({
 
 	const handleFilterChange = useCallback(
 		(field: string) => (item: any) => {
-			setFilterSelections((prev) => ({
-				...prev,
-				[field]: { ...prev[field], selected: item },
-			}));
+			setFilterSelections((prev) => {
+				const newSelections = { ...prev };
+				newSelections[field] = { ...newSelections[field], selected: item };
+				return newSelections;
+			});
 		},
 		[]
 	);
@@ -132,10 +187,10 @@ export default function GeneralTaskList({
 
 	const handleDateRangeFieldChange = useCallback(
 		(option: string) => {
-			const field = rangePickerOptions.find((opt) => opt.label === option)?.field;
+			const field = stableRangePickerOptions.find((opt) => opt.label === option)?.field;
 			setDateRangeField(field || null);
 		},
-		[rangePickerOptions]
+		[stableRangePickerOptions]
 	);
 
 	const fetchData = useCallback(
@@ -151,14 +206,13 @@ export default function GeneralTaskList({
 				if (customFetchData) {
 					response.data.data.items = customFetchData(response.data.data.items);
 				}
-
 				return response.data.data;
 			} catch (error) {
 				console.error("[fetchData] error:", error);
 				return { items: [], page: 1, total: 0 };
 			}
 		},
-		[fetchDataUrl, filterParams]
+		[fetchDataUrl, filterParams, customFetchData]
 	);
 
 	const handleExcelDownload = useCallback(() => {
@@ -168,11 +222,13 @@ export default function GeneralTaskList({
 
 	const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
 		const ret = await authClient.get(url, { params, responseType: "blob" });
-		const blob = new Blob([ret.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+		const blob = new Blob([ret.data], {
+			type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+		});
 		const downloadUrl = window.URL.createObjectURL(blob);
 		const link = document.createElement("a");
 		link.href = downloadUrl;
-		link.download = fileName; // 다운로드할 파일 이름 설정
+		link.download = fileName;
 		document.body.appendChild(link);
 		link.click();
 		link.remove();
@@ -192,18 +248,18 @@ export default function GeneralTaskList({
 							<Select
 								key={filter.field}
 								upperLabel={filter.label}
-								items={filterSelections[filter.field]?.items || filter.items || []}
+								items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
 								selectedItem={filterSelections[filter.field]?.selected}
 								onChange={handleFilterChange(filter.field)}
 								saveSelectedItems
 							/>
 						))}
-						{rangePickerOptions.length > 0 && (
+						{stableRangePickerOptions.length > 0 && (
 							<div className="z-50">
 								<RangeDatePicker
 									upperLabel="날짜"
 									onRangeChanged={handleDateRangeChange}
-									options={rangePickerOptions.map((opt) => opt.label)}
+									options={stableRangePickerOptions.map((opt) => opt.label)}
 									hideRange={!dateRangeField}
 									onOptionChanged={handleDateRangeFieldChange}
 									saveSelectedDts
