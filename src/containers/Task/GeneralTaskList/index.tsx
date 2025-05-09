@@ -55,7 +55,7 @@ export default function GeneralTaskList({
 	showSearchInput = true,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
-	const [filterParams, setFilterParams] = useState<Record<string, any> | null>(null);
+	const [filterParams, setFilterParams] = useState<Record<string, any>>({}); // Initialize with empty object
 	const [isReady, setIsReady] = useState(false);
 	const [randomKey, setRandomKey] = useState(randomString());
 	const [searchText, setSearchText] = useState(searchParams.get("search_text") ?? "");
@@ -80,16 +80,17 @@ export default function GeneralTaskList({
 	const initialize = useCallback(async () => {
 		if (!filters || filters.length === 0) {
 			setIsReady(true);
+			setFilterSelections({});
+			setFilterParams({}); // Ensure initial fetch with empty params
 			return;
 		}
 
 		const fetchPromises = filters
 			.filter((f) => f.fetchItems)
 			.map((f) =>
-				f.fetchItems!().then((items) => ({
-					field: f.field,
-					items: items || [],
-				}))
+				f.fetchItems!().then((items) => {
+					return { field: f.field, items: items || [] };
+				})
 			);
 
 		const results = await Promise.all(fetchPromises);
@@ -127,7 +128,7 @@ export default function GeneralTaskList({
 	);
 
 	useEffect(() => {
-		if (!isReady || (stableRangePickerOptions.length > 0 && !dateRange)) return;
+		if (!isReady) return;
 
 		const params = {
 			...(searchText && { searchText }),
@@ -153,9 +154,7 @@ export default function GeneralTaskList({
 	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, stableRangePickerOptions]);
 
 	useEffect(() => {
-		if (filterParams) {
-			debouncedSetRandomKey();
-		}
+		debouncedSetRandomKey();
 		return () => debouncedSetRandomKey.cancel();
 	}, [filterParams, debouncedSetRandomKey]);
 
@@ -195,8 +194,6 @@ export default function GeneralTaskList({
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
-			if (!filterParams) return { items: [], page: 1, total: 0 };
-
 			const params = { page, limit, ...filterParams };
 			try {
 				const response = await authClient.get(fetchDataUrl, { params });

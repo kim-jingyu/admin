@@ -2,25 +2,56 @@ import Card from "components/Card";
 import { formatDateTime } from "components/Table/Simple/presets";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { columns } from "./config";
 import authClient from "apis/auth";
 
-const RANGE_PICKER_OPTIONS = [
-	{ label: "모든 날짜", field: "" },
-	{ label: "주문일", field: "created_at" },
-	{ label: "구매확정일", field: "confirmed_at" },
-];
+const OrderConfirmedPage = () => {
+	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([
+		{ name: "전체 판매자", value: "" },
+	]);
 
-export default function OrderConfirmedPage() {
-	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([]);
+	const RANGE_PICKER_OPTIONS = useMemo(
+		() => [
+			{ label: "모든 날짜", field: "" },
+			{ label: "주문일", field: "created_at" },
+			{ label: "구매확정일", field: "confirmed_at" },
+		],
+		[]
+	);
 
+	const memoizedSellerFilterOptions = useMemo(() => sellerFilterOptions, [sellerFilterOptions]);
+
+	const FILTERS = useMemo(
+		() => [
+			{
+				label: "판매자",
+				field: "sellerId",
+				items: memoizedSellerFilterOptions,
+			},
+		],
+		[memoizedSellerFilterOptions]
+	);
+
+	const columnInfosWithTask = useMemo(
+		() => [
+			{
+				field: "confirmedAt",
+				label: "구매확정일",
+				visible: true,
+				render: (value: any) => formatDateTime(value) || "",
+			},
+			...columns,
+		],
+		[]
+	);
+
+	// Fetch sellers
 	useEffect(() => {
 		const fetchSellers = async () => {
 			try {
 				const res = await authClient.get("/sellers");
 				const sellers = res.data?.data?.items || [];
-
 				const options = [
 					{ name: "전체 판매자", value: "" },
 					...sellers.map((seller: any) => ({
@@ -28,38 +59,20 @@ export default function OrderConfirmedPage() {
 						value: seller.sellerId.toString(),
 					})),
 				];
-
+				console.log("[OrderConfirmedPage] Fetched sellerFilterOptions:", options);
 				setSellerFilterOptions(options);
 			} catch (error) {
-				console.error("판매자 목록 불러오기 실패", error);
+				console.error("[OrderConfirmedPage] Failed to fetch sellers:", error);
 			}
 		};
 
 		fetchSellers();
 	}, []);
 
-	const FILTERS = [
-		{
-			label: "판매자",
-			field: "sellerId",
-			items: sellerFilterOptions,
-		},
-	];
-	const columnInfosWithTask = [
-		{
-			field: "confirmedAt",
-			label: "구매확정일",
-			visible: true,
-			render: (value) => formatDateTime(value) || "",
-		},
-		...columns,
-	];
-
 	return (
 		<Card>
 			<div className="p-4">
 				<PageTitle>구매확정 내역</PageTitle>
-
 				<GeneralTaskList
 					columns={columnInfosWithTask}
 					fetchDataUrl="/order-items?status=CONFIRMED"
@@ -68,8 +81,11 @@ export default function OrderConfirmedPage() {
 					excelFileName="shipping-completed.xlsx"
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
 					windowSize={20}
-					isStickyFirstCol={false}></GeneralTaskList>
+					isStickyFirstCol={false}
+				/>
 			</div>
 		</Card>
 	);
-}
+};
+
+export default OrderConfirmedPage;

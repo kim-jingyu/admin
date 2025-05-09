@@ -1,5 +1,3 @@
-// pages/admin/order/ReturnExchangeManagementPage.tsx
-
 import authClient from "apis/auth";
 import { getOrderActionReasonLabel, getOrderActionStatusLabel } from "common/labels";
 import Card from "components/Card";
@@ -10,11 +8,10 @@ import Modal from "components/Modal";
 import { formatDateTime } from "components/Table/Simple/presets";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { randomString } from "utils/math";
 import { columns } from "./config";
 
-// Props 정의
 interface ReturnExchangeBasePageProps {
 	actionType: string;
 	title: string;
@@ -44,7 +41,9 @@ export default function ReturnExchangeBasePage({
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
 	const [showDetailModal, setShowDetailModal] = useState(false);
-	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([]);
+	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([
+		{ name: "전체 판매자", value: "" },
+	]);
 
 	const [showPickupModal, setShowPickupModal] = useState(false);
 	const [showRefundModal, setShowRefundModal] = useState(false);
@@ -52,151 +51,196 @@ export default function ReturnExchangeBasePage({
 	const [showReshipModal, setShowReshipModal] = useState(false);
 	const [trackingNumber, setTrackingNumber] = useState("");
 	const [shippingCompany, setShippingCompany] = useState("");
-
 	const [showReasonModal, setShowReasonModal] = useState(false);
 	const [reason, setReason] = useState("");
-
 	const [showWithdrawModal, setShowWithdrawModal] = useState(false);
 	const [withdrawReason, setWithdrawReason] = useState("");
 
-	const FILTERS = [
-		{
-			label: "상태",
-			field: "status",
-			items: [
-				{ name: "전체", value: "" },
-				{ name: "반품 접수", value: "RETURN_REQUESTED" },
-				{ name: "반품 환불 요청", value: "RETURNED_PENDING" },
-				{ name: "반품 완료", value: "RETURNED" },
-				{ name: "교환 접수", value: "EXCHANGE_REQUESTED" },
-				{ name: "교환 완료", value: "EXCHANGED" },
-			],
-		},
-		{
-			label: "판매자",
-			field: "sellerId",
-			items: sellerFilterOptions,
-		},
-	];
+	const memoizedSellerFilterOptions = useMemo(() => sellerFilterOptions, [sellerFilterOptions]);
 
+	const FILTERS = useMemo(
+		() => [
+			{
+				label: "상태",
+				field: "status",
+				items: statusFilterItems,
+			},
+			{
+				label: "판매자",
+				field: "sellerId",
+				items: memoizedSellerFilterOptions,
+			},
+		],
+		[statusFilterItems, memoizedSellerFilterOptions]
+	);
+
+	const rangePickerOptions = useMemo(
+		() => [
+			{ label: "모든 날짜", field: "" },
+			{ label: "주문일", field: "created_at" },
+		],
+		[]
+	);
+
+	const openDetailModal = useCallback(async (row: any) => {
+		setSelectedDetailItem(row);
+		setShowDetailModal(true);
+		try {
+			const res = await authClient.get(`/order-items/${row.orderItemId}/actions`);
+			console.log("[ReturnExchangeBasePage] Fetched actions for orderItemId:", row.orderItemId, res.data.data);
+			setActions(res.data.data || []);
+		} catch (err) {
+			console.error("[ReturnExchangeBasePage] Failed to fetch actions:", err);
+			alert("상세 정보를 불러오는 데 실패했습니다.");
+		}
+	}, []);
+	
+	const columnInfosWithTask = useMemo(
+		() => [
+			{
+				field: "task",
+				label: "작업",
+				visible: true,
+				render: (_value: any, _field: string, row: any) => (
+					<div className="flex items-center space-x-1.5">
+						<Checkbox
+							checked={selectedIds.includes(row.orderItemId)}
+							onChange={(checked) =>
+								setSelectedIds((prev) => (checked ? [...prev, row.orderItemId] : prev.filter((id) => id !== row.orderItemId)))
+							}
+						/>
+						<IconButton onButtonClicked={() => openDetailModal(row)}>
+							<div className="text-xs">상세보기</div>
+						</IconButton>
+					</div>
+				),
+				align: "center" as const,
+			},
+			...columns,
+		],
+		[openDetailModal, selectedIds]
+	);
+
+	// Fetch sellers
 	useEffect(() => {
 		const fetchSellers = async () => {
 			try {
 				const res = await authClient.get("/sellers");
 				const sellers = res.data?.data?.items || [];
-				const options = [{ name: "전체 판매자", value: "" }, ...sellers.map((s: any) => ({ name: s.name, value: s.sellerId.toString() }))];
+				const options = [
+					{ name: "전체 판매자", value: "" },
+					...sellers.map((s: any) => ({ name: s.name, value: s.sellerId.toString() })),
+				];
+				console.log("[ReturnExchangeBasePage] Fetched sellerFilterOptions:", options);
 				setSellerFilterOptions(options);
 			} catch (err) {
-				console.error("판매자 목록 불러오기 실패", err);
+				console.error("[ReturnExchangeBasePage] Failed to fetch sellers:", err);
 			}
 		};
 
 		fetchSellers();
 	}, []);
 
-	const openDetailModal = async (row: any) => {
-		setSelectedDetailItem(row);
-		setShowDetailModal(true);
-		try {
-			const res = await authClient.get(`/order-items/${row.orderItemId}/actions`);
-			setActions(res.data.data || []);
-		} catch (err) {
-			alert("상세 정보를 불러오는 데 실패했습니다.");
-		}
-	};
 
-	const handlePickupRequest = async () => {
+	const handlePickupRequest = useCallback(async () => {
 		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
-		await authClient.patch("/order-items/" + actionType + "/request-pickup", {
-			orderItemIds: selectedIds,
-		});
-		alert("수거 요청 처리 완료");
-		setRefreshKey(randomString());
-	};
+		try {
+			await authClient.patch(`/order-items/${actionType}/request-pickup`, {
+				orderItemIds: selectedIds,
+			});
+			console.log("[ReturnExchangeBasePage] Pickup requested for orderItemIds:", selectedIds);
+			alert("수거 요청 처리 완료");
+			setRefreshKey(randomString());
+		} catch (err) {
+			console.error("[ReturnExchangeBasePage] Failed to request pickup:", err);
+			alert("수거 요청 처리 실패");
+		}
+	}, [actionType, selectedIds]);
 
-	const handleRefundRequest = () => {
+	const handleRefundRequest = useCallback(() => {
 		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
 		setShowRefundModal(true);
-	};
+	}, [selectedIds]);
 
-	const submitRefund = async () => {
-		await authClient.patch("/order-items" + actionType + "request-refund", {
-			orderItemIds: selectedIds,
-			refundAccount,
-		});
-		alert("환불 요청 완료");
-		setShowRefundModal(false);
-		setRefreshKey(randomString());
-	};
+	const submitRefund = useCallback(async () => {
+		try {
+			await authClient.patch(`/order-items/${actionType}/request-refund`, {
+				orderItemIds: selectedIds,
+				refundAccount,
+			});
+			console.log("[ReturnExchangeBasePage] Refund requested for orderItemIds:", selectedIds);
+			alert("환불 요청 완료");
+			setShowRefundModal(false);
+			setRefreshKey(randomString());
+		} catch (err) {
+			console.error("[ReturnExchangeBasePage] Failed to request refund:", err);
+			alert("환불 요청 실패");
+		}
+	}, [actionType, selectedIds, refundAccount]);
 
-	const handleReship = () => {
+	const handleReship = useCallback(() => {
 		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
 		setShowReshipModal(true);
-	};
+	}, [selectedIds]);
 
-	const submitReship = async () => {
-		await authClient.patch("/order-items" + actionType + "reship", {
-			orderItemId: selectedIds[0],
-			trackingNumber,
-			shippingCompany,
-		});
-		alert("교환 상품 재배송 완료");
-		setShowReshipModal(false);
-		setRefreshKey(randomString());
-	};
+	const submitReship = useCallback(async () => {
+		try {
+			await authClient.patch(`/order-items/${actionType}/reship`, {
+				orderItemId: selectedIds[0],
+				trackingNumber,
+				shippingCompany,
+			});
+			console.log("[ReturnExchangeBasePage] Reship processed for orderItemId:", selectedIds[0]);
+			alert("교환 상품 재배송 완료");
+			setShowReshipModal(false);
+			setRefreshKey(randomString());
+		} catch (err) {
+			console.error("[ReturnExchangeBasePage] Failed to process reship:", err);
+			alert("재배송 처리 실패");
+		}
+	}, [actionType, selectedIds, trackingNumber, shippingCompany]);
 
-	const handleChangeReason = () => {
+	const handleChangeReason = useCallback(() => {
 		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
 		setShowReasonModal(true);
-	};
+	}, [selectedIds]);
 
-	const submitChangeReason = async () => {
-		await authClient.patch("/order-items" + actionType + "change-reason", {
-			orderItemId: selectedIds[0],
-			reason,
-		});
-		alert("사유 변경 완료");
-		setShowReasonModal(false);
-		setRefreshKey(randomString());
-	};
+	const submitChangeReason = useCallback(async () => {
+		try {
+			await authClient.patch(`/order-items/${actionType}/change-reason`, {
+				orderItemId: selectedIds[0],
+				reason,
+			});
+			console.log("[ReturnExchangeBasePage] Reason changed for orderItemId:", selectedIds[0]);
+			alert("사유 변경 완료");
+			setShowReasonModal(false);
+			setRefreshKey(randomString());
+		} catch (err) {
+			console.error("[ReturnExchangeBasePage] Failed to change reason:", err);
+			alert("사유 변경 실패");
+		}
+	}, [actionType, selectedIds, reason]);
 
-	const handleWithdraw = () => {
+	const handleWithdraw = useCallback(() => {
 		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
 		setShowWithdrawModal(true);
-	};
+	}, [selectedIds]);
 
-	const submitWithdraw = async () => {
-		await authClient.patch("/order-items" + actionType + "withdraw", {
-			orderItemId: selectedIds[0],
-			reason: withdrawReason,
-		});
-		alert("철회 처리 완료");
-		setShowWithdrawModal(false);
-		setRefreshKey(randomString());
-	};
-
-	const columnInfosWithTask = [
-		{
-			field: "task",
-			label: "작업",
-			visible: true,
-			render: (_value, _field: string, row: any) => (
-				<div className="flex items-center space-x-1.5">
-					<Checkbox
-						checked={selectedIds.includes(row.orderItemId)}
-						onChange={(checked) => {
-							setSelectedIds((prev) => (checked ? [...prev, row.orderItemId] : prev.filter((id) => id !== row.orderItemId)));
-						}}
-					/>
-					<IconButton onButtonClicked={() => openDetailModal(row)}>
-						<div className="text-xs">상세보기</div>
-					</IconButton>
-				</div>
-			),
-			align: "center" as const,
-		},
-		...columns,
-	];
+	const submitWithdraw = useCallback(async () => {
+		try {
+			await authClient.patch(`/order-items/${actionType}/withdraw`, {
+				orderItemId: selectedIds[0],
+				reason: withdrawReason,
+			});
+			console.log("[ReturnExchangeBasePage] Withdraw processed for orderItemId:", selectedIds[0]);
+			alert("철회 처리 완료");
+			setShowWithdrawModal(false);
+			setRefreshKey(randomString());
+		} catch (err) {
+			console.error("[ReturnExchangeBasePage] Failed to process withdraw:", err);
+			alert("철회 처리 실패");
+		}
+	}, [actionType, selectedIds, withdrawReason]);
 
 	return (
 		<Card>
@@ -231,22 +275,8 @@ export default function ReturnExchangeBasePage({
 				<GeneralTaskList
 					columns={columnInfosWithTask}
 					fetchDataUrl={fetchDataUrl}
-					filters={[
-						{
-							label: "상태",
-							field: "status",
-							items: statusFilterItems,
-						},
-						{
-							label: "판매자",
-							field: "sellerId",
-							items: sellerFilterOptions,
-						},
-					]}
-					rangePickerOptions={[
-						{ label: "모든 날짜", field: "" },
-						{ label: "주문일", field: "created_at" },
-					]}
+					filters={FILTERS}
+					rangePickerOptions={rangePickerOptions}
 					excelDownloadUrl={excelDownloadUrl}
 					excelFileName={`${title}.xlsx`}
 					randomKeyExternal={refreshKey}

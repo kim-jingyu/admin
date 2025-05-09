@@ -1,123 +1,152 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import authClient from "apis/auth";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
-import { formatDateTime } from "components/Table/Simple/presets";
 import Button from "components/Form/Button";
 import { columns } from "./config";
 
-const RANGE_PICKER_OPTIONS = [
-	{ label: "모든 날짜", field: "" },
-	{ label: "주문일", field: "created_at" },
-];
-
-export default function DeliveryManagementPage() {
+const DeliveryManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [selectedItem, setSelectedItem] = useState<any | null>(null);
 	const [showModal, setShowModal] = useState(false);
 	const [trackingNumber, setTrackingNumber] = useState("");
 	const [shippingCompany, setShippingCompany] = useState("");
 
-	const FILTERS = [
-		{
-			label: "상태",
-			field: "status",
-			items: [
-				{ name: "전체", value: "" },
-				{ name: "배송 중", value: "SHIPPED" },
-				{ name: "배송 완료", value: "DELIVERED" },
-				{ name: "배송 실패", value: "DELIVERY_FAILED" },
-			],
-		},
-	];
+	const RANGE_PICKER_OPTIONS = useMemo(
+		() => [
+			{ label: "모든 날짜", field: "" },
+			{ label: "주문일", field: "created_at" },
+		],
+		[]
+	);
 
-	const openEditModal = (row: any) => {
+	const FILTERS = useMemo(
+		() => [
+			{
+				label: "상태",
+				field: "status",
+				items: [
+					{ name: "전체", value: "" },
+					{ name: "배송 중", value: "SHIPPED" },
+					{ name: "배송 완료", value: "DELIVERED" },
+					{ name: "배송 실패", value: "DELIVERY_FAILED" },
+				],
+			},
+		],
+		[]
+	);
+
+	const openEditModal = useCallback((row: any) => {
 		setSelectedItem(row);
 		setTrackingNumber(row.trackingNumber || "");
 		setShippingCompany(row.shippingCompany || "");
 		setShowModal(true);
-	};
+	}, []);
 
-	const submitTrackingUpdate = async () => {
+	const columnInfosWithTask = useMemo(
+		() => [
+			{
+				field: "작업",
+				label: "작업",
+				visible: true,
+				align: "center" as const,
+				render: (_value: any, _field: string, row: any) => (
+					<IconButton onButtonClicked={() => openEditModal(row)}>
+						<div className="text-xs">상세 관리</div>
+					</IconButton>
+				),
+			},
+			...columns,
+		],
+		[openEditModal]
+	);
+
+	const submitTrackingUpdate = useCallback(async () => {
 		try {
 			await authClient.patch(`/order-items/delivery/tracking`, {
 				orderItemId: selectedItem.orderItemId,
 				trackingNumber,
 				shippingCompany,
 			});
+			console.log("[DeliveryManagementPage] Tracking updated for orderItemId:", selectedItem.orderItemId);
 			alert("송장 정보가 수정되었습니다.");
 			setShowModal(false);
 			setRefreshKey(Date.now().toString());
 		} catch (err) {
+			console.error("[DeliveryManagementPage] Failed to update tracking:", err);
 			alert("송장 수정 실패");
 		}
-	};
+	}, [selectedItem, trackingNumber, shippingCompany]);
 
-	const forceChangeStatus = async (toStatus: "SHIPPED" | "DELIVERED") => {
-		if (!window.confirm(`${toStatus} 상태로 강제 변경하시겠습니까?`)) return;
-		try {
-			await authClient.patch(`/order-items/delivery/force-status`, {
-				orderItemId: selectedItem.orderItemId,
-				status: toStatus,
-			});
-			alert("배송 상태가 변경되었습니다.");
-			setShowModal(false);
-			setRefreshKey(Date.now().toString());
-		} catch {
-			alert("상태 변경 실패");
-		}
-	};
+	const forceChangeStatus = useCallback(
+		async (toStatus: "SHIPPED" | "DELIVERED") => {
+			if (!window.confirm(`${toStatus} 상태로 강제 변경하시겠습니까?`)) return;
+			try {
+				await authClient.patch(`/order-items/delivery/force-status`, {
+					orderItemId: selectedItem.orderItemId,
+					status: toStatus,
+				});
+				console.log("[DeliveryManagementPage] Status changed to", toStatus, "for orderItemId:", selectedItem.orderItemId);
+				alert("배송 상태가 변경되었습니다.");
+				setShowModal(false);
+				setRefreshKey(Date.now().toString());
+			} catch (err) {
+				console.error("[DeliveryManagementPage] Failed to change status:", err);
+				alert("상태 변경 실패");
+			}
+		},
+		[selectedItem]
+	);
 
-	const toggleHoldConfirm = async (hold: boolean) => {
-		try {
-			await authClient.patch(`/order-items/delivery/purchase-hold`, {
-				orderItemId: selectedItem.orderItemId,
-				hold,
-			});
-			alert(hold ? "구매확정 보류 처리됨" : "구매확정 보류 해제됨");
-			setShowModal(false);
-			setRefreshKey(Date.now().toString());
-		} catch {
-			alert("처리 실패");
-		}
-	};
+	const toggleHoldConfirm = useCallback(
+		async (hold: boolean) => {
+			try {
+				await authClient.patch(`/order-items/delivery/purchase-hold`, {
+					orderItemId: selectedItem.orderItemId,
+					hold,
+				});
+				console.log(
+					"[DeliveryManagementPage] Purchase hold",
+					hold ? "enabled" : "disabled",
+					"for orderItemId:",
+					selectedItem.orderItemId
+				);
+				alert(hold ? "구매확정 보류 처리됨" : "구매확정 보류 해제됨");
+				setShowModal(false);
+				setRefreshKey(Date.now().toString());
+			} catch (err) {
+				console.error("[DeliveryManagementPage] Failed to toggle hold:", err);
+				alert("처리 실패");
+			}
+		},
+		[selectedItem]
+	);
 
-	const requestManualReturn = async () => {
+	const requestManualReturn = useCallback(async () => {
 		try {
 			await authClient.patch(`/order-items/return/request`, {
 				orderItemId: selectedItem.orderItemId,
 			});
+			console.log("[DeliveryManagementPage] Manual return requested for orderItemId:", selectedItem.orderItemId);
 			alert("반품 요청 상태로 변경되었습니다.");
 			setShowModal(false);
 			setRefreshKey(Date.now().toString());
-		} catch {
+		} catch (err) {
+			console.error("[DeliveryManagementPage] Failed to request manual return:", err);
 			alert("반품 요청 실패");
 		}
-	};
-
-	const columnInfosWithTask = [
-		{
-			field: "작업",
-			label: "작업",
-			visible: true,
-			align: "center" as const,
-			render: (_value, _field: string, row: any) => (
-				<IconButton onButtonClicked={() => openEditModal(row)}>
-					<div className="text-xs">상세 관리</div>
-				</IconButton>
-			),
-		},
-		...columns,
-	];
+	}, [selectedItem]);
 
 	return (
 		<Card>
 			<div className="p-4">
 				<PageTitle>배송/배송완료 관리</PageTitle>
-				<p className="text-sm text-gray-500 mb-4">※ 배송 및 완료 상태 주문에 대해 송장 수정, 상태 강제 변경, 보류 처리 등을 수행할 수 있습니다.</p>
+				<p className="text-sm text-gray-500 mb-4">
+					※ 배송 및 완료 상태 주문에 대해 송장 수정, 상태 강제 변경, 보류 처리 등을 수행할 수 있습니다.
+				</p>
 
 				<GeneralTaskList
 					columns={columnInfosWithTask}
@@ -153,20 +182,27 @@ export default function DeliveryManagementPage() {
 									placeholder="택배사"
 								/>
 							)}
-							{["SHIPPED"].includes(selectedItem.status) && <Button onButtonClicked={submitTrackingUpdate}>송장 수정</Button>}
-							{/* {selectedItem.status === "DELIVERED" && <Button onButtonClicked={() => forceChangeStatus("SHIPPED")}>배송중으로 강제 변경</Button>} */}
-							{selectedItem.status === "SHIPPED" && <Button onButtonClicked={() => forceChangeStatus("DELIVERED")}>배송완료로 강제 변경</Button>}
+							{["SHIPPED"].includes(selectedItem.status) && (
+								<Button onButtonClicked={submitTrackingUpdate}>송장 수정</Button>
+							)}
+							{["SHIPPED"].includes(selectedItem.status) && (
+								<Button onButtonClicked={() => forceChangeStatus("DELIVERED")}>배송완료로 강제 변경</Button>
+							)}
 							{["DELIVERED"].includes(selectedItem.status) && (
 								<>
 									<Button onButtonClicked={() => toggleHoldConfirm(true)}>구매확정 보류 처리</Button>
 									<Button onButtonClicked={() => toggleHoldConfirm(false)}>구매확정 보류 해제</Button>
 								</>
 							)}
-							{selectedItem.status === "DELIVERED" && <Button onButtonClicked={requestManualReturn}>반품 요청 처리</Button>}
+							{["DELIVERED"].includes(selectedItem.status) && (
+								<Button onButtonClicked={requestManualReturn}>반품 요청 처리</Button>
+							)}
 						</div>
 					</div>
 				</Modal>
 			)}
 		</Card>
 	);
-}
+};
+
+export default DeliveryManagementPage;

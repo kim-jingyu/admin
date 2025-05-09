@@ -6,51 +6,58 @@ import Modal from "components/Modal";
 import { formatDateTime } from "components/Table/Simple/presets";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { columns } from "./config";
 
-const RANGE_PICKER_OPTIONS = [
-	{ label: "모든 날짜", field: "" },
-	{ label: "주문일", field: "created_at" },
-];
-
-export default function OrderListPage() {
+const OrderListPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
-
 	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([]);
 
-	const FILTERS = [
-		{
-			label: "상태",
-			field: "status",
-			items: [
-				{ name: "모든 상태", value: "" },
-				{ name: "결제 완료", value: "PAID" },
-				{ name: "배송 대기", value: "PREPARING" },
-				{ name: "배송 중", value: "SHIPPED" },
-				{ name: "배송 완료", value: "DELIVERED" },
-				{ name: "구매 확정", value: "CONFIRMED" },
-				{ name: "취소 완료", value: "CANCELED" },
-				{ name: "반품 완료", value: "RETURNED" },
-				{ name: "교환 완료", value: "EXCHANGED" },
-			],
-		},
-		{
-			label: "판매자",
-			field: "sellerId",
-			items: sellerFilterOptions,
-		},
-	];
+	const RANGE_PICKER_OPTIONS = useMemo(
+		() => [
+			{ label: "모든 날짜", field: "" },
+			{ label: "주문일", field: "created_at" },
+		],
+		[]
+	);
 
+	const memoizedSellerFilterOptions = useMemo(() => sellerFilterOptions, [sellerFilterOptions]);
+
+	const FILTERS = useMemo(
+		() => [
+			{
+				label: "상태",
+				field: "status",
+				items: [
+					{ name: "모든 상태", value: "" },
+					{ name: "결제 완료", value: "PAID" },
+					{ name: "배송 대기", value: "PREPARING" },
+					{ name: "배송 중", value: "SHIPPED" },
+					{ name: "배송 완료", value: "DELIVERED" },
+					{ name: "구매 확정", value: "CONFIRMED" },
+					{ name: "취소 완료", value: "CANCELED" },
+					{ name: "반품 완료", value: "RETURNED" },
+					{ name: "교환 완료", value: "EXCHANGED" },
+				],
+			},
+			{
+				label: "판매자",
+				field: "sellerId",
+				items: memoizedSellerFilterOptions,
+			},
+		],
+		[memoizedSellerFilterOptions]
+	);
+
+	// Fetch sellers
 	useEffect(() => {
 		const fetchSellers = async () => {
 			try {
 				const res = await authClient.get("/sellers");
 				const sellers = res.data?.data?.items || [];
-
 				const options = [
 					{ name: "전체 판매자", value: "" },
 					...sellers.map((seller: any) => ({
@@ -58,28 +65,53 @@ export default function OrderListPage() {
 						value: seller.sellerId.toString(),
 					})),
 				];
-
+				console.log("[OrderListPage] Fetched sellerFilterOptions:", options);
 				setSellerFilterOptions(options);
 			} catch (error) {
-				console.error("판매자 목록 불러오기 실패", error);
+				console.error("[OrderListPage] Failed to fetch sellers:", error);
 			}
 		};
 
 		fetchSellers();
 	}, []);
 
-	const openDetailModal = async (row: any) => {
+	// Memoize columnInfosWithTask
+
+	const openDetailModal = useCallback(async (row: any) => {
 		setSelectedDetailItem(row);
 		setShowDetailModal(true);
 
 		try {
 			const res = await authClient.get(`/order-items/${row.orderItemId}/actions`);
+			console.log("[OrderListPage] Fetched actions for orderItemId:", row.orderItemId, res.data.data);
 			setActions(res.data.data || []);
 		} catch (err) {
+			console.error("[OrderListPage] Failed to fetch actions:", err);
 			alert("상세 정보를 불러오는 데 실패했습니다.");
 		}
-	};
-	const getAvailableAdminActions = (status: string): string[] => {
+	}, []);
+
+	const columnInfosWithTask = useMemo(
+		() => [
+			{
+				field: "task",
+				label: "작업",
+				visible: true,
+				render: (_value: any, _field: string, row: any) => (
+					<div className="flex items-center space-x-1.5">
+						<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
+							<div className="text-xs">상세보기</div>
+						</IconButton>
+					</div>
+				),
+				align: "center" as const,
+			},
+			...columns,
+		],
+		[openDetailModal]
+	);
+
+	const getAvailableAdminActions = useCallback((status: string): string[] => {
 		switch (status) {
 			case "PAID":
 			case "PREPARING":
@@ -103,142 +135,131 @@ export default function OrderListPage() {
 			default:
 				return [];
 		}
-	};
+	}, []);
 
-	const renderAdminActionButtons = (status: string, orderItemId: number) => {
-		const actions = getAvailableAdminActions(status);
-		if (actions.length == 0) {
-			return;
-		}
+	const handleAdminAction = useCallback(
+		async (action: string, orderItemId: number, status: string) => {
+			try {
+				const type = getActionType(status);
 
-		return (
-			<div className="space-x-2 mt-4">
-				{actions.map((actionName) => (
-					<button
-						key={actionName}
-						className={`px-3 py-1 rounded text-white ${
-							actionName === "철회" ? "bg-red-500" : actionName === "재배송 입력" ? "bg-green-500" : "bg-blue-500"
-						}`}
-						onClick={() => handleAdminAction(actionName, orderItemId, status)}>
-						{actionName}
-					</button>
-				))}
-			</div>
-		);
-	};
-	const handleAdminAction = async (action: string, orderItemId: number, status: string) => {
-		try {
-			const type = getActionType(status);
+				switch (action) {
+					case "취소 요청":
+						await authClient.patch(`/order-items/cancel/request`, {
+							orderItemId,
+						});
+						alert("취소 요청 상태로 변경되었습니다.");
+						break;
 
-			switch (action) {
-				case "취소 요청":
-					await authClient.patch(`/order-items/cancel/request`, {
-						orderItemId,
-					});
-					alert("취소 요청 상태로 변경되었습니다.");
-					break;
+					case "반품 요청":
+						await authClient.patch(`/order-items/return/request`, {
+							orderItemId,
+						});
+						alert("반품 요청 상태로 변경되었습니다.");
+						break;
 
-				case "반품 요청":
-					await authClient.patch(`/order-items/return/request`, {
-						orderItemId,
-					});
-					alert("반품 요청 상태로 변경되었습니다.");
-					break;
+					case "교환 요청":
+						await authClient.patch(`/order-items/exchange/request`, {
+							orderItemId,
+						});
+						alert("교환 요청 상태로 변경되었습니다.");
+						break;
 
-				case "교환 요청":
-					await authClient.patch(`/order-items/exchange/request`, {
-						orderItemId,
-					});
-					alert("교환 요청 상태로 변경되었습니다.");
-					break;
+					case "수거 요청":
+						await authClient.patch(`/order-items/${type}/request-pickup`, {
+							orderItemIds: [orderItemId],
+						});
+						alert("수거 요청이 처리되었습니다.");
+						break;
 
-				case "수거 요청":
-					await authClient.patch(`/order-items/${type}/request-pickup`, {
-						orderItemIds: [orderItemId],
-					});
-					alert("수거 요청이 처리되었습니다.");
-					break;
+					case "환불 요청":
+						await authClient.patch(`/order-items/${type}/request-refund`, {
+							orderItemIds: [orderItemId],
+						});
+						alert("환불 요청이 처리되었습니다.");
+						break;
 
-				case "환불 요청":
-					await authClient.patch(`/order-items/${type}/request-refund`, {
-						orderItemIds: [orderItemId],
-					});
-					alert("환불 요청이 처리되었습니다.");
-					break;
+					case "환불 완료":
+						await authClient.patch(`/order-items/${type}/refund-complete`, {
+							orderItemIds: [orderItemId],
+						});
+						alert("환불이 완료되었습니다.");
+						break;
 
-				case "환불 완료":
-					await authClient.patch(`/order-items/${type}/refund-complete`, {
-						orderItemIds: [orderItemId],
-					});
-					alert("환불이 완료되었습니다.");
-					break;
+					case "재배송 입력": {
+						const trackingNumber = prompt("운송장 번호를 입력하세요:");
+						const shippingCompany = prompt("택배사를 입력하세요:");
+						if (!trackingNumber || !shippingCompany) return;
+						await authClient.patch(`/order-items/${type}/reship`, {
+							orderItemId,
+							trackingNumber,
+							shippingCompany,
+						});
+						alert("재배송 입력이 완료되었습니다.");
+						break;
+					}
 
-				case "재배송 입력": {
-					const trackingNumber = prompt("운송장 번호를 입력하세요:");
-					const shippingCompany = prompt("택배사를 입력하세요:");
-					if (!trackingNumber || !shippingCompany) return;
-					await authClient.patch(`/order-items/${type}/reship`, {
-						orderItemId,
-						trackingNumber,
-						shippingCompany,
-					});
-					alert("재배송 입력이 완료되었습니다.");
-					break;
+					case "사유 변경": {
+						const reason = prompt("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):");
+						if (!reason) return;
+						await authClient.patch(`/order-items/${type}/change-reason`, {
+							orderItemId,
+							reason,
+						});
+						alert("사유가 변경되었습니다.");
+						break;
+					}
+
+					case "철회": {
+						const reason = prompt("철회 사유를 입력하세요:");
+						if (!reason) return;
+						await authClient.patch(`/order-items/${type}/withdraw`, {
+							orderItemId,
+							reason,
+						});
+						alert("철회가 완료되었습니다.");
+						break;
+					}
 				}
-
-				case "사유 변경": {
-					const reason = prompt("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):");
-					if (!reason) return;
-					await authClient.patch(`/order-items/${type}/change-reason`, {
-						orderItemId,
-						reason,
-					});
-					alert("사유가 변경되었습니다.");
-					break;
-				}
-
-				case "철회": {
-					const reason = prompt("철회 사유를 입력하세요:");
-					if (!reason) return;
-					await authClient.patch(`/order-items/${type}/withdraw`, {
-						orderItemId,
-						reason,
-					});
-					alert("철회가 완료되었습니다.");
-					break;
-				}
+				setShowDetailModal(false);
+				setRefreshKey(Date.now().toString());
+			} catch (err) {
+				console.error("[OrderListPage] Admin action failed:", err);
+				alert("처리에 실패했습니다.");
 			}
-			setShowDetailModal(false);
-			setRefreshKey(Date.now().toString());
-		} catch (err) {
-			console.error(err);
-			alert("처리에 실패했습니다.");
-		}
-	};
+		},
+		[]
+	);
 
-	const getActionType = (status: string): "cancel" | "return" | "exchange" => {
+	const renderAdminActionButtons = useCallback(
+		(status: string, orderItemId: number) => {
+			const actions = getAvailableAdminActions(status);
+			if (actions.length === 0) {
+				return null;
+			}
+
+			return (
+				<div className="space-x-2 mt-4">
+					{actions.map((actionName) => (
+						<button
+							key={actionName}
+							className={`px-3 py-1 rounded text-white ${actionName === "철회" ? "bg-red-500" : actionName === "재배송 입력" ? "bg-green-500" : "bg-blue-500"
+								}`}
+							onClick={() => handleAdminAction(actionName, orderItemId, status)}>
+							{actionName}
+						</button>
+					))}
+				</div>
+			);
+		},
+		[getAvailableAdminActions, handleAdminAction]
+	);
+
+	const getActionType = useCallback((status: string): "cancel" | "return" | "exchange" => {
 		if (status.startsWith("CANCEL")) return "cancel";
 		if (status.startsWith("RETURN")) return "return";
 		if (status.startsWith("EXCHANGE")) return "exchange";
 		return "cancel"; // fallback
-	};
-
-	const columnInfosWithTask = [
-		{
-			field: "task",
-			label: "작업",
-			visible: true,
-			render: (_value, _field: string, row: any) => (
-				<div className="flex items-center space-x-1.5">
-					<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
-						<div className="text-xs">상세보기</div>
-					</IconButton>
-				</div>
-			),
-			align: "center" as const,
-		},
-		...columns,
-	];
+	}, []);
 
 	return (
 		<Card>
@@ -306,4 +327,6 @@ export default function OrderListPage() {
 			)}
 		</Card>
 	);
-}
+};
+
+export default OrderListPage;
