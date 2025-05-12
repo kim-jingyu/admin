@@ -33,12 +33,14 @@ interface GeneralTaskListProps {
 	windowSize?: number;
 	isStickyFirstCol?: boolean;
 	showSearchInput?: boolean;
+	customFetchPagingData?: (page: number, limit: number, params: any) => Promise<PagingTableData>;
 }
 
 const createRowInfo = (): RowInfo => ({
 	rowStyle: () => ({} as React.CSSProperties),
 	rowClassNames: () => "",
 });
+
 
 export default function GeneralTaskList({
 	columns,
@@ -53,6 +55,7 @@ export default function GeneralTaskList({
 	windowSize = 20,
 	isStickyFirstCol = true,
 	showSearchInput = true,
+	customFetchPagingData,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({}); // Initialize with empty object
@@ -76,6 +79,9 @@ export default function GeneralTaskList({
 		});
 		return result;
 	}, [filters]);
+
+
+	  
 
 	const initialize = useCallback(async () => {
 		if (!filters || filters.length === 0) {
@@ -194,23 +200,31 @@ export default function GeneralTaskList({
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
-			const params = { page, limit, ...filterParams };
-			try {
-				const response = await authClient.get(fetchDataUrl, { params });
-				if (!response.data.success) {
-					return { items: [], page: 1, total: 0 };
-				}
-				if (customFetchData) {
-					response.data.data.items = customFetchData(response.data.data.items);
-				}
-				return response.data.data;
-			} catch (error) {
-				console.error("[fetchData] error:", error);
-				return { items: [], page: 1, total: 0 };
+		  if (customFetchPagingData) {
+			return await customFetchPagingData(page, limit, filterParams);
+		  }
+	  
+		  const params = { page, limit, ...filterParams };
+	  
+		  try {
+			const response = await authClient.get(fetchDataUrl, { params });
+	  
+			if (!response.data.success) {
+			  return { items: [], page: 1, total: 0 };
 			}
+	  
+			if (customFetchData) {
+			  response.data.data.items = customFetchData(response.data.data.items);
+			}
+	  
+			return response.data.data;
+		  } catch (error) {
+			console.error("[fetchData] error:", error);
+			return { items: [], page: 1, total: 0 };
+		  }
 		},
-		[fetchDataUrl, filterParams, customFetchData]
-	);
+		[fetchDataUrl, filterParams, customFetchPagingData, customFetchData]
+	  );
 
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl || !filterParams) return;

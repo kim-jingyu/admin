@@ -76,6 +76,8 @@ const ApprovalProductLists = () => {
 		}
 	};
 
+	
+
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);
 		try {
@@ -144,6 +146,7 @@ const ApprovalProductLists = () => {
 					columns={columns}
 					fetchDataUrl="/products"
 					filters={FILTERS}
+					customFetchPagingData={fetchData}
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 				/>
