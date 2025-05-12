@@ -39,7 +39,7 @@ const FILTERS = [
 	{
 		label: "카테고리",
 		field: "categoryId",
-		fetchItems: async () => {
+		fetchItems: async () => { 
 			try {
 				const response = await authClient.get("/categories");
 				return [
@@ -143,13 +143,6 @@ export default function ProductLists() {
 		},
 		...columns.map((info) => ({
 			...info,
-			// 필요 시 커스텀 렌더링 추가
-			// ...(info.field === "purchase_detail" && {
-			//   render: (value, field, row) => (
-			//     <CalculatorIcon className="size-4 cursor-pointer" onClick={() => openPurchaseViewerModal(row)} />
-			//   ),
-			//   align: "center" as const,
-			// }),
 		})),
 	];
 
@@ -166,7 +159,6 @@ export default function ProductLists() {
 					excelFileName="products.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}>
-					{/* 필요 시 추가적인 UI 요소 */}
 				</GeneralTaskList>
 			</div>
 		</Card>
