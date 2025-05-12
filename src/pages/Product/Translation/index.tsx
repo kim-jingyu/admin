@@ -191,6 +191,16 @@ const ProductTranslation = () => {
 		);
 	};
 
+	const handleReviewComplete = async () => {
+		try {
+			await authClient.post(`/products/${productId}/approve`);
+			toast.success("검수가 완료되었습니다.");
+			navigate(-1); // 검수 완료 후 목록으로 이동
+		} catch (error) {
+			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+		}
+	};
+
 	return (
 		<div className="p-4">
 			<Card>
@@ -238,7 +248,7 @@ const ProductTranslation = () => {
 
 					{/* 옵션 번역 */}
 					<div>
-						<h2 className="text-xl font-bold">옵션 번역</h2>
+						{/* <h2 className="text-xl font-bold">옵션 번역</h2> */}
 						{translatedOptions.map((option) => (
 							<Card key={option.optionId}>
 								<div className="p-2">
@@ -281,6 +291,7 @@ const ProductTranslation = () => {
 					<div className="flex justify-end space-x-2">
 						<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
 						<Button onButtonClicked={handleSave}>저장</Button>
+						<Button onButtonClicked={handleReviewComplete}>검수 완료</Button>
 					</div>
 				</div>
 			</Card>
