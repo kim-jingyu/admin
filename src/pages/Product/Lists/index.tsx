@@ -59,9 +59,16 @@ const FILTERS = [
 ];
 
 export default function ProductLists() {
-	const additionalParams = useProductParams();
+	const contextParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const navigate = useNavigate();
+
+	// contextParams가 없을 경우 기본값 사용
+	const additionalParams = contextParams || {
+		status: "ALL",  // 모든 상태 표시
+		isLastest: false,  // 모든 버전 표시
+		isDisplayed: undefined  // 표시 여부 상관없음
+	};
 
 	console.log('ProductLists additionalParams:', additionalParams);
 

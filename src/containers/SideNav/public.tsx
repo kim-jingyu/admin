@@ -99,6 +99,10 @@ const menus = [
 				title: "상품검수",
 				to: "/product/approval",
 			},
+						{
+				title: "모든버전상품",
+				to: "/product/all-version",
+			},
 		],
 	},
 	{

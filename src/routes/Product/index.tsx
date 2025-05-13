@@ -24,6 +24,11 @@ export default () => (
 			<ProductParamProvider value={{ statusList: "PENDING", isLatest: true, isDisplayed: false}}>
           		<ProductLists  />
         </ProductParamProvider>}></Route>
+		<Route path="/all-version" element={ 
+			<ProductParamProvider value={{ statusList: undefined, isLatest:  undefined, isDisplayed:  undefined}}>
+          		<ProductLists  />
+        </ProductParamProvider>}></Route>
+
 		<Route path={URI.TRANSLATION_EDITOR}>
 			<Route path=":productId" element={<ProductTranslation />}></Route>
 		</Route>
