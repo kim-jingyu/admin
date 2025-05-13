@@ -12,6 +12,7 @@ import { columns } from "./config";
 import { Column } from "components/Table/Simple"; // Column 타입 임포트
 import { useProductParams } from "contexts/ProductParamContext";
 import { useLocation } from "react-router-dom";
+import { ellipsisString } from "utils/strUtil";
 
 
 const RANGE_PICKER_OPTIONS = [
@@ -184,9 +185,23 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			align: "center" as const,
 		}]
 		: []),
-	...columns.map((info) => ({
-		...info,
-	})),
+	...columns.map((info) => {
+		if (info.field === "name") {
+
+			return {
+				...info,
+				render: (value: any, field: string, row: any) => (
+					<div 
+						className="cursor-pointer hover:text-blue-600" 
+						onClick={() => window.open(`${process.env.REACT_APP_STORE_DOMAIN}/products/${row.productId}`, '_blank')}
+					>
+						{ellipsisString(row.name, 14)}
+					</div>
+				),
+			};
+		}
+		return info;
+	}),
 	];
 
 
