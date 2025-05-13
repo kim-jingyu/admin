@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isNil } from "lodash";
@@ -17,7 +17,29 @@ const RANGE_PICKER_OPTIONS = [
 	{ label: "등록일", field: "created_at" },
 ];
 
-const FILTERS = [
+
+export default function ProductLists() {
+	const additionalParams = useProductParams();
+	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
+	const navigate = useNavigate();
+
+	const fetchStatus = useCallback(async () => {
+	const options = [
+		{ name: "모두", value: undefined },
+		{ name: "승인대기", value: "PENDING" },
+		{ name: "승인거절", value: "REJECTED" },
+		{ name: "판매대기", value: "WAITING_FOR_SALE" },
+		{ name: "판매중", value: "ON_SALE" },
+		{ name: "품절", value: "SOLD_OUT" },
+		{ name: "판매중지", value: "SALE_STOPPED" },
+		{ name: "판매종료", value: "SALE_ENDED" },
+		{ name: "판매금지", value: "SALE_PROHIBITED" },
+		{ name: "이전버전", value: "EXPIRED" }
+	];
+		return options;
+}, []);
+
+const FILTERS = useMemo(() => [
 	{
 		label: "셀러",
 		field: "sellerId",
@@ -40,7 +62,7 @@ const FILTERS = [
 	{
 		label: "카테고리",
 		field: "categoryId",
-		fetchItems: async () => { 
+		fetchItems: async () => {
 			try {
 				const response = await authClient.get("/categories");
 				return [
@@ -56,13 +78,12 @@ const FILTERS = [
 			}
 		},
 	},
-];
-
-export default function ProductLists() {
-	const additionalParams = useProductParams();
-	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
-	const navigate = useNavigate();
-
+	{
+		label: "상품상태",
+		field: "status",
+		fetchItems: fetchStatus,
+	},
+], [fetchStatus]);
 	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
 			const response = await authClient.get(`/products`, {
@@ -78,6 +99,8 @@ export default function ProductLists() {
 			return { items: [], page: 1, total: 0 };
 		}
 	};
+
+
 
 	const onCreate = async (data: any) => {
 		try {
