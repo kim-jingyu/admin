@@ -144,7 +144,7 @@ export default function GeneralTaskList({
 			...(searchText && { searchText }),
 			...Object.fromEntries(
 				Object.entries(filterSelections)
-					.filter(([, value]) => !isNil(value.selected?.value))
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
 					.map(([field, value]) => [field, value.selected.value])
 			),
 			...(dateRange &&
@@ -155,8 +155,6 @@ export default function GeneralTaskList({
 			}),
 			...additionalParams,
 		};
-
-		console.log('Current filter selections:', filterSelections);
 
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
