@@ -18,7 +18,7 @@ const RANGE_PICKER_OPTIONS = [
 ];
 
 
-export default function ProductLists() {
+export default function ProductLists({ disableStatusFilter = false }) {
 	const additionalParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const navigate = useNavigate();
@@ -39,51 +39,60 @@ export default function ProductLists() {
 		return options;
 }, []);
 
-const FILTERS = useMemo(() => [
-	{
-		label: "셀러",
-		field: "sellerId",
-		fetchItems: async () => {
-			try {
-				const response = await authClient.get("/sellers");
-				return [
-					{ name: "모든 셀러", value: "" },
-					...response.data.data.items.map((seller: any) => ({
-						name: seller.name,
-						value: seller.sellerId,
-					})),
-				];
-			} catch (error) {
-				console.error("Failed to fetch sellers:", error);
-				return [{ name: "모든 셀러", value: "" }];
-			}
-		},
-	},
-	{
-		label: "카테고리",
-		field: "categoryId",
-		fetchItems: async () => {
-			try {
-				const response = await authClient.get("/categories");
-				return [
-					{ name: "모든 카테고리", value: "" },
-					...response.data.data.items.map((category: any) => ({
-						name: category.name,
-						value: category.categoryId,
-					})),
-				];
-			} catch (error) {
-				console.error("Failed to fetch categories:", error);
-				return [{ name: "모든 카테고리", value: "" }];
-			}
-		},
-	},
-	{
-		label: "상품상태",
-		field: "status",
-		fetchItems: fetchStatus,
-	},
-], [fetchStatus]);
+	const FILTERS = useMemo(() => {
+		const filters = [
+			{
+				label: "셀러",
+				field: "sellerId",
+				fetchItems: async () => {
+					try {
+						const response = await authClient.get("/sellers");
+						return [
+							{ name: "모든 셀러", value: "" },
+							...response.data.data.items.map((seller: any) => ({
+								name: seller.name,
+								value: seller.sellerId,
+							})),
+						];
+					} catch (error) {
+						console.error("Failed to fetch sellers:", error);
+						return [{ name: "모든 셀러", value: "" }];
+					}
+				},
+			},
+			{
+				label: "카테고리",
+				field: "categoryId",
+				fetchItems: async () => {
+					try {
+						const response = await authClient.get("/categories");
+						return [
+							{ name: "모든 카테고리", value: "" },
+							...response.data.data.items.map((category: any) => ({
+								name: category.name,
+								value: category.categoryId,
+							})),
+						];
+					} catch (error) {
+						console.error("Failed to fetch categories:", error);
+						return [{ name: "모든 카테고리", value: "" }];
+					}
+				},
+			},
+		];
+
+		if (!disableStatusFilter) {
+			filters.push({
+				label: "상품상태",
+				field: "status",
+				fetchItems: fetchStatus,
+			});
+		}
+
+		return filters;
+	}, [fetchStatus, disableStatusFilter]);
+
+
 	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
 			const response = await authClient.get(`/products`, {
