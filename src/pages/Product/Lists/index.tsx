@@ -10,6 +10,7 @@ import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import { columns } from "./config";
 import { Column } from "components/Table/Simple"; // Column 타입 임포트
+import { useProductParams } from "contexts/ProductParamContext";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -58,14 +59,18 @@ const FILTERS = [
 ];
 
 export default function ProductLists() {
+	const additionalParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const navigate = useNavigate();
 
+	console.log('ProductLists additionalParams:', additionalParams);
+
 	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
-			const response = await authClient.get(`/products`, {
-				params: { page, limit, ...additionalParams },
-			});
+			const params = { page, limit, ...additionalParams };
+			console.log('ProductLists fetchData params:', params);
+			
+			const response = await authClient.get(`/products`, { params });
 			return {
 				items: response.data.data.items,
 				page: response.data.data.page || page,
@@ -151,6 +156,7 @@ export default function ProductLists() {
 			<div className="p-3">
 				<PageTitle>상품목록</PageTitle>
 				<GeneralTaskList
+					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
 					fetchDataUrl="/products"
 					filters={FILTERS}

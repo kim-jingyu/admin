@@ -33,6 +33,7 @@ interface GeneralTaskListProps {
 	windowSize?: number;
 	isStickyFirstCol?: boolean;
 	showSearchInput?: boolean;
+	additionalParams?:Record<string, any>
 	customFetchPagingData?: (page: number, limit: number, params: any) => Promise<PagingTableData>;
 }
 
@@ -56,7 +57,10 @@ export default function GeneralTaskList({
 	isStickyFirstCol = true,
 	showSearchInput = true,
 	customFetchPagingData,
+	additionalParams = {},
 }: GeneralTaskListProps) {
+
+
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({}); // Initialize with empty object
 	const [isReady, setIsReady] = useState(false);
@@ -149,7 +153,10 @@ export default function GeneralTaskList({
 				searchAtStart: dateRange[0],
 				searchAtEnd: dateRange[1],
 			}),
+			...additionalParams,
 		};
+
+		console.log('Current filter selections:', filterSelections);
 
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
@@ -157,7 +164,7 @@ export default function GeneralTaskList({
 			}
 			return prev;
 		});
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, stableRangePickerOptions]);
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, stableRangePickerOptions, additionalParams]);
 
 	useEffect(() => {
 		debouncedSetRandomKey();
@@ -200,31 +207,48 @@ export default function GeneralTaskList({
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
-		  if (customFetchPagingData) {
-			return await customFetchPagingData(page, limit, filterParams);
-		  }
-	  
-		  const params = { page, limit, ...filterParams };
-	  
-		  try {
-			const response = await authClient.get(fetchDataUrl, { params });
-	  
-			if (!response.data.success) {
-			  return { items: [], page: 1, total: 0 };
+			if (customFetchPagingData) {
+				return await customFetchPagingData(page, limit, filterParams);
 			}
-	  
-			if (customFetchData) {
-			  response.data.data.items = customFetchData(response.data.data.items);
+
+			const params = { 
+				...additionalParams,
+				...filterParams,
+				page,
+				limit 
+			};
+
+			// Convert all values to strings for URLSearchParams
+			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
+				...acc,
+				[key]: String(value)
+			}), {});
+
+			console.log('GeneralTaskList additionalParams:', additionalParams);
+			console.log('GeneralTaskList filterParams:', filterParams);
+			console.log('GeneralTaskList final params:', params);
+			console.log('Request URL:', fetchDataUrl);
+			console.log('Full URL:', `${fetchDataUrl}?${new URLSearchParams(stringParams).toString()}`);
+
+			try {
+				const response = await authClient.get(fetchDataUrl, { params });
+
+				if (!response.data.success) {
+					return { items: [], page: 1, total: 0 };
+				}
+
+				if (customFetchData) {
+					response.data.data.items = customFetchData(response.data.data.items);
+				}
+
+				return response.data.data;
+			} catch (error) {
+				console.error("[fetchData] error:", error);
+				return { items: [], page: 1, total: 0 };
 			}
-	  
-			return response.data.data;
-		  } catch (error) {
-			console.error("[fetchData] error:", error);
-			return { items: [], page: 1, total: 0 };
-		  }
 		},
-		[fetchDataUrl, filterParams, customFetchPagingData, customFetchData]
-	  );
+		[fetchDataUrl, filterParams, customFetchPagingData, customFetchData, additionalParams]
+	);
 
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl || !filterParams) return;
