@@ -79,7 +79,6 @@ const ProductTranslation = () => {
 
 			setTranslatedContents(translationData.product.contents || null);
 
-			console.log(translationData.options);
 			combineOptionsWithTranslations(translationData.options);
 		} catch (error) {
 			toast.warn("번역 데이터를 불러오지 못했습니다.");
@@ -165,13 +164,14 @@ const ProductTranslation = () => {
 	};
 
 	const onFieldTranslationChanged = (key, value) => {
-		// 값이 없거나 값이 이전 값과 같으면 상태를 업데이트하지 않음
-		if (!value) {
-			toast.warn(`${key} 값을 입력해주세요.`);
-			return;
-		}
-
-		setTranslatedFields((prevFields) => prevFields.map((field) => (field.key === key ? { ...field, translatedValue: value } : field)));
+		setTranslatedFields((prevFields) => 
+			prevFields.map((field) => 
+				field.key === key 
+					? { ...field, translatedValue: value || "" } 
+					: field
+			)
+		);
+		
 	};
 
 	const onOptionTranslationChanged = (optionId, field, value) => {
@@ -192,10 +192,36 @@ const ProductTranslation = () => {
 	};
 
 	const handleReviewComplete = async () => {
+		// name과 description 필드 검증
+		const nameField = translatedFields.find(field => field.key === 'name');
+		const descriptionField = translatedFields.find(field => field.key === 'description');
+
+		console.log(originalContents[0].insert !== "" , translatedContents == null, translatedContents)
+
+		if (nameField?.translatedValue === "") {
+			toast.warn("name 상품 번역을 해주세요.");
+			return;
+		}
+
+		if (descriptionField?.translatedValue === "") {
+			toast.warn("description상품 번역을 해주세요.");
+			return;
+		}
+
+		if (originalContents[0].insert !== "" && translatedContents === null) {
+			toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
+			return;
+		}
+
+		if (originalContents[0].insert === "" && translatedContents !== null) {
+			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
+			return;
+		}
+
 		try {
 			await authClient.post(`/products/${productId}/approve`);
 			toast.success("검수가 완료되었습니다.");
-			navigate(-1); // 검수 완료 후 목록으로 이동
+			navigate(-1); 
 		} catch (error) {
 			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
 		}
@@ -238,6 +264,7 @@ const ProductTranslation = () => {
 									<QuillEditorWithImageUploader
 										placeholder="Enter product details..."
 										initialContents={translatedContents}
+										onChange={setTranslatedContents} 
 										onQuillReady={setQuillEditor}
 										domain={SERVER_DOMAIN}
 									/>
@@ -247,8 +274,8 @@ const ProductTranslation = () => {
 					</div>
 
 					{/* 옵션 번역 */}
-					<div>
-						{/* <h2 className="text-xl font-bold">옵션 번역</h2> */}
+					{/* <div>
+						<h2 className="text-xl font-bold">옵션 번역</h2>
 						{translatedOptions.map((option) => (
 							<Card key={option.optionId}>
 								<div className="p-2">
@@ -285,7 +312,7 @@ const ProductTranslation = () => {
 								</div>
 							</Card>
 						))}
-					</div>
+					</div> */}
 
 					{/* 저장 버튼 */}
 					<div className="flex justify-end space-x-2">
