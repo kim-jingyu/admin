@@ -210,10 +210,10 @@ export default function GeneralTaskList({
 			}
 
 			const params = { 
-				...additionalParams,
-				...filterParams,
 				page,
-				limit 
+				limit,
+				...filterParams,  
+				...additionalParams, 
 			};
 
 			// Convert all values to strings for URLSearchParams
