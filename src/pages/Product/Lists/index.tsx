@@ -59,25 +59,15 @@ const FILTERS = [
 ];
 
 export default function ProductLists() {
-	const contextParams = useProductParams();
+	const additionalParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const navigate = useNavigate();
 
-	// contextParams가 없을 경우 기본값 사용
-	const additionalParams = contextParams || {
-		status: "ALL",  // 모든 상태 표시
-		isLastest: false,  // 모든 버전 표시
-		isDisplayed: undefined  // 표시 여부 상관없음
-	};
-
-	console.log('ProductLists additionalParams:', additionalParams);
-
 	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
-			const params = { page, limit, ...additionalParams };
-			console.log('ProductLists fetchData params:', params);
-			
-			const response = await authClient.get(`/products`, { params });
+			const response = await authClient.get(`/products`, {
+				params: { page, limit, ...additionalParams },
+			});
 			return {
 				items: response.data.data.items,
 				page: response.data.data.page || page,
