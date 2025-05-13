@@ -11,6 +11,8 @@ import GeneralTaskList from "containers/Task/GeneralTaskList";
 import { columns } from "./config";
 import { Column } from "components/Table/Simple"; // Column 타입 임포트
 import { useProductParams } from "contexts/ProductParamContext";
+import { useLocation } from "react-router-dom";
+
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -22,7 +24,9 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const additionalParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const navigate = useNavigate();
+	const location = useLocation();
 
+	
 	const fetchStatus = useCallback(async () => {
 	const options = [
 		{ name: "모두", value: undefined },
@@ -162,23 +166,29 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		}
 	};
 
-	// Column 타입에 맞게 명시적으로 정의
+
+
 	const columnInfosWithTask: Column[] = [
-		{
+	// /all-version 경로가 아닐 때만 작업 컬럼 추가
+	...(!location.pathname.includes('/all-version') 
+		? [{
 			field: "task",
 			label: "작업",
 			visible: true,
 			render: (_value: any, _field: string, row: any) => (
-				<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
-					<div className="text-xs">상품번역</div>
-				</IconButton>
+			<IconButton paddingClassName="px-2 py-1" 
+				onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
+				<div className="text-xs">상품번역</div>
+			</IconButton>
 			),
-			align: "center" as const, // "center"를 리터럴 타입으로 명시
-		},
-		...columns.map((info) => ({
-			...info,
-		})),
+			align: "center" as const,
+		}]
+		: []),
+	...columns.map((info) => ({
+		...info,
+	})),
 	];
+
 
 	return (
 		<Card>
