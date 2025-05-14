@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isNil } from "lodash";
@@ -26,6 +26,10 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const navigate = useNavigate();
 	const location = useLocation();
+
+	useEffect(() => {
+		setRefreshKey(Date.now().toString());
+	}, [location.pathname]);
 
 	
 	const fetchStatus = useCallback(async () => {
@@ -210,6 +214,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			<div className="p-3">
 				<PageTitle>상품목록</PageTitle>
 				<GeneralTaskList
+					key={location.pathname}
 					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
 					fetchDataUrl="/products"

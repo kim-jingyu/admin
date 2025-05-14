@@ -88,11 +88,6 @@ export default function GeneralTaskList({
 	}, [filters]);
 
 
-	useEffect(() => {
-		setIsFirstFetch(true); 
-		setFilterParams({});   
-	}, [location.pathname]);
-	  
 
 	const initialize = useCallback(async () => {
 		if (!filters || filters.length === 0) {
@@ -132,8 +127,15 @@ export default function GeneralTaskList({
 	}, [filters]);
 
 	useEffect(() => {
+		setFilterSelections({});
+		setSearchText("");
+		setDateRange(null);
+		setDateRangeField(null);
+		setIsFirstFetch(true);
+		setFilterParams({});
+		setSearchParams({});
 		initialize();
-	}, [initialize]);
+	}, [location.pathname, initialize]);
 
 	// Debounce randomKey updates
 	const debouncedSetRandomKey = useMemo(
@@ -163,7 +165,6 @@ export default function GeneralTaskList({
 				searchAtEnd: dateRange[1],
 			}),
 		};
-		setIsFirstFetch(false)
 
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
@@ -225,16 +226,9 @@ export default function GeneralTaskList({
 				page,
 				limit,
 				...filterParams,  
- 				...(isFirstFetch ? additionalParams : {}),
+ 				...additionalParams,
 			};
-			console.log("fetchData1", params, isFirstFetch)
-			if (isFirstFetch) {
-				setIsFirstFetch(false); // ✅ 한 번만 실행
-			}
 
-			console.log("fetchData2", params, isFirstFetch)
-			console.log("-----------------------------------------------------------------------")
-			// Convert all values to strings for URLSearchParams
 			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 				...acc,
 				[key]: String(value)
@@ -291,30 +285,29 @@ export default function GeneralTaskList({
 					<div className="flex space-x-2">
 						{filters.map((filter) => (
 							<Select
-								key={filter.field}
+								key={`${location.pathname}-${filter.field}`}
 								upperLabel={filter.label}
 								items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
 								selectedItem={filterSelections[filter.field]?.selected}
 								onChange={handleFilterChange(filter.field)}
-								saveSelectedItems
 							/>
 						))}
 						{stableRangePickerOptions.length > 0 && (
 							<div className="z-50">
 								<RangeDatePicker
+									key={`${location.pathname}-datepicker`}
 									upperLabel="날짜"
 									onRangeChanged={handleDateRangeChange}
 									options={stableRangePickerOptions.map((opt) => opt.label)}
 									hideRange={!dateRangeField}
 									onOptionChanged={handleDateRangeFieldChange}
-									saveSelectedDts
-									saveOption
 								/>
 							</div>
 						)}
 						{showSearchInput && (
 							<div className="min-w-36">
 								<ToggleSearchInput
+									key={`${location.pathname}-search`}
 									upperLabel="검색"
 									upButtonLabel="적용"
 									downButtonLabel="해제"
