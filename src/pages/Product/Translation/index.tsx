@@ -192,11 +192,9 @@ const ProductTranslation = () => {
 	};
 
 	const handleReviewComplete = async () => {
-		// name과 description 필드 검증
+
 		const nameField = translatedFields.find(field => field.key === 'name');
 		const descriptionField = translatedFields.find(field => field.key === 'description');
-
-		console.log(originalContents[0].insert !== "" , translatedContents == null, translatedContents)
 
 		if (nameField?.translatedValue === "") {
 			toast.warn("name 상품 번역을 해주세요.");
@@ -207,15 +205,20 @@ const ProductTranslation = () => {
 			toast.warn("description상품 번역을 해주세요.");
 			return;
 		}
+		const isOriginalContentEmpty = originalContents.every(op => !op.insert || op.insert.trim() === "");
 
-		if (originalContents[0].insert !== "" && translatedContents === null) {
-			toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
-			return;
+
+		const translatedContentText = quillEditor?.getText()?.trim();
+		const isTranslatedContentEmpty = !translatedContentText;
+
+		if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
+		toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
+		return;
 		}
 
-		if (originalContents[0].insert === "" && translatedContents !== null) {
-			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
-			return;
+		if (isOriginalContentEmpty && !isTranslatedContentEmpty) {
+		toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
+		return;
 		}
 
 		try {
