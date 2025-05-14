@@ -126,21 +126,6 @@ const CategoryList = () => {
 			),
 		},
 		{
-			field: "optionTask",
-			label: "옵션작업",
-			visible: true,
-			render: (value, field, row) => (
-				<IconButton
-					paddingClassName="px-2 py-1"
-					onButtonClicked={() => {
-						navigate(`${URI.CATEGORY_INFO_EDITOR}/${row.categoryId}`);
-					}}>
-					<div className="text-xs">옵션</div>
-				</IconButton>
-			),
-			// align: "center",
-		},
-		{
 			field: "translationTask",
 			label: "번역작업",
 			visible: true,

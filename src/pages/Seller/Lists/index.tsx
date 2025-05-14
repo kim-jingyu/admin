@@ -87,6 +87,20 @@ const SellerList = () => {
 				<IconButton
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
+						navigate(`${URI.SELLER_EDITOR}/${row.sellerId}`);
+					}}>
+					<div className="text-xs">수정</div>
+				</IconButton>
+			),
+		},
+		{
+			field: "translationTask",
+			label: "작업",
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={() => {
 						navigate(`${URI.SELLER_TRANSLATION_EDITOR}/${row.sellerId}`);
 					}}>
 					<div className="text-xs">번역</div>

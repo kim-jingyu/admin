@@ -15,6 +15,7 @@ const CategoryEditor = () => {
 		name: "",
 		slug: "",
 		imageUrl: "",
+		measurementImageUrl: "",
 		isOpen: true,
 		parentCategoryId: "0",
 	});
@@ -30,6 +31,7 @@ const CategoryEditor = () => {
 					name: data.name,
 					slug: data.slug,
 					imageUrl: data.imageUrl,
+					measurementImageUrl: data.measurementImageUrl,
 					isOpen: data.isOpen,
 					parentCategoryId: data.parentCategory?.categoryId || 0,
 				});
@@ -64,6 +66,16 @@ const CategoryEditor = () => {
 			const uploadedUrl = await uploadImage(file);
 			if (uploadedUrl) {
 				setCategory({ ...category, imageUrl: uploadedUrl });
+			}
+		}
+	};
+
+	const handleMeasurementImageUpload = async (e) => {
+		const file = e.target.files[0];
+		if (file) {
+			const uploadedUrl = await uploadImage(file);
+			if (uploadedUrl) {
+				setCategory({ ...category, measurementImageUrl: uploadedUrl });
 			}
 		}
 	};
@@ -135,25 +147,49 @@ const CategoryEditor = () => {
 						</div>
 					</div>
 
-					<div className="space-y-2">
-						<label className="block text-sm font-medium text-gray-700">이미지</label>
-						{category.imageUrl && (
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">카테고리 이미지</label>
+							{category.imageUrl && (
+								<div className="mt-2">
+									<img src={category.imageUrl} alt="Category" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
+								</div>
+							)}
 							<div className="mt-2">
-								<img src={category.imageUrl} alt="Category" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
-							</div>
-						)}
-						<div className="mt-2">
-							<input
-								type="file"
-								accept="image/*"
-								onChange={handleImageUpload}
-								className="block w-full text-sm text-gray-500
+								<input
+									type="file"
+									accept="image/*"
+									onChange={handleImageUpload}
+									className="block w-full text-sm text-gray-500
 									file:mr-4 file:py-2 file:px-4
 									file:rounded-md file:border-0
 									file:text-sm file:font-semibold
 									file:bg-blue-50 file:text-blue-700
 									hover:file:bg-blue-100"
-							/>
+								/>
+							</div>
+						</div>
+
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">치수 가이드 이미지</label>
+							{category.measurementImageUrl && (
+								<div className="mt-2">
+									<img src={category.measurementImageUrl} alt="Category" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
+								</div>
+							)}
+							<div className="mt-2">
+								<input
+									type="file"
+									accept="image/*"
+									onChange={handleMeasurementImageUpload}
+									className="block w-full text-sm text-gray-500
+									file:mr-4 file:py-2 file:px-4
+									file:rounded-md file:border-0
+									file:text-sm file:font-semibold
+									file:bg-blue-50 file:text-blue-700
+									hover:file:bg-blue-100"
+								/>
+							</div>
 						</div>
 					</div>
 
