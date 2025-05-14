@@ -89,7 +89,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		if (!disableStatusFilter) {
 			filters.push({
 				label: "상품상태",
-				field: "status",
+				field: "statusList",
 				fetchItems: fetchStatus,
 			});
 		}

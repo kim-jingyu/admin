@@ -4,7 +4,7 @@ import { isNil, isEmpty, debounce, isEqual } from "lodash";
 import Select from "components/Form/Select";
 import RangeDatePicker from "components/Form/Datepicker/Range";
 import ToggleSearchInput from "components/Form/Input/ToggleSearch";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import IconButton from "components/Form/Button/Icon";
 import excelIcon from "assets/logo/excel.png";
 import SpinnerMedium from "components/Spinner/Medium";
@@ -69,6 +69,9 @@ export default function GeneralTaskList({
 	const [filterSelections, setFilterSelections] = useState<Record<string, any>>({});
 	const [dateRange, setDateRange] = useState<[string, string] | null>(null);
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
+	const location = useLocation();
+	const [isFirstFetch, setIsFirstFetch] = useState(true);
+
 
 	// Memoize rangePickerOptions to ensure stability
 	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
@@ -85,6 +88,10 @@ export default function GeneralTaskList({
 	}, [filters]);
 
 
+	useEffect(() => {
+		setIsFirstFetch(true); 
+		setFilterParams({});   
+	}, [location.pathname]);
 	  
 
 	const initialize = useCallback(async () => {
@@ -102,7 +109,6 @@ export default function GeneralTaskList({
 					return { field: f.field, items: items || [] };
 				})
 			);
-
 		const results = await Promise.all(fetchPromises);
 		setFilterSelections((prev) => {
 			const newSelections = { ...prev };
@@ -119,6 +125,7 @@ export default function GeneralTaskList({
 					};
 				}
 			});
+
 			return newSelections;
 		});
 		setIsReady(true);
@@ -137,6 +144,8 @@ export default function GeneralTaskList({
 		[]
 	);
 
+	
+
 	useEffect(() => {
 		if (!isReady) return;
 
@@ -153,8 +162,8 @@ export default function GeneralTaskList({
 				searchAtStart: dateRange[0],
 				searchAtEnd: dateRange[1],
 			}),
-			...additionalParams,
 		};
+		setIsFirstFetch(false)
 
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
@@ -162,7 +171,7 @@ export default function GeneralTaskList({
 			}
 			return prev;
 		});
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, stableRangePickerOptions, additionalParams]);
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, stableRangePickerOptions]);
 
 	useEffect(() => {
 		debouncedSetRandomKey();
@@ -174,6 +183,7 @@ export default function GeneralTaskList({
 			setRandomKey(randomKeyExternal);
 		}
 	}, [randomKeyExternal]);
+
 
 	useEffect(() => {
 		setSearchParams(searchText ? { search_text: searchText } : {});
@@ -189,6 +199,8 @@ export default function GeneralTaskList({
 		},
 		[]
 	);
+
+	
 
 	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
 		if (range.some((date) => isNil(date))) return;
@@ -213,20 +225,20 @@ export default function GeneralTaskList({
 				page,
 				limit,
 				...filterParams,  
-				...additionalParams, 
+ 				...(isFirstFetch ? additionalParams : {}),
 			};
+			console.log("fetchData1", params, isFirstFetch)
+			if (isFirstFetch) {
+				setIsFirstFetch(false); // ✅ 한 번만 실행
+			}
 
+			console.log("fetchData2", params, isFirstFetch)
+			console.log("-----------------------------------------------------------------------")
 			// Convert all values to strings for URLSearchParams
 			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 				...acc,
 				[key]: String(value)
 			}), {});
-
-			console.log('GeneralTaskList additionalParams:', additionalParams);
-			console.log('GeneralTaskList filterParams:', filterParams);
-			console.log('GeneralTaskList final params:', params);
-			console.log('Request URL:', fetchDataUrl);
-			console.log('Full URL:', `${fetchDataUrl}?${new URLSearchParams(stringParams).toString()}`);
 
 			try {
 				const response = await authClient.get(fetchDataUrl, { params });
