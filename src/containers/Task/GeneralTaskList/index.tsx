@@ -131,9 +131,9 @@ export default function GeneralTaskList({
 		setSearchText("");
 		setDateRange(null);
 		setDateRangeField(null);
-		setIsFirstFetch(true);
 		setFilterParams({});
 		setSearchParams({});
+		setIsFirstFetch(true);
 		initialize();
 	}, [location.pathname, initialize]);
 
@@ -166,7 +166,7 @@ export default function GeneralTaskList({
 			}),
 		};
 
-		setIsFirstFetch(false)
+		// setIsFirstFetch(false)
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
 				return params;
@@ -202,8 +202,6 @@ export default function GeneralTaskList({
 		[]
 	);
 
-	
-
 	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
 		if (range.some((date) => isNil(date))) return;
 		setDateRange([moment(range[0]).format("YYYY-MM-DD"), moment(range[1]).format("YYYY-MM-DD")]);
@@ -216,20 +214,27 @@ export default function GeneralTaskList({
 		},
 		[stableRangePickerOptions]
 	);
+	
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
+
+			console.log(customFetchData)
 			if (customFetchPagingData) {
 				return await customFetchPagingData(page, limit, filterParams);
 			}
-
 			const params = { 
 				page,
 				limit,
-				...filterParams,  
- 				// ...additionalParams,
-				...(isFirstFetch ? additionalParams : {}),
+				...filterParams,
+				...(location.pathname === '/product/all-version' 
+					? (isFirstFetch ? additionalParams : {})
+					: additionalParams
+				),
 			};
+
+			console.log(params, isFirstFetch)
+
 			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 				...acc,
 				[key]: String(value)
@@ -246,13 +251,17 @@ export default function GeneralTaskList({
 					response.data.data.items = customFetchData(response.data.data.items);
 				}
 
+				if (isFirstFetch) {
+					setIsFirstFetch(false);
+				}
+
 				return response.data.data;
 			} catch (error) {
 				console.error("[fetchData] error:", error);
 				return { items: [], page: 1, total: 0 };
 			}
 		},
-		[fetchDataUrl, filterParams, customFetchPagingData, customFetchData, additionalParams]
+		[fetchDataUrl, filterParams, customFetchPagingData, customFetchData, additionalParams, location.pathname, isFirstFetch]
 	);
 
 	const handleExcelDownload = useCallback(() => {
