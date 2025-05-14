@@ -166,6 +166,7 @@ export default function GeneralTaskList({
 			}),
 		};
 
+		setIsFirstFetch(false)
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
 				return params;
@@ -226,9 +227,9 @@ export default function GeneralTaskList({
 				page,
 				limit,
 				...filterParams,  
- 				...additionalParams,
+ 				// ...additionalParams,
+				...(isFirstFetch ? additionalParams : {}),
 			};
-
 			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 				...acc,
 				[key]: String(value)

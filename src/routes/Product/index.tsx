@@ -26,7 +26,7 @@ export default () => (
         </ProductParamProvider>}></Route>
 		<Route path="/all-version" element={ 
 			<ProductParamProvider value={{ statusList: undefined, isLatest: undefined, isDisplayed: undefined}} key="all-version">
-          		<ProductLists disableStatusFilter={false} key="all-version" />
+          		<ProductLists disableStatusFilter={false} key="all-versions" />
         </ProductParamProvider>}></Route>
 
 		<Route path={URI.TRANSLATION_EDITOR}>
