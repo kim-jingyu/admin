@@ -127,15 +127,9 @@ export default function GeneralTaskList({
 	}, [filters]);
 
 	useEffect(() => {
-		setFilterSelections({});
-		setSearchText("");
-		setDateRange(null);
-		setDateRangeField(null);
-		setFilterParams({});
-		setSearchParams({});
 		setIsFirstFetch(true);
 		initialize();
-	}, [location.pathname, initialize]);
+	}, [ initialize]);
 
 	// Debounce randomKey updates
 	const debouncedSetRandomKey = useMemo(
@@ -166,7 +160,6 @@ export default function GeneralTaskList({
 			}),
 		};
 
-		// setIsFirstFetch(false)
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
 				return params;
@@ -218,8 +211,6 @@ export default function GeneralTaskList({
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
-
-			console.log(customFetchData)
 			if (customFetchPagingData) {
 				return await customFetchPagingData(page, limit, filterParams);
 			}
@@ -232,9 +223,6 @@ export default function GeneralTaskList({
 					: additionalParams
 				),
 			};
-
-			console.log(params, isFirstFetch)
-
 			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 				...acc,
 				[key]: String(value)
@@ -295,7 +283,7 @@ export default function GeneralTaskList({
 					<div className="flex space-x-2">
 						{filters.map((filter) => (
 							<Select
-								key={`${location.pathname}-${filter.field}`}
+								key={`${filter.field}`}
 								upperLabel={filter.label}
 								items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
 								selectedItem={filterSelections[filter.field]?.selected}
@@ -305,7 +293,6 @@ export default function GeneralTaskList({
 						{stableRangePickerOptions.length > 0 && (
 							<div className="z-50">
 								<RangeDatePicker
-									key={`${location.pathname}-datepicker`}
 									upperLabel="날짜"
 									onRangeChanged={handleDateRangeChange}
 									options={stableRangePickerOptions.map((opt) => opt.label)}
@@ -317,7 +304,6 @@ export default function GeneralTaskList({
 						{showSearchInput && (
 							<div className="min-w-36">
 								<ToggleSearchInput
-									key={`${location.pathname}-search`}
 									upperLabel="검색"
 									upButtonLabel="적용"
 									downButtonLabel="해제"

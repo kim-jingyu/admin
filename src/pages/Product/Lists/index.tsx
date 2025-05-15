@@ -24,13 +24,8 @@ const RANGE_PICKER_OPTIONS = [
 export default function ProductLists({ disableStatusFilter = false }) {
 	const additionalParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
-	const navigate = useNavigate();
 	const location = useLocation();
-
-	useEffect(() => {
-		setRefreshKey(Date.now().toString());
-	}, [location.pathname]);
-
+	const navigate = useNavigate();
 	
 	const fetchStatus = useCallback(async () => {
 	const options = [
@@ -174,7 +169,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 
 
 	const columnInfosWithTask: Column[] = [
-	// /all-version 경로가 아닐 때만 작업 컬럼 추가
 	...(!location.pathname.includes('/all-version') 
 		? [{
 			field: "task",
@@ -214,7 +208,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			<div className="p-3">
 				<PageTitle>상품목록</PageTitle>
 				<GeneralTaskList
-					key={location.pathname}
 					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
 					fetchDataUrl="/products"
