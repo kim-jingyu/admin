@@ -212,6 +212,7 @@ export default function GeneralTaskList({
 					: additionalParams
 				),
 			};
+
 			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 				...acc,
 				[key]: String(value)
@@ -261,7 +262,7 @@ export default function GeneralTaskList({
 	};
 
 	if (!isReady) return <SpinnerMedium />;
-
+	
 	const windowWidth = window.innerWidth;
 
 	return (

@@ -14,7 +14,7 @@ import QuillEditor from "share/Quill/editor";
 const ProductTranslation = () => {
 	const { productId } = useParams();
 	const navigate = useNavigate();
-	const [productData, setProductData] = useState(null);
+	const [setProductData] = useState(null);
 	const [translatedFields, setTranslatedFields] = useState([]);
 	const [translatedOptions, setTranslatedOptions] = useState([]);
 	const [translatedContents, setTranslatedContents] = useState(null);
