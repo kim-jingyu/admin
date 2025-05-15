@@ -11,10 +11,19 @@ import ShortFieldViewer from "share/Editor/shortFieldViewer";
 import ShortWriteForm from "share/Editor/shortWriteForm";
 import QuillEditor from "share/Quill/editor";
 
+type ProductOptionType = {
+	optionId: string;
+	name: string;
+	values: {
+		valueId: string;
+		value: string;
+	}[];
+};
+
 const ProductTranslation = () => {
 	const { productId } = useParams();
 	const navigate = useNavigate();
-	const [setProductData] = useState(null);
+	const [productData, setProductData] = useState(null);
 	const [translatedFields, setTranslatedFields] = useState([]);
 	const [translatedOptions, setTranslatedOptions] = useState([]);
 	const [translatedContents, setTranslatedContents] = useState(null);
@@ -34,40 +43,44 @@ const ProductTranslation = () => {
 			const product = response.data.data;
 
 			setProductData(product);
-
 			setTranslatedFields([
 				{ key: "name", original: product.name, translatedValue: "" },
 				{ key: "description", original: product.description, translatedValue: "" },
 			]);
-
 			setOriginalContents(product.contents);
-
-			const options = product.options.map((option) => ({
-				optionId: option.optionId,
-				name: option.name,
-				translatedName: "",
-				values: option.values.map((value) => ({
-					valueId: value.valueId,
-					value: value.value,
-					translatedValue: "",
-				})),
-			}));
-			setTranslatedOptions(options);
-
-			// 옵션 접기/펼치기 상태 초기화
-			const defaultExpandedState = options.reduce((acc, option) => {
-				acc[option.optionId] = true;
-				return acc;
-			}, {});
-			setExpandedOptions(defaultExpandedState);
+			processProductOptions(product.options);
 		} catch (error) {
 			toast.error("원본 데이터를 불러오는 중 오류가 발생했습니다.");
 		}
 	};
 
+	const processProductOptions = (options?: ProductOptionType[]) => {
+		if (!options || options.length === 0) return;
+		const translatedOptions = options.map((option) => ({
+			optionId: option.optionId,
+			name: option.name,
+			translatedName: "",
+			values: option.values.map((value) => ({
+			valueId: value.valueId,
+			value: value.value,
+			translatedValue: "",
+			})),
+		}));
+		setTranslatedOptions(translatedOptions);
+		const defaultExpandedState = translatedOptions.reduce((acc, option) => {
+			acc[option.optionId] = true;
+			return acc;
+		}, {} as Record<string, boolean>);
+
+		setExpandedOptions(defaultExpandedState);
+	};
+
 	const fetchTranslationData = async () => {
 		try {
 			const response = await authClient.get(`/product-translations/${productId}/${DEFAULT_LOCALE}`);
+			if(!response.data.data){
+				return
+			}
 			const translationData = response.data.data;
 
 			setTranslatedFields((prevFields) => {
