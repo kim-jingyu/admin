@@ -192,7 +192,6 @@ const ProductTranslation = () => {
 	};
 
 	const handleReviewComplete = async () => {
-
 		const nameField = translatedFields.find(field => field.key === 'name');
 		const descriptionField = translatedFields.find(field => field.key === 'description');
 
@@ -207,18 +206,17 @@ const ProductTranslation = () => {
 		}
 		const isOriginalContentEmpty = originalContents.every(op => !op.insert || op.insert.trim() === "");
 
-
 		const translatedContentText = quillEditor?.getText()?.trim();
 		const isTranslatedContentEmpty = !translatedContentText;
 
 		if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
-		toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
-		return;
+			toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
+			return;
 		}
 
 		if (isOriginalContentEmpty && !isTranslatedContentEmpty) {
-		toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
-		return;
+			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
+			return;
 		}
 
 		try {
