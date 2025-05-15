@@ -42,7 +42,6 @@ const createRowInfo = (): RowInfo => ({
 	rowClassNames: () => "",
 });
 
-
 export default function GeneralTaskList({
 	columns,
 	fetchDataUrl = "",
@@ -59,8 +58,7 @@ export default function GeneralTaskList({
 	customFetchPagingData,
 	additionalParams = {},
 }: GeneralTaskListProps) {
-
-
+	
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({}); // Initialize with empty object
 	const [isReady, setIsReady] = useState(false);
@@ -71,8 +69,6 @@ export default function GeneralTaskList({
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
 	const location = useLocation();
 	const [isFirstFetch, setIsFirstFetch] = useState(true);
-
-
 	// Memoize rangePickerOptions to ensure stability
 	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
 
@@ -86,8 +82,6 @@ export default function GeneralTaskList({
 		});
 		return result;
 	}, [filters]);
-
-
 
 	const initialize = useCallback(async () => {
 		if (!filters || filters.length === 0) {
@@ -120,7 +114,6 @@ export default function GeneralTaskList({
 					};
 				}
 			});
-
 			return newSelections;
 		});
 		setIsReady(true);
@@ -129,7 +122,7 @@ export default function GeneralTaskList({
 	useEffect(() => {
 		setIsFirstFetch(true);
 		initialize();
-	}, [ initialize]);
+	}, [initialize]);
 
 	// Debounce randomKey updates
 	const debouncedSetRandomKey = useMemo(
@@ -139,8 +132,6 @@ export default function GeneralTaskList({
 			}, 300),
 		[]
 	);
-
-	
 
 	useEffect(() => {
 		if (!isReady) return;
@@ -179,7 +170,6 @@ export default function GeneralTaskList({
 		}
 	}, [randomKeyExternal]);
 
-
 	useEffect(() => {
 		setSearchParams(searchText ? { search_text: searchText } : {});
 	}, [searchText, setSearchParams]);
@@ -207,7 +197,6 @@ export default function GeneralTaskList({
 		},
 		[stableRangePickerOptions]
 	);
-	
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
@@ -223,6 +212,7 @@ export default function GeneralTaskList({
 					: additionalParams
 				),
 			};
+
 			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 				...acc,
 				[key]: String(value)
@@ -242,7 +232,6 @@ export default function GeneralTaskList({
 				if (isFirstFetch) {
 					setIsFirstFetch(false);
 				}
-
 				return response.data.data;
 			} catch (error) {
 				console.error("[fetchData] error:", error);
@@ -273,7 +262,7 @@ export default function GeneralTaskList({
 	};
 
 	if (!isReady) return <SpinnerMedium />;
-
+	
 	const windowWidth = window.innerWidth;
 
 	return (

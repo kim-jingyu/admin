@@ -14,7 +14,7 @@ import QuillEditor from "share/Quill/editor";
 const ProductTranslation = () => {
 	const { productId } = useParams();
 	const navigate = useNavigate();
-	const [productData, setProductData] = useState(null);
+	const [setProductData] = useState(null);
 	const [translatedFields, setTranslatedFields] = useState([]);
 	const [translatedOptions, setTranslatedOptions] = useState([]);
 	const [translatedContents, setTranslatedContents] = useState(null);
@@ -76,9 +76,7 @@ const ProductTranslation = () => {
 					translatedValue: translationData.product?.[field.key] || field.translatedValue, // 기존 값 유지
 				}));
 			});
-
 			setTranslatedContents(translationData.product.contents || null);
-
 			combineOptionsWithTranslations(translationData.options);
 		} catch (error) {
 			toast.warn("번역 데이터를 불러오지 못했습니다.");
@@ -205,7 +203,6 @@ const ProductTranslation = () => {
 			return;
 		}
 		const isOriginalContentEmpty = originalContents.every(op => !op.insert || op.insert.trim() === "");
-
 		const translatedContentText = quillEditor?.getText()?.trim();
 		const isTranslatedContentEmpty = !translatedContentText;
 
