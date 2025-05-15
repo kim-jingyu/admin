@@ -8,19 +8,64 @@ import _ from "lodash";
 import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { columns } from "./config";
+import GeneralTaskList from "containers/Task/GeneralTaskList";
+
+const FILTERS = [
+	{
+		label: "셀러",
+		field: "sellerId",
+		fetchItems: async () => {
+			try {
+				const response = await authClient.get("/sellers");
+				return [
+					{ name: "모든 셀러", value: "" },
+					...response.data.data.items.map((seller: any) => ({
+						name: seller.name,
+						value: seller.sellerId,
+					})),
+				];
+			} catch (error) {
+				console.error("Failed to fetch sellers:", error);
+				return [{ name: "모든 셀러", value: "" }];
+			}
+		},
+	},
+	{
+		label: "카테고리",
+		field: "categoryId",
+		fetchItems: async () => {
+			try {
+				const response = await authClient.get("/categories");
+				return [
+					{ name: "모든 카테고리", value: "" },
+					...response.data.data.items.map((category: any) => ({
+						name: category.name,
+						value: category.categoryId,
+					})),
+				];
+			} catch (error) {
+				console.error("Failed to fetch categories:", error);
+				return [{ name: "모든 카테고리", value: "" }];
+			}
+		},
+	},
+];
 
 const ApprovalProductLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
-	const fetchData = async () => {
+
+	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
-			// const params = {
-			// 	statusList: statusList.length > 0 ? statusList.join(",") : undefined, // 콤마로 구분된 문자열 생성
-			// };
-			const ret = await authClient.get(`/products`, { params: { statusList: ProductStatusEnum.PENDING.toString() } });
-			console.log("[fetchData] ret", ret);
+			const params = {
+				page,
+				limit,
+				statusList: ProductStatusEnum.PENDING.toString(),
+				...additionalParams,
+			};
+			const ret = await authClient.get(`/products`, { params });
 			return {
 				items: ret.data.data.items,
-				page: 1,
+				page: ret.data.data.page || page,
 				total: ret.data.data.total,
 			};
 		} catch (e) {
@@ -93,14 +138,13 @@ const ApprovalProductLists = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>상품검수</PageTitle>
-				<PagingTable
-					refreshKey={refreshKey}
-					fetchData={fetchData}
+				<GeneralTaskList
 					columns={columns}
-					isCrudable={true}
-					onCreate={onCreate}
-					onEdit={onEdit}
-					onDelete={onDelete}
+					fetchDataUrl="/products"
+					filters={FILTERS}
+					customFetchPagingData={fetchData}
+					randomKeyExternal={refreshKey}
+					windowSize={20}
 				/>
 			</div>
 		</Card>

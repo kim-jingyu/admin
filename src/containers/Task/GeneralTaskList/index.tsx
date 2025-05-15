@@ -4,7 +4,7 @@ import { isNil, isEmpty, debounce, isEqual } from "lodash";
 import Select from "components/Form/Select";
 import RangeDatePicker from "components/Form/Datepicker/Range";
 import ToggleSearchInput from "components/Form/Input/ToggleSearch";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import IconButton from "components/Form/Button/Icon";
 import excelIcon from "assets/logo/excel.png";
 import SpinnerMedium from "components/Spinner/Medium";
@@ -33,6 +33,8 @@ interface GeneralTaskListProps {
 	windowSize?: number;
 	isStickyFirstCol?: boolean;
 	showSearchInput?: boolean;
+	additionalParams?:Record<string, any>
+	customFetchPagingData?: (page: number, limit: number, params: any) => Promise<PagingTableData>;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -53,7 +55,10 @@ export default function GeneralTaskList({
 	windowSize = 20,
 	isStickyFirstCol = true,
 	showSearchInput = true,
+	customFetchPagingData,
+	additionalParams = {},
 }: GeneralTaskListProps) {
+	
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({}); // Initialize with empty object
 	const [isReady, setIsReady] = useState(false);
@@ -62,7 +67,8 @@ export default function GeneralTaskList({
 	const [filterSelections, setFilterSelections] = useState<Record<string, any>>({});
 	const [dateRange, setDateRange] = useState<[string, string] | null>(null);
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
-
+	const location = useLocation();
+	const [isFirstFetch, setIsFirstFetch] = useState(true);
 	// Memoize rangePickerOptions to ensure stability
 	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
 
@@ -92,7 +98,6 @@ export default function GeneralTaskList({
 					return { field: f.field, items: items || [] };
 				})
 			);
-
 		const results = await Promise.all(fetchPromises);
 		setFilterSelections((prev) => {
 			const newSelections = { ...prev };
@@ -115,6 +120,7 @@ export default function GeneralTaskList({
 	}, [filters]);
 
 	useEffect(() => {
+		setIsFirstFetch(true);
 		initialize();
 	}, [initialize]);
 
@@ -134,7 +140,7 @@ export default function GeneralTaskList({
 			...(searchText && { searchText }),
 			...Object.fromEntries(
 				Object.entries(filterSelections)
-					.filter(([, value]) => !isNil(value.selected?.value))
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
 					.map(([field, value]) => [field, value.selected.value])
 			),
 			...(dateRange &&
@@ -194,14 +200,37 @@ export default function GeneralTaskList({
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
-			const params = { page, limit, ...filterParams };
+			if (customFetchPagingData) {
+				return await customFetchPagingData(page, limit, filterParams);
+			}
+			const params = { 
+				page,
+				limit,
+				...filterParams,
+				...(location.pathname === '/product/all-version' 
+					? (isFirstFetch ? additionalParams : {})
+					: additionalParams
+				),
+			};
+
+			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
+				...acc,
+				[key]: String(value)
+			}), {});
+
 			try {
 				const response = await authClient.get(fetchDataUrl, { params });
+
 				if (!response.data.success) {
 					return { items: [], page: 1, total: 0 };
 				}
+
 				if (customFetchData) {
 					response.data.data.items = customFetchData(response.data.data.items);
+				}
+
+				if (isFirstFetch) {
+					setIsFirstFetch(false);
 				}
 				return response.data.data;
 			} catch (error) {
@@ -209,7 +238,7 @@ export default function GeneralTaskList({
 				return { items: [], page: 1, total: 0 };
 			}
 		},
-		[fetchDataUrl, filterParams, customFetchData]
+		[fetchDataUrl, filterParams, customFetchPagingData, customFetchData, additionalParams, location.pathname, isFirstFetch]
 	);
 
 	const handleExcelDownload = useCallback(() => {
@@ -233,7 +262,7 @@ export default function GeneralTaskList({
 	};
 
 	if (!isReady) return <SpinnerMedium />;
-
+	
 	const windowWidth = window.innerWidth;
 
 	return (
@@ -243,12 +272,11 @@ export default function GeneralTaskList({
 					<div className="flex space-x-2">
 						{filters.map((filter) => (
 							<Select
-								key={filter.field}
+								key={`${filter.field}`}
 								upperLabel={filter.label}
 								items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
 								selectedItem={filterSelections[filter.field]?.selected}
 								onChange={handleFilterChange(filter.field)}
-								saveSelectedItems
 							/>
 						))}
 						{stableRangePickerOptions.length > 0 && (
@@ -259,8 +287,6 @@ export default function GeneralTaskList({
 									options={stableRangePickerOptions.map((opt) => opt.label)}
 									hideRange={!dateRangeField}
 									onOptionChanged={handleDateRangeFieldChange}
-									saveSelectedDts
-									saveOption
 								/>
 							</div>
 						)}

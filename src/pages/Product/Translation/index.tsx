@@ -14,7 +14,7 @@ import QuillEditor from "share/Quill/editor";
 const ProductTranslation = () => {
 	const { productId } = useParams();
 	const navigate = useNavigate();
-	const [productData, setProductData] = useState(null);
+	const [setProductData] = useState(null);
 	const [translatedFields, setTranslatedFields] = useState([]);
 	const [translatedOptions, setTranslatedOptions] = useState([]);
 	const [translatedContents, setTranslatedContents] = useState(null);
@@ -76,10 +76,7 @@ const ProductTranslation = () => {
 					translatedValue: translationData.product?.[field.key] || field.translatedValue, // 기존 값 유지
 				}));
 			});
-
 			setTranslatedContents(translationData.product.contents || null);
-
-			console.log(translationData.options);
 			combineOptionsWithTranslations(translationData.options);
 		} catch (error) {
 			toast.warn("번역 데이터를 불러오지 못했습니다.");
@@ -165,13 +162,14 @@ const ProductTranslation = () => {
 	};
 
 	const onFieldTranslationChanged = (key, value) => {
-		// 값이 없거나 값이 이전 값과 같으면 상태를 업데이트하지 않음
-		if (!value) {
-			toast.warn(`${key} 값을 입력해주세요.`);
-			return;
-		}
-
-		setTranslatedFields((prevFields) => prevFields.map((field) => (field.key === key ? { ...field, translatedValue: value } : field)));
+		setTranslatedFields((prevFields) => 
+			prevFields.map((field) => 
+				field.key === key 
+					? { ...field, translatedValue: value || "" } 
+					: field
+			)
+		);
+		
 	};
 
 	const onOptionTranslationChanged = (optionId, field, value) => {
@@ -189,6 +187,42 @@ const ProductTranslation = () => {
 					: option
 			)
 		);
+	};
+
+	const handleReviewComplete = async () => {
+		const nameField = translatedFields.find(field => field.key === 'name');
+		const descriptionField = translatedFields.find(field => field.key === 'description');
+
+		if (nameField?.translatedValue === "") {
+			toast.warn("name 상품 번역을 해주세요.");
+			return;
+		}
+
+		if (descriptionField?.translatedValue === "") {
+			toast.warn("description상품 번역을 해주세요.");
+			return;
+		}
+		const isOriginalContentEmpty = originalContents.every(op => !op.insert || op.insert.trim() === "");
+		const translatedContentText = quillEditor?.getText()?.trim();
+		const isTranslatedContentEmpty = !translatedContentText;
+
+		if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
+			toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
+			return;
+		}
+
+		if (isOriginalContentEmpty && !isTranslatedContentEmpty) {
+			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
+			return;
+		}
+
+		try {
+			await authClient.post(`/products/${productId}/approve`);
+			toast.success("검수가 완료되었습니다.");
+			navigate(-1); 
+		} catch (error) {
+			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+		}
 	};
 
 	return (
@@ -228,6 +262,7 @@ const ProductTranslation = () => {
 									<QuillEditorWithImageUploader
 										placeholder="Enter product details..."
 										initialContents={translatedContents}
+										onChange={setTranslatedContents} 
 										onQuillReady={setQuillEditor}
 										domain={SERVER_DOMAIN}
 									/>
@@ -237,7 +272,7 @@ const ProductTranslation = () => {
 					</div>
 
 					{/* 옵션 번역 */}
-					<div>
+					{/* <div>
 						<h2 className="text-xl font-bold">옵션 번역</h2>
 						{translatedOptions.map((option) => (
 							<Card key={option.optionId}>
@@ -275,12 +310,13 @@ const ProductTranslation = () => {
 								</div>
 							</Card>
 						))}
-					</div>
+					</div> */}
 
 					{/* 저장 버튼 */}
 					<div className="flex justify-end space-x-2">
 						<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
 						<Button onButtonClicked={handleSave}>저장</Button>
+						<Button onButtonClicked={handleReviewComplete}>검수 완료</Button>
 					</div>
 				</div>
 			</Card>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { isNil } from "lodash";
@@ -10,56 +10,89 @@ import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import { columns } from "./config";
 import { Column } from "components/Table/Simple"; // Column 타입 임포트
+import { useProductParams } from "contexts/ProductParamContext";
+import { useLocation } from "react-router-dom";
+import { ellipsisString } from "utils/strUtil";
+
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
 	{ label: "등록일", field: "created_at" },
 ];
 
-const FILTERS = [
-	{
-		label: "셀러",
-		field: "sellerId",
-		fetchItems: async () => {
-			try {
-				const response = await authClient.get("/sellers");
-				return [
-					{ name: "모든 셀러", value: "" },
-					...response.data.data.items.map((seller: any) => ({
-						name: seller.name,
-						value: seller.sellerId,
-					})),
-				];
-			} catch (error) {
-				console.error("Failed to fetch sellers:", error);
-				return [{ name: "모든 셀러", value: "" }];
-			}
-		},
-	},
-	{
-		label: "카테고리",
-		field: "categoryId",
-		fetchItems: async () => {
-			try {
-				const response = await authClient.get("/categories");
-				return [
-					{ name: "모든 카테고리", value: "" },
-					...response.data.data.items.map((category: any) => ({
-						name: category.name,
-						value: category.categoryId,
-					})),
-				];
-			} catch (error) {
-				console.error("Failed to fetch categories:", error);
-				return [{ name: "모든 카테고리", value: "" }];
-			}
-		},
-	},
-];
 
-export default function ProductLists() {
+export default function ProductLists({ disableStatusFilter = false }) {
+	const additionalParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
+	const location = useLocation();
 	const navigate = useNavigate();
+	
+	const fetchStatus = useCallback(async () => {
+		const options = [
+			{ name: "모두", value: undefined },
+			{ name: "승인대기", value: "PENDING" },
+			{ name: "승인거절", value: "REJECTED" },
+			{ name: "판매대기", value: "WAITING_FOR_SALE" },
+			{ name: "판매중", value: "ON_SALE" },
+			{ name: "품절", value: "SOLD_OUT" },
+			{ name: "판매중지", value: "SALE_STOPPED" },
+			{ name: "판매종료", value: "SALE_ENDED" },
+			{ name: "판매금지", value: "SALE_PROHIBITED" },
+			{ name: "이전버전", value: "EXPIRED" }
+		];
+		return options;
+	}, []);
+
+	const FILTERS = useMemo(() => {
+		const filters = [
+			{
+				label: "셀러",
+				field: "sellerId",
+				fetchItems: async () => {
+					try {
+						const response = await authClient.get("/sellers");
+						return [
+							{ name: "모든 셀러", value: "" },
+							...response.data.data.items.map((seller: any) => ({
+								name: seller.name,
+								value: seller.sellerId,
+							})),
+						];
+					} catch (error) {
+						console.error("Failed to fetch sellers:", error);
+						return [{ name: "모든 셀러", value: "" }];
+					}
+				},
+			},
+			{
+				label: "카테고리",
+				field: "categoryId",
+				fetchItems: async () => {
+					try {
+						const response = await authClient.get("/categories");
+						return [
+							{ name: "모든 카테고리", value: "" },
+							...response.data.data.items.map((category: any) => ({
+								name: category.name,
+								value: category.categoryId,
+							})),
+						];
+					} catch (error) {
+						console.error("Failed to fetch categories:", error);
+						return [{ name: "모든 카테고리", value: "" }];
+					}
+				},
+			},
+		];
+		if (!disableStatusFilter) {
+			filters.push({
+				label: "상품상태",
+				field: "statusList",
+				fetchItems: fetchStatus,
+			});
+		}
+		return filters;
+	}, [fetchStatus, disableStatusFilter]);
 
 	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
@@ -115,7 +148,6 @@ export default function ProductLists() {
 
 	const onDelete = async (data: any) => {
 		if (!window.confirm("Are you sure to delete this product?")) return false;
-
 		try {
 			const response = await authClient.delete(`/products/${data.productId}`);
 			toast.success("Product deleted successfully");
@@ -128,29 +160,36 @@ export default function ProductLists() {
 		}
 	};
 
-	// Column 타입에 맞게 명시적으로 정의
 	const columnInfosWithTask: Column[] = [
-		{
-			field: "task",
-			label: "작업",
-			visible: true,
-			render: (_value: any, _field: string, row: any) => (
-				<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
+		...(!location.pathname.includes('/all-version') 
+			? [{
+				field: "task",
+				label: "작업",
+				visible: true,
+				render: (_value: any, _field: string, row: any) => (
+				<IconButton paddingClassName="px-2 py-1" 
+					onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
 					<div className="text-xs">상품번역</div>
 				</IconButton>
-			),
-			align: "center" as const, // "center"를 리터럴 타입으로 명시
-		},
-		...columns.map((info) => ({
-			...info,
-			// 필요 시 커스텀 렌더링 추가
-			// ...(info.field === "purchase_detail" && {
-			//   render: (value, field, row) => (
-			//     <CalculatorIcon className="size-4 cursor-pointer" onClick={() => openPurchaseViewerModal(row)} />
-			//   ),
-			//   align: "center" as const,
-			// }),
-		})),
+				),
+				align: "center" as const,
+			}]: []),
+		...columns.map((info) => {
+			if (info.field === "name") {
+				return {
+					...info,
+					render: (value: any, field: string, row: any) => (
+						<div 
+							className="cursor-pointer hover:text-blue-600" 
+							onClick={() => window.open(`${process.env.REACT_APP_STORE_DOMAIN}/products/${row.productId}`, '_blank')}
+						>
+							{ellipsisString(row.name, 14)}
+						</div>
+					),
+				};
+			}
+			return info;
+		}),
 	];
 
 	return (
@@ -158,6 +197,7 @@ export default function ProductLists() {
 			<div className="p-3">
 				<PageTitle>상품목록</PageTitle>
 				<GeneralTaskList
+					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
 					fetchDataUrl="/products"
 					filters={FILTERS}
@@ -166,7 +206,6 @@ export default function ProductLists() {
 					excelFileName="products.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}>
-					{/* 필요 시 추가적인 UI 요소 */}
 				</GeneralTaskList>
 			</div>
 		</Card>
