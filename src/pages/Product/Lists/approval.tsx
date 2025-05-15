@@ -62,9 +62,7 @@ const ApprovalProductLists = () => {
 				statusList: ProductStatusEnum.PENDING.toString(),
 				...additionalParams,
 			};
-
 			const ret = await authClient.get(`/products`, { params });
-			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
 				page: ret.data.data.page || page,
@@ -75,8 +73,6 @@ const ApprovalProductLists = () => {
 			return voidPagingTableData;
 		}
 	};
-
-	
 
 	const onCreate = async (data) => {
 		console.log("[onCreate] callback", data);

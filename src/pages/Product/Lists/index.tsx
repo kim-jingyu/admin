@@ -28,20 +28,20 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const navigate = useNavigate();
 	
 	const fetchStatus = useCallback(async () => {
-	const options = [
-		{ name: "모두", value: undefined },
-		{ name: "승인대기", value: "PENDING" },
-		{ name: "승인거절", value: "REJECTED" },
-		{ name: "판매대기", value: "WAITING_FOR_SALE" },
-		{ name: "판매중", value: "ON_SALE" },
-		{ name: "품절", value: "SOLD_OUT" },
-		{ name: "판매중지", value: "SALE_STOPPED" },
-		{ name: "판매종료", value: "SALE_ENDED" },
-		{ name: "판매금지", value: "SALE_PROHIBITED" },
-		{ name: "이전버전", value: "EXPIRED" }
-	];
+		const options = [
+			{ name: "모두", value: undefined },
+			{ name: "승인대기", value: "PENDING" },
+			{ name: "승인거절", value: "REJECTED" },
+			{ name: "판매대기", value: "WAITING_FOR_SALE" },
+			{ name: "판매중", value: "ON_SALE" },
+			{ name: "품절", value: "SOLD_OUT" },
+			{ name: "판매중지", value: "SALE_STOPPED" },
+			{ name: "판매종료", value: "SALE_ENDED" },
+			{ name: "판매금지", value: "SALE_PROHIBITED" },
+			{ name: "이전버전", value: "EXPIRED" }
+		];
 		return options;
-}, []);
+	}, []);
 
 	const FILTERS = useMemo(() => {
 		const filters = [
@@ -84,7 +84,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 				},
 			},
 		];
-
 		if (!disableStatusFilter) {
 			filters.push({
 				label: "상품상태",
@@ -92,10 +91,8 @@ export default function ProductLists({ disableStatusFilter = false }) {
 				fetchItems: fetchStatus,
 			});
 		}
-
 		return filters;
 	}, [fetchStatus, disableStatusFilter]);
-
 
 	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
 		try {
@@ -112,8 +109,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			return { items: [], page: 1, total: 0 };
 		}
 	};
-
-
 
 	const onCreate = async (data: any) => {
 		try {
@@ -153,7 +148,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 
 	const onDelete = async (data: any) => {
 		if (!window.confirm("Are you sure to delete this product?")) return false;
-
 		try {
 			const response = await authClient.delete(`/products/${data.productId}`);
 			toast.success("Product deleted successfully");
@@ -166,42 +160,37 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		}
 	};
 
-
-
 	const columnInfosWithTask: Column[] = [
-	...(!location.pathname.includes('/all-version') 
-		? [{
-			field: "task",
-			label: "작업",
-			visible: true,
-			render: (_value: any, _field: string, row: any) => (
-			<IconButton paddingClassName="px-2 py-1" 
-				onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
-				<div className="text-xs">상품번역</div>
-			</IconButton>
-			),
-			align: "center" as const,
-		}]
-		: []),
-	...columns.map((info) => {
-		if (info.field === "name") {
-
-			return {
-				...info,
-				render: (value: any, field: string, row: any) => (
-					<div 
-						className="cursor-pointer hover:text-blue-600" 
-						onClick={() => window.open(`${process.env.REACT_APP_STORE_DOMAIN}/products/${row.productId}`, '_blank')}
-					>
-						{ellipsisString(row.name, 14)}
-					</div>
+		...(!location.pathname.includes('/all-version') 
+			? [{
+				field: "task",
+				label: "작업",
+				visible: true,
+				render: (_value: any, _field: string, row: any) => (
+				<IconButton paddingClassName="px-2 py-1" 
+					onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
+					<div className="text-xs">상품번역</div>
+				</IconButton>
 				),
-			};
-		}
-		return info;
-	}),
+				align: "center" as const,
+			}]: []),
+		...columns.map((info) => {
+			if (info.field === "name") {
+				return {
+					...info,
+					render: (value: any, field: string, row: any) => (
+						<div 
+							className="cursor-pointer hover:text-blue-600" 
+							onClick={() => window.open(`${process.env.REACT_APP_STORE_DOMAIN}/products/${row.productId}`, '_blank')}
+						>
+							{ellipsisString(row.name, 14)}
+						</div>
+					),
+				};
+			}
+			return info;
+		}),
 	];
-
 
 	return (
 		<Card>
