@@ -242,23 +242,55 @@ export default function GeneralTaskList({
 	);
 
 	const handleExcelDownload = useCallback(() => {
-		if (!excelDownloadUrl || !filterParams) return;
-		downloadXlsx(excelDownloadUrl, filterParams, excelFileName);
-	}, [excelDownloadUrl, filterParams, excelFileName]);
+		if (!excelDownloadUrl) return;
+		const params = {
+			...(searchText && { searchText }),
+			...Object.fromEntries(
+				Object.entries(filterSelections)
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
+					.map(([field, value]) => [field, value.selected.value])
+			),
+			...(dateRange &&
+				dateRangeField && {
+				searchAtField: dateRangeField,
+				searchAtStart: dateRange[0],
+				searchAtEnd: dateRange[1],
+			}),
+			...additionalParams,
+		};
+		const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
+			...acc,
+			[key]: String(value)
+		}), {});
+
+		downloadXlsx(excelDownloadUrl, stringParams, excelFileName);
+	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName]);
 
 	const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
-		const ret = await authClient.get(url, { params, responseType: "blob" });
-		const blob = new Blob([ret.data], {
-			type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-		});
-		const downloadUrl = window.URL.createObjectURL(blob);
-		const link = document.createElement("a");
-		link.href = downloadUrl;
-		link.download = fileName;
-		document.body.appendChild(link);
-		link.click();
-		link.remove();
-		window.URL.revokeObjectURL(downloadUrl);
+		try {
+			const ret = await authClient.get(url, { 
+				params, 
+				responseType: "blob",
+				headers: {
+					'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+				}
+			});
+			const contentType = ret.headers['content-type'];
+			const blob = new Blob([ret.data], {
+				type: contentType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+			});
+			const downloadUrl = window.URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = downloadUrl;
+			link.download = fileName;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			window.URL.revokeObjectURL(downloadUrl);
+		} catch (error) {
+			console.error("[downloadXlsx] error:", error);
+			alert("엑셀 파일 다운로드에 실패했습니다.");
+		}
 	};
 
 	if (!isReady) return <SpinnerMedium />;

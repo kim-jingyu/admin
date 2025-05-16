@@ -168,13 +168,11 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setShowDetailModal(true);
 		try {
 			const res = await authClient.get(`/product-attributes/products/${row.productId}`);
-			const attributes = parseAttributes(res.data.data);
-
+			const parsed = parseOptions(res.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
-				attributes,
+				attributes: parsed,
 			});
-			console.log("[OrderListPage] Fetched actions for orderItemId:", row.orderItemId, res.data.data);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
 			alert("상세 정보를 불러오는 데 실패했습니다.");
@@ -227,38 +225,36 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		}),
 	];
 
-	const selectedDetailItems = {
-		productId: 123,
-		attributes: {
-			사이즈: ["S", "M", "L", "XL"],
-			핏감: ["슬림핏", "레귤러핏"],
-			비침: ["없음", "약간 있음"],
-			컬러: ["화이트", "블랙", "네이비"],
-		}
-	}
-
-
-	const parseAttributes = (rawData: any[]) => {
-		const attributeMap: Record<string, string[]> = {};
-
-		rawData.forEach((item) => {
-			const type = item.attributeType?.name;
-			const value = item.attributeValue?.value;
-
-			if (type && value) {
-				if (!attributeMap[type]) {
-					attributeMap[type] = [];
+	const parseOptions = (rawData: any[]) => {
+		const result: Record<string, Set<string>> = {};
+		rawData.forEach(attr => {
+			const typeName = attr.attributeType?.name;
+			const attrValue = attr.attributeValue?.value;
+			if (typeName && attrValue) {
+				if (!result[typeName]) {
+					result[typeName] = new Set();
 				}
-				if (!attributeMap[type].includes(value)) {
-					attributeMap[type].push(value);
+					result[typeName].add(attrValue);
 				}
+			if (Array.isArray(attr.measurements)) {
+			attr.measurements.forEach(measurement => {
+				const fieldName = measurement.field?.name;
+				const value = measurement.value;
+				if (fieldName && value) {
+					if (!result[fieldName]) {
+						result[fieldName] = new Set();
+					}
+						result[fieldName].add(value);
+				}
+			});
 			}
 		});
-
-		return attributeMap;
+		const mappedResult: Record<string, string[]> = {};
+		Object.entries(result).forEach(([key, set]) => {
+			mappedResult[key] = Array.from(set);
+		});
+		return mappedResult;
 	};
-
-
 
 	return (
 		<Card>
