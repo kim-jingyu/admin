@@ -78,11 +78,7 @@ const ProductTranslation = () => {
 	const fetchTranslationData = async () => {
 		try {
 			const response = await authClient.get(`/product-translations/${productId}/${DEFAULT_LOCALE}`);
-			if(!response.data.data){
-				return
-			}
 			const translationData = response.data.data;
-
 			setTranslatedFields((prevFields) => {
 				return prevFields.map((field) => ({
 					...field,
@@ -92,7 +88,11 @@ const ProductTranslation = () => {
 			setTranslatedContents(translationData.product.contents || null);
 			combineOptionsWithTranslations(translationData.options);
 		} catch (error) {
-			toast.warn("번역 데이터를 불러오지 못했습니다.");
+			if (error.response?.status === 404) {
+				toast.info("번역 데이터가 존재하지 않습니다.");
+			} else {
+				toast.warn("번역 데이터를 불러오지 못했습니다.");
+			}
 		}
 	};
 
