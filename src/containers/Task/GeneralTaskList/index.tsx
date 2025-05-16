@@ -243,6 +243,7 @@ export default function GeneralTaskList({
 
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl) return;
+
 		const params = {
 			...(searchText && { searchText }),
 			...Object.fromEntries(
@@ -256,15 +257,19 @@ export default function GeneralTaskList({
 				searchAtStart: dateRange[0],
 				searchAtEnd: dateRange[1],
 			}),
-			...additionalParams,
+			...(location.pathname === '/product/all-version' 
+				? (isFirstFetch ? additionalParams : {})
+				: additionalParams
+			),
 		};
+
 		const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 			...acc,
 			[key]: String(value)
 		}), {});
 
 		downloadXlsx(excelDownloadUrl, stringParams, excelFileName);
-	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName]);
+	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName, location.pathname, isFirstFetch]);
 
 	const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
 		try {
