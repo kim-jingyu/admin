@@ -17,7 +17,6 @@ const SellerList = () => {
 	const fetchData = async () => {
 		try {
 			const ret = await authClient.get(`/sellers`);
-			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
 				page: 1,
@@ -29,46 +28,13 @@ const SellerList = () => {
 		}
 	};
 
-	const onCreate = async (data) => {
-		console.log("[onCreate] callback", data);
-		try {
-			const ret = await authClient.post(`/sellers`, data);
-			console.log("[onCreate] ret", ret);
-			toast.success("seller saved successfully");
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error("[onCreate] error", e);
-			toast.error("Failed to save seller");
-		}
-		return true;
-	};
-
-	const onEdit = async (data) => {
-		console.log("[onEdit] callback", data);
-		try {
-			if (_.isNil(data.sellerId)) {
-				throw new Error("sellerId is required");
-			}
-			const ret = await authClient.put(`/sellers/${data.sellerId}`, _.omit(data, ["sellerId"]));
-			console.log("[onEdit] ret", ret);
-			toast.success("seller updated successfully");
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error("[onEdit] error", e);
-			toast.error("Failed to update seller");
-		}
-		return true;
-	};
-
 	const onDelete = async (data) => {
-		console.log("[onDelete] callback", data);
 		const ok = window.confirm("Are you sure to delete this seller?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/sellers/${data.sellerId}`);
-			console.log("[onDelete] ret", ret);
 			toast.success("seller deleted successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -120,9 +86,9 @@ const SellerList = () => {
 					refreshKey={refreshKey}
 					fetchData={fetchData}
 					columns={columnInfosWithTask}
+					createUrl={URI.SELLER_EDITOR}
 					isCrudable={true}
-					onCreate={onCreate}
-					onEdit={onEdit}
+					isEditable={false}
 					onDelete={onDelete}
 				/>
 			</div>
