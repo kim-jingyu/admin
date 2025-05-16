@@ -13,6 +13,7 @@ import { Column } from "components/Table/Simple"; // Column 타입 임포트
 import { useProductParams } from "contexts/ProductParamContext";
 import { useLocation } from "react-router-dom";
 import { ellipsisString } from "utils/strUtil";
+import Modal from "components/Modal";
 
 
 const RANGE_PICKER_OPTIONS = [
@@ -24,6 +25,8 @@ const RANGE_PICKER_OPTIONS = [
 export default function ProductLists({ disableStatusFilter = false }) {
 	const additionalParams = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
+	const [showDetailModal, setShowDetailModal] = useState(false);
+	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const location = useLocation();
 	const navigate = useNavigate();
 	
@@ -160,6 +163,23 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		}
 	};
 
+	const openDetailModal = useCallback(async (row: any) => {
+		setSelectedDetailItem(row);
+		setShowDetailModal(true);
+		try {
+			const res = await authClient.get(`/product-attributes/products/${row.productId}`);
+			const parsed = parseOptions(res.data.data);
+			setSelectedDetailItem({
+				productId: row.productId,
+				attributes: parsed,
+			});
+		} catch (err) {
+			console.error("[OrderListPage] Failed to fetch actions:", err);
+			alert("상세 정보를 불러오는 데 실패했습니다.");
+		}
+	}, []);
+
+
 	const columnInfosWithTask: Column[] = [
 		...(!location.pathname.includes('/all-version') 
 			? [{
@@ -170,6 +190,19 @@ export default function ProductLists({ disableStatusFilter = false }) {
 				<IconButton paddingClassName="px-2 py-1" 
 					onButtonClicked={() => navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`)}>
 					<div className="text-xs">상품번역</div>
+				</IconButton>
+				),
+				align: "center" as const,
+			}]: []),
+		...(location.pathname.includes('/lists') 
+			? [{
+				field: "options",
+				label: "상품상세",
+				visible: true,
+				render: (_value: any, _field: string, row: any) => (
+				<IconButton paddingClassName="px-2 py-1" 
+					onButtonClicked={() => openDetailModal(row)}>
+					<div className="text-xs">옵션상세</div>
 				</IconButton>
 				),
 				align: "center" as const,
@@ -192,6 +225,37 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		}),
 	];
 
+	const parseOptions = (rawData: any[]) => {
+		const result: Record<string, Set<string>> = {};
+		rawData.forEach(attr => {
+			const typeName = attr.attributeType?.name;
+			const attrValue = attr.attributeValue?.value;
+			if (typeName && attrValue) {
+				if (!result[typeName]) {
+					result[typeName] = new Set();
+				}
+					result[typeName].add(attrValue);
+				}
+			if (Array.isArray(attr.measurements)) {
+			attr.measurements.forEach(measurement => {
+				const fieldName = measurement.field?.name;
+				const value = measurement.value;
+				if (fieldName && value) {
+					if (!result[fieldName]) {
+						result[fieldName] = new Set();
+					}
+						result[fieldName].add(value);
+				}
+			});
+			}
+		});
+		const mappedResult: Record<string, string[]> = {};
+		Object.entries(result).forEach(([key, set]) => {
+			mappedResult[key] = Array.from(set);
+		});
+		return mappedResult;
+	};
+
 	return (
 		<Card>
 			<div className="p-3">
@@ -208,6 +272,28 @@ export default function ProductLists({ disableStatusFilter = false }) {
 					windowSize={20}>
 				</GeneralTaskList>
 			</div>
+				{showDetailModal && selectedDetailItem && (
+				<Modal title="상품 옵션 정보" onClose={() => setShowDetailModal(false)}>
+					<div className="p-4 space-y-4">
+					{selectedDetailItem.attributes && Object.keys(selectedDetailItem.attributes).length > 0 ? (
+						Object.entries(selectedDetailItem.attributes).map(([optionName, values]: [string, string[]]) => (
+						<div key={optionName}>
+							<p className="font-semibold">{optionName}</p>
+							<div className="flex flex-wrap gap-2 mt-1">
+							{values.map((value) => (
+								<span key={value} className="px-2 py-1 bg-gray-100 rounded text-sm">
+								{value}
+								</span>
+							))}
+							</div>
+						</div>
+						))
+					) : (
+						<p className="text-gray-500 text-sm">옵션 정보가 없습니다.</p>
+					)}
+					</div>
+				</Modal>
+				)}
 		</Card>
 	);
 }
