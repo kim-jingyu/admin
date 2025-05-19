@@ -8,7 +8,7 @@ export const columns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "type.name",
+		field: "attributeType.name",
 		label: "속성 유형",
 		visible: true,
 		creatable: false,
