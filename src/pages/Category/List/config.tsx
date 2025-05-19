@@ -28,13 +28,13 @@ export const columns: Column[] = [
 		},
 	},
 	{
-		field: "parentCategory.name",
+		field: "parent.name",
 		label: "상위카테고리",
 		visible: true,
 		creatable: true,
 		editable: true,
 		render: (value, field, row) => {
-			return row.parentCategory?.name || "";
+			return row.parent?.name || "";
 		},
 	},
 	{

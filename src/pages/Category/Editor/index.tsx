@@ -17,7 +17,7 @@ const CategoryEditor = () => {
 		imageUrl: "",
 		measurementImageUrl: "",
 		isOpen: true,
-		parentCategoryId: "0",
+		parentId: "0",
 	});
 
 	const [categories, setCategories] = useState([]); // 모든 카테고리 목록
@@ -33,7 +33,7 @@ const CategoryEditor = () => {
 					imageUrl: data.imageUrl,
 					measurementImageUrl: data.measurementImageUrl,
 					isOpen: data.isOpen,
-					parentCategoryId: data.parentCategory?.categoryId || 0,
+					parentId: data.parent?.categoryId || 0,
 				});
 			})
 			.catch((err) => console.error(err));
@@ -83,7 +83,7 @@ const CategoryEditor = () => {
 	const handleSubmit = (e) => {
 		e.preventDefault();
 		authClient
-			.put(`/categories/${categoryId}`, { ...category, parentCategoryId: parseInt(category.parentCategoryId) })
+			.put(`/categories/${categoryId}`, { ...category, parentId: parseInt(category.parentId) })
 			.then(() => {
 				toast.success("카테고리 수정 완료");
 				navigate("/category/list");
@@ -126,8 +126,8 @@ const CategoryEditor = () => {
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">상위 카테고리</label>
 							<select
-								name="parentCategoryId"
-								value={category.parentCategoryId}
+								name="parentId"
+								value={category.parentId}
 								onChange={handleChange}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
 								<option value={0}>최상위 카테고리</option>

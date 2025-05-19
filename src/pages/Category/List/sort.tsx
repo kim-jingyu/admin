@@ -11,7 +11,7 @@ const CategoryItem = ({ category, index, moveCategory, setCategoryName, toggleCo
 		item: {
 			categoryId: category.categoryId,
 			index,
-			parentCategoryId: category.parentCategoryId,
+			parentId: category.parentId,
 		},
 		collect: (monitor) => ({
 			isDragging: monitor.isDragging(),
@@ -21,10 +21,10 @@ const CategoryItem = ({ category, index, moveCategory, setCategoryName, toggleCo
 	const [, dropRef] = useDrop({
 		accept: ItemType,
 		hover: (item: any) => {
-			if (item.index !== index || item.parentCategoryId !== category.parentCategoryId) {
-				moveCategory(item.categoryId, category.categoryId, item.parentCategoryId, category.parentCategoryId);
+			if (item.index !== index || item.parentId !== category.parentId) {
+				moveCategory(item.categoryId, category.categoryId, item.parentId, category.parentId);
 				item.index = index; // 현재 인덱스로 업데이트
-				item.parentCategoryId = category.parentCategoryId; // 부모 ID 업데이트
+				item.parentId = category.parentId; // 부모 ID 업데이트
 			}
 		},
 	});
@@ -65,7 +65,7 @@ const CategorySort = () => {
 		return data
 			.map((item) => ({
 				...item,
-				parentCategoryId: item.parentCategory?.categoryId || null, // parentCategory에서 ID 추출
+				parentId: item.parent?.categoryId || null, // parent에서 ID 추출
 				sortOrder: item.sortOrder || 0, // sortOrder 기본값 설정
 			}))
 			.sort((a, b) => a.sortOrder - b.sortOrder); // sortOrder에 따라 정렬
@@ -100,7 +100,7 @@ const CategorySort = () => {
 		const updatedCategories = [...categories];
 
 		// 이동할 아이템 찾기
-		const movingItemIndex = updatedCategories.findIndex((item) => item.categoryId === fromIndex && item.parentCategoryId === fromParentCategoryId);
+		const movingItemIndex = updatedCategories.findIndex((item) => item.categoryId === fromIndex && item.parentId === fromParentCategoryId);
 
 		if (movingItemIndex === -1) return; // 이동할 아이템이 없으면 종료
 
@@ -108,10 +108,10 @@ const CategorySort = () => {
 		const [movingItem] = updatedCategories.splice(movingItemIndex, 1);
 
 		// 부모 ID 변경
-		movingItem.parentCategoryId = toParentCategoryId;
+		movingItem.parentId = toParentCategoryId;
 
 		// 삽입 위치 계산
-		const insertionIndex = updatedCategories.findIndex((item) => item.categoryId === toIndex && item.parentCategoryId === toParentCategoryId);
+		const insertionIndex = updatedCategories.findIndex((item) => item.categoryId === toIndex && item.parentId === toParentCategoryId);
 
 		// 새 위치에 삽입
 		if (insertionIndex !== -1) {
@@ -139,7 +139,7 @@ const CategorySort = () => {
 	// 부모별로 카테고리를 그룹화하는 함수
 	const groupByParent = (categories) => {
 		return categories.reduce((acc, category) => {
-			const parentId = category.parentCategoryId || "null";
+			const parentId = category.parentId || "null";
 			if (!acc[parentId]) {
 				acc[parentId] = [];
 			}
@@ -160,9 +160,9 @@ const CategorySort = () => {
 		}
 	};
 
-	const renderTree = (parentCategoryId) => {
+	const renderTree = (parentId) => {
 		return categories
-			.filter((item) => item.parentCategoryId === parentCategoryId)
+			.filter((item) => item.parentId === parentId)
 			.map((category, index) => (
 				<CategoryItem
 					key={category.categoryId}
