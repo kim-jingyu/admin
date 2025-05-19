@@ -3,6 +3,17 @@ import { formatDateTime } from "components/Table/Simple/presets";
 import React from "react";
 import { ellipsisString } from "utils/strUtil";
 
+const statusLabelMap = {
+	PENDING: "승인대기",
+	REJECTED: "승인거절",
+	ACTIVE: "활성화된 스토어",
+	BLIND: "숨김 스토어",
+};
+
+const getStatusLabel = (status) => {
+	return statusLabelMap[status] || status;
+};
+
 export const sellerListColumns: Column[] = [
 	{
 		field: "sellerId",
@@ -10,10 +21,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "name",
@@ -21,10 +29,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value, field, row) =>
-		row.name
-			? ellipsisString(row.name, 15)
-			: <span className="text-gray-400">No Data</span>,
+		render: (value, field, row) => (row.name ? ellipsisString(row.name, 15) : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "description",
@@ -32,10 +37,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value, field, row) =>
-		row.description
-			? ellipsisString(row.description, 10)
-			: <span className="text-gray-400">No Data</span>,
+		render: (value, field, row) => (row.description ? ellipsisString(row.description, 10) : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "businessLicense",
@@ -43,10 +45,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "businessNumber",
@@ -54,10 +53,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "representativeName",
@@ -65,10 +61,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "businessAddress",
@@ -77,9 +70,7 @@ export const sellerListColumns: Column[] = [
 		creatable: true,
 		editable: true,
 		render: (value, field, row) =>
-		row.businessAddress
-			? ellipsisString(row.businessAddress, 15)
-			: <span className="text-gray-400">No Data</span>,
+			row.businessAddress ? ellipsisString(row.businessAddress, 15) : <span className="text-gray-400">No Data</span>,
 	},
 	{
 		field: "businessPhone",
@@ -87,10 +78,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "email",
@@ -98,10 +86,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value, field, row) =>
-		row.email
-			? ellipsisString(row.email, 20)
-			: <span className="text-gray-400">No Data</span>,
+		render: (value, field, row) => (row.email ? ellipsisString(row.email, 20) : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "bankName",
@@ -109,10 +94,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "bankAccount",
@@ -120,10 +102,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "bankHolder",
@@ -131,10 +110,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? value : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "status",
@@ -142,10 +118,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
-		render: (value) =>
-		value
-			? value
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? getStatusLabel(value) : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "isActive",
@@ -154,9 +127,7 @@ export const sellerListColumns: Column[] = [
 		creatable: false,
 		editable: false,
 		render: (value, field, row) =>
-		typeof row.isActive === "boolean"
-			? (row.isActive ? "활성" : "비활성")
-			: <span className="text-gray-400">No Data</span>,
+			typeof row.isActive === "boolean" ? row.isActive ? "활성" : "비활성" : <span className="text-gray-400">No Data</span>,
 	},
 	{
 		field: "logoUrl",
@@ -164,10 +135,7 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
-		render: (value, field, row) =>
-		row.logoUrl
-			? ellipsisString(row.logoUrl, 15)
-			: <span className="text-gray-400">No Data</span>,
+		render: (value, field, row) => (row.logoUrl ? ellipsisString(row.logoUrl, 15) : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "imageUrl",
@@ -175,31 +143,21 @@ export const sellerListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
-		render: (value, field, row) =>
-		row.imageUrl
-			? ellipsisString(row.imageUrl, 15)
-			: <span className="text-gray-400">No Data</span>,
+		render: (value, field, row) => (row.imageUrl ? ellipsisString(row.imageUrl, 15) : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "createdAt",
 		label: "생성일",
 		visible: true,
-		render: (value) =>
-		value
-			? formatDateTime(value)
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? formatDateTime(value) : <span className="text-gray-400">No Data</span>),
 	},
 	{
 		field: "updatedAt",
 		label: "수정일",
 		visible: true,
-		render: (value) =>
-		value
-			? formatDateTime(value)
-			: <span className="text-gray-400">No Data</span>,
+		render: (value) => (value ? formatDateTime(value) : <span className="text-gray-400">No Data</span>),
 	},
 ];
-
 
 export const managerListColumns: Column[] = [
 	{

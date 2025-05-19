@@ -73,6 +73,50 @@ const EditSellerProfile = () => {
 		}
 	};
 
+	const validateProfile = (profile) => {
+		if (!profile.name || profile.name.trim() === "") {
+			toast.warn("상호명을 입력해 주세요.");
+			return false;
+		}
+		if (!profile.businessNumber || profile.businessNumber.trim() === "") {
+			toast.warn("사업장 등록번호를 입력해 주세요.");
+			return false;
+		}
+		if (!profile.representativeName || profile.representativeName.trim() === "") {
+			toast.warn("대표자명을 입력해 주세요.");
+			return false;
+		}
+		if (!profile.businessAddress || profile.businessAddress.trim() === "") {
+			toast.warn("사업장 주소를 입력해 주세요.");
+			return false;
+		}
+		if (!profile.businessPhone || profile.businessPhone.trim() === "") {
+			toast.warn("사업장 전화번호를 입력해 주세요.");
+			return false;
+		}
+		if (!profile.email || profile.email.trim() === "") {
+			toast.warn("이메일을 입력해 주세요.");
+			return false;
+		}
+		if (!profile.bankName || profile.bankName.trim() === "") {
+			toast.warn("은행명을 입력해 주세요.");
+			return false;
+		}
+		if (!profile.bankAccount || profile.bankAccount.trim() === "") {
+			toast.warn("계좌번호를 입력해 주세요.");
+			return false;
+		}
+		if (!profile.bankHolder || profile.bankHolder.trim() === "") {
+			toast.warn("예금주를 입력해 주세요.");
+			return false;
+		}
+		if (!profile.description || profile.description.trim() === "") {
+			toast.warn("설명을 입력해 주세요.");
+			return false;
+		}
+		return true;
+	};
+
 	const handleImageUpload = async (e, fieldName) => {
 		const file = e.target.files[0];
 		if (file) {
@@ -85,19 +129,22 @@ const EditSellerProfile = () => {
 
 	const handleSubmit = (e) => {
 		e.preventDefault();
+		if (!validateProfile(profile)) return;
+		console.log(profile);
 		const apiCall = isEditMode ? authClient.put(`/sellers/${sellerId}`, profile) : authClient.post(`/sellers`, profile);
 
 		apiCall
 			.then(() => {
-				toast.info(isEditMode ? "판매자 정보가 수정되었습니다." : "판매자가 등록되었습니다.");
-				navigate("/seller/profile");
+				toast.success(isEditMode ? "판매자 정보가 수정되었습니다." : "판매자가 등록되었습니다.");
+				navigate("/seller/list");
 			})
 			.catch((err) => toast.warn(isEditMode ? "판매자 정보 수정 실패했습니다." : "판매자 등록 실패했습니다."));
 	};
 
 	const handleCompleteInspect = () => {
+		if (!validateProfile(profile)) return;
 		authClient
-			.patch(`/sellers/${sellerId}/review`, { status: "REVIEWED" })
+			.patch(`/sellers/${sellerId}`, { status: "ACTIVE" })
 			.then(() => {
 				toast.success("검수가 완료되었습니다.");
 				navigate("/seller/list");
@@ -267,7 +314,6 @@ const EditSellerProfile = () => {
 							/>
 						</div>
 					</div>
-
 					{/* 설명 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">설명</label>
@@ -279,7 +325,6 @@ const EditSellerProfile = () => {
 							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
 						/>
 					</div>
-
 					{/* 이미지 업로드 (맨 아래) */}
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
 						<div className="space-y-2">
@@ -340,7 +385,7 @@ const EditSellerProfile = () => {
 						>
 							{isEditMode ? "저장" : "생성"}
 						</button>
-						{isEditMode && (
+						{isEditMode && profile.status !== "ACTIVE" && (
 							<button
 								type="button"
 								onClick={() => handleCompleteInspect()}
