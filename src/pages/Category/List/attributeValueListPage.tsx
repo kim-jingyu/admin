@@ -6,12 +6,11 @@ import IconButton from "components/Form/Button/Icon";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import _ from "lodash";
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { columns } from "./attributeValueConfig";
 
 const AttributeValueListPage = () => {
-	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
 
 	const fetchAttributeTypes = useCallback(async () => {
@@ -52,14 +51,15 @@ const AttributeValueListPage = () => {
 						paddingClassName="px-2 py-1"
 						onButtonClicked={() => {
 							navigate(`${URI.ATTRIBUTE_VALUE_EDITOR}/${row.id}`);
-						}}>
+						}}
+					>
 						<div className="text-xs">수정</div>
 					</IconButton>
 				),
 			},
 			...columns.map((info) => ({ ...info })),
 		],
-		[navigate, columns]
+		[navigate]
 	);
 
 	const tableActions = useMemo(
@@ -83,7 +83,8 @@ const AttributeValueListPage = () => {
 					filters={FILTERS}
 					showSearchInput={false}
 					windowSize={1000}
-					randomKeyExternal={refreshKey}>
+					randomKeyExternal=""
+				>
 					{tableActions}
 				</GeneralTaskList>
 			</div>

@@ -16,6 +16,12 @@ const MeasurementFieldListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
 
+	// useEffect(() => {
+	// 	AdminClient.getCategoryInfos().then((infos) => {
+	// 		setCategoryInfos(infos);
+	// 	});
+	// }, []);
+	
 	const fetchCategories = useCallback(async () => {
 		try {
 			const response = await authClient.get("/categories");
