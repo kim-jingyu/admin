@@ -73,6 +73,21 @@ const SellerList = () => {
 				</IconButton>
 			),
 		},
+		{
+			field: "select",
+			label: "상세",
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={() => {
+						navigate(`/seller/${row.sellerId}/profile`);
+					}}
+				>
+					<div className="text-xs">상세보기</div>
+				</IconButton>
+			),
+		},
 		...sellerListColumns,
 	];
 
