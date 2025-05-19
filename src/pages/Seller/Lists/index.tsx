@@ -14,8 +14,7 @@ import { sellerListColumns } from "./config";
 const SellerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
-	const [status, setStatus] = useState(""); 
-
+	const [status, setStatus] = useState("");
 
 	const statusOptions = [
 		{ name: "모두", value: "" },
@@ -26,21 +25,20 @@ const SellerList = () => {
 	];
 
 	const fetchData = async () => {
-	try {
-		const params: Record<string, any> = {}; 
-		if (status) params.status = status;
-		const ret = await authClient.get(`/sellers`, { params });
-		return {
-		items: ret.data.data.items,
-		page: 1,
-		total: ret.data.data.total,
-		};
-	} catch (e) {
-		console.error("[fetchData] error", e);
-		return voidPagingTableData;
-	}
+		try {
+			const params: Record<string, any> = {};
+			if (status) params.status = status;
+			const ret = await authClient.get(`/sellers`, { params });
+			return {
+				items: ret.data.data.items,
+				page: 1,
+				total: ret.data.data.total,
+			};
+		} catch (e) {
+			console.error("[fetchData] error", e);
+			return voidPagingTableData;
+		}
 	};
-
 
 	const onDelete = async (data) => {
 		const ok = window.confirm("Are you sure to delete this seller?");
@@ -68,7 +66,8 @@ const SellerList = () => {
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.SELLER_EDITOR}/${row.sellerId}`);
-					}}>
+					}}
+				>
 					<div className="text-xs">수정</div>
 				</IconButton>
 			),
@@ -82,7 +81,8 @@ const SellerList = () => {
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.SELLER_TRANSLATION_EDITOR}/${row.sellerId}`);
-					}}>
+					}}
+				>
 					<div className="text-xs">번역</div>
 				</IconButton>
 			),
@@ -112,13 +112,15 @@ const SellerList = () => {
 				<select
 					className="border border-gray-300 rounded px-3 py-2 pr-8 text-sm focus:ring-rose-500 focus:border-rose-500 w-auto"
 					value={status}
-					onChange={e => {
+					onChange={(e) => {
 						setStatus(e.target.value);
 						setRefreshKey(_.uniqueId());
 					}}
-					>
-					{statusOptions.map(opt => (
-						<option key={opt.value ?? "all"} value={opt.value}>{opt.name}</option>
+				>
+					{statusOptions.map((opt) => (
+						<option key={opt.value ?? "all"} value={opt.value}>
+							{opt.name}
+						</option>
 					))}
 				</select>
 				<PagingTable
