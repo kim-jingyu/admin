@@ -30,6 +30,15 @@ const menus = [
 		],
 	},
 	{
+		title: "인플루언서관리",
+		subMenus: [
+			{
+				title: "인플루언서목록",
+				to: URI.INFLUENCER_LIST,
+			},
+		],
+	},
+	{
 		title: "사용자관리",
 		subMenus: [
 			{
