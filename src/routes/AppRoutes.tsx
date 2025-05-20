@@ -13,6 +13,7 @@ import ProductRoute from "routes/Product";
 import PromotionRoute from "routes/Promotion";
 import ProfileRoute from "routes/Profile";
 import OrderRoute from "routes/Order";
+import SettlementRoute from "routes/Settlement";
 
 import UserRoute from "routes/User";
 import SellerRoute from "routes/Seller";
@@ -37,21 +38,24 @@ const AppRoutes: React.FC = () => {
 								<PrivateRoute>
 									<MainRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/shop/*"
 							element={
 								<PrivateRoute>
 									<ShopRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/product/*"
 							element={
 								<PrivateRoute>
 									<ProductRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 
 						<Route
 							path="/user/*"
@@ -59,42 +63,56 @@ const AppRoutes: React.FC = () => {
 								<PrivateRoute>
 									<UserRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/admin/*"
 							element={
 								<PrivateRoute>
 									<AdminRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/seller/*"
 							element={
 								<PrivateRoute>
 									<SellerRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/influencer/*"
 							element={
 								<PrivateRoute>
 									<InfluencerRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/category/*"
 							element={
 								<PrivateRoute>
 									<CategoryRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/promotion/*"
 							element={
 								<PrivateRoute>
 									<PromotionRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
+						<Route
+							path="/settlement/*"
+							element={
+								<PrivateRoute>
+									<SettlementRoute />
+								</PrivateRoute>
+							}
+						></Route>
 
 						{/* <Route path="/banner/:bannerId" element={<BannerEditorPage />}></Route> */}
 						<Route
@@ -103,14 +121,16 @@ const AppRoutes: React.FC = () => {
 								<PrivateRoute>
 									<ProfileRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						<Route
 							path="/order/*"
 							element={
 								<PrivateRoute>
 									<OrderRoute />
 								</PrivateRoute>
-							}></Route>
+							}
+						></Route>
 						{/* </PrivateRoute> */}
 					</Routes>
 				</div>
