@@ -27,7 +27,7 @@ const AttributeValueEditorPage = () => {
 					const data = res.data.data;
 					setAttributeValue({
 						value: data.value,
-						typeId: data.type?.id || 0,
+						typeId: data.attributeType?.id || 0,
 						translations: data.translations?.map((t: any) => ({ locale: t.locale, value: t.value })) || [{ locale: "ja", value: "" }],
 					});
 				})
@@ -53,7 +53,7 @@ const AttributeValueEditorPage = () => {
 		const { name, value } = e.target;
 		setAttributeValue({
 			...attributeValue,
-			[name]: name === "typeId" ? parseInt(value) : value,
+			[name]: name === "id" ? parseInt(value) : value,
 		});
 	};
 
@@ -65,7 +65,7 @@ const AttributeValueEditorPage = () => {
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		if (attributeValue.typeId === 0) {
+		if (!attributeValue.typeId || attributeValue.typeId === 0) {
 			toast.error("속성 유형을 선택해주세요.");
 			return;
 		}
@@ -76,7 +76,7 @@ const AttributeValueEditorPage = () => {
 
 		const payload = {
 			...attributeValue,
-			attributeTypeId: attributeValue.typeId,
+			attributeTypeId: Number(attributeValue.typeId),
 			translations: attributeValue.translations.filter((t) => t.value),
 		};
 
@@ -135,7 +135,7 @@ const AttributeValueEditorPage = () => {
 								required>
 								<option value={0}>속성 유형 선택</option>
 								{attributeTypes.map((type: any) => (
-									<option key={type.id} value={type.id}>
+									<option key={type.id} value={parseInt(type.id)}>
 										{type.name}
 									</option>
 								))}

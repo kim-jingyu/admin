@@ -1,6 +1,7 @@
 import { AdminClient } from "apis/admin";
+import authClient from "apis/auth";
 import Card from "components/Card";
-import ToggleSearchInput from "components/Form/Input/ToggleSearch";
+import Select from "components/Form/Select";
 import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
@@ -8,24 +9,22 @@ import _ from "lodash";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { managerListColumns } from "./config";
 import { applySellerSelectable } from "utils/helper";
-import authClient from "apis/auth";
+import { managerListColumns } from "./config";
+
+interface FilterParams {
+	search_text?: string;
+	sellerId?: number;
+	page: number;
+	limit: number;
+}
 
 const ManagerList = () => {
 	const [sellerInfos, setSellerInfos] = useState([]);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
-	const [filterParams, setFilterParams] = useState(null);
 	const [searchText, setSearchText] = useState(null);
+	const [selectedSeller, setSelectedSeller] = useState(null);
 	const navigate = useNavigate();
-
-	useEffect(() => {
-		console.log("[PointHistory] useEffect", searchText);
-		setFilterParams({
-			...(searchText && { search_text: searchText }),
-		});
-		// setRefreshKey(randomString());
-	}, [searchText]);
 
 	useEffect(() => {
 		AdminClient.getSellerInfos().then((infos) => {
@@ -35,13 +34,20 @@ const ManagerList = () => {
 
 	const fetchData = async (page: number, limit: number) => {
 		try {
-			const params = {
+			const params: FilterParams = {
 				page,
 				limit,
-				...filterParams,
 			};
+
+			if (searchText) {
+				params.search_text = searchText;
+			}
+
+			if (selectedSeller && selectedSeller.value !== "") {
+				params.sellerId = selectedSeller.value;
+			}
+
 			const ret = await authClient.get(`/managers`, { params });
-			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
 				page: ret.data.data.page,
@@ -54,12 +60,10 @@ const ManagerList = () => {
 	};
 
 	const onCreate = async (data) => {
-		console.log("[onCreate] callback", data);
 		try {
 			const ret = await authClient.post(`/managers`, data);
-			console.log("[onCreate] ret", ret);
 			toast.success("매니저 등록에 성공하였습니다.");
-			// setRefreshKey(_.uniqueId());
+			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onCreate] error", e);
 			toast.error("Failed to save manager");
@@ -68,13 +72,11 @@ const ManagerList = () => {
 	};
 
 	const onEdit = async (data) => {
-		console.log("[onEdit] callback", data);
 		try {
 			if (_.isNil(data.managerId)) {
 				throw new Error("managerId is required");
 			}
 			const ret = await authClient.put(`/managers/${data.managerId}`, _.omit(data, ["managerId"]));
-			console.log("[onEdit] ret", ret);
 			toast.success("manager updated successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -85,14 +87,12 @@ const ManagerList = () => {
 	};
 
 	const onDelete = async (data) => {
-		console.log("[onDelete] callback", data);
 		const ok = window.confirm("Are you sure to delete this manager?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/managers/${data.managerId}`);
-			console.log("[onDelete] ret", ret);
 			toast.success("manager deleted successfully");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -109,16 +109,24 @@ const ManagerList = () => {
 			<div className="p-3">
 				<PageTitle>매니저목록</PageTitle>
 
-				<div className="flex mb-2">
-					<ToggleSearchInput
-						upperLabel="검색"
-						upButtonLabel="적용"
-						downButtonLabel="해제"
-						onToggle={(isUp, text) => {
-							setSearchText(isUp ? null : text);
-						}}
-						placeholder="이름, 전화번호 검색"
-					/>
+				<div className="flex gap-4 mb-2">
+					<div className="w-64">
+						<Select
+							upperLabel="판매자"
+							items={[
+								{ name: "모든 판매자", value: "" },
+								...sellerInfos.map((seller: any) => ({
+									name: seller.name,
+									value: seller.sellerId,
+								})),
+							]}
+							selectedItem={selectedSeller}
+							onChange={(item) => {
+								setSelectedSeller(item);
+								setRefreshKey(_.uniqueId());
+							}}
+						/>
+					</div>
 				</div>
 				<PagingTable
 					refreshKey={refreshKey}

@@ -4,6 +4,10 @@ export const URI = {
 	SELLER_EDITOR: "/seller/editor",
 	MANAGER_LIST: "/manager/list",
 	SELLER_MANAGER_LIST: "/seller/manager/list",
+
+	INFLUENCER_LIST: "/influencer/list",
+	INFLUENCER_EDITOR: "/influencer/editor",
+
 	CATEGORY_LIST: "/category/list",
 	BANNER_LIST: "/promotion/banner",
 

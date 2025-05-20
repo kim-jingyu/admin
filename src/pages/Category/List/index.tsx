@@ -56,9 +56,9 @@ const CategoryList = () => {
 		try {
 			const transformedData = {
 				...data,
-				parentCategoryId: data.parentCategory,
+				parentId: data.parent,
 			};
-			delete transformedData.parentCategory;
+			delete transformedData.parent;
 			const ret = await authClient.post(`/categories`, transformedData);
 			console.log("[onCreate] ret", ret);
 			toast.success("category saved successfully");
@@ -78,9 +78,9 @@ const CategoryList = () => {
 			}
 			const transformedData = {
 				...data,
-				parentCategoryId: data.parentCategory,
+				parentId: data.parent,
 			};
-			delete transformedData.parentCategory;
+			delete transformedData.parent;
 			const ret = await authClient.put(`/categories/${data.categoryId}`, _.omit(transformedData, ["categoryId"]));
 			console.log("[onEdit] ret", ret);
 			toast.success("category updated successfully");

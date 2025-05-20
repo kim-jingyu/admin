@@ -16,6 +16,7 @@ import OrderRoute from "routes/Order";
 
 import UserRoute from "routes/User";
 import SellerRoute from "routes/Seller";
+import InfluencerRoute from "routes/Influencer";
 import AdminRoute from "routes/Admin";
 
 const AppRoutes: React.FC = () => {
@@ -71,6 +72,13 @@ const AppRoutes: React.FC = () => {
 							element={
 								<PrivateRoute>
 									<SellerRoute />
+								</PrivateRoute>
+							}></Route>
+						<Route
+							path="/influencer/*"
+							element={
+								<PrivateRoute>
+									<InfluencerRoute />
 								</PrivateRoute>
 							}></Route>
 						<Route
