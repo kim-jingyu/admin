@@ -65,7 +65,7 @@ const SellerList = () => {
 				<IconButton
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
-						navigate(`${URI.SELLER_EDITOR}/${row.sellerId}`);
+						navigate(`/seller/${row.sellerId}/profile/editor`);
 					}}
 				>
 					<div className="text-xs">수정</div>

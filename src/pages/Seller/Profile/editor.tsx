@@ -6,6 +6,7 @@ import { commonClient } from "apis/common";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import { toast } from "react-toastify";
+import { URI } from "common/path";
 
 const EditSellerProfile = () => {
 	const [profile, setProfile] = useState({
@@ -136,7 +137,7 @@ const EditSellerProfile = () => {
 		apiCall
 			.then(() => {
 				toast.success(isEditMode ? "판매자 정보가 수정되었습니다." : "판매자가 등록되었습니다.");
-				navigate("/seller/list");
+				navigate(URI.SELLER_LIST);
 			})
 			.catch((err) => toast.warn(isEditMode ? "판매자 정보 수정 실패했습니다." : "판매자 등록 실패했습니다."));
 	};
@@ -147,7 +148,7 @@ const EditSellerProfile = () => {
 			.patch(`/sellers/${sellerId}`, { status: "ACTIVE" })
 			.then(() => {
 				toast.success("검수가 완료되었습니다.");
-				navigate("/seller/list");
+				navigate(URI.SELLER_LIST);
 			})
 			.catch((err) => {
 				console.error(err);

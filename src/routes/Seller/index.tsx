@@ -6,13 +6,18 @@ import SellerTranslation from "pages/Seller/Translation";
 import { URI } from "common/path";
 import ManagerList from "pages/Seller/Lists/manager";
 import SellerProfile from "pages/Seller/Profile";
+import EditSellerProfile from "pages/Seller/Profile/editor";
+import SellerShippingEditor from "pages/Seller/Profile/shippingEditor";
 
 export default () => (
 	<Routes>
 		{/* <Route path="/editor" element={<ProductEditor />}>
             <Route path=":productId" element={<ProductLists />}></Route>
         </Route> */}
-		<Route path="/:sellerId/profile" element={<SellerProfile />} />
+		<Route path={URI.SELLER_PROFILE} element={<SellerProfile />} />
+		<Route path={URI.SELLER_PROFILE_SHIPPING_EDITOR} element={<SellerShippingEditor />} />
+		<Route path={URI.EDITOR} element={<EditSellerProfile />} />
+		<Route path={URI.SELLER_PROFILE_EDITOR} element={<EditSellerProfile />} />
 		<Route path={URI.LIST} element={<SellerList />}></Route>
 		<Route path={URI.MANAGER_LIST} element={<ManagerList />}></Route>
 		{/* <Route path="/translation/editor" element={<SellerTranslation />}> */}
