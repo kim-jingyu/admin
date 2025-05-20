@@ -6,7 +6,7 @@ import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { applySellerSelectable } from "utils/helper";
@@ -22,6 +22,7 @@ const FeeList = () => {
 	const [sellerInfos, setSellerInfos] = useState([]);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [selectedSeller, setSelectedSeller] = useState(null);
+	const [items, setItems] = useState([]);
 	const navigate = useNavigate();
 
 	useEffect(() => {
@@ -35,20 +36,19 @@ const FeeList = () => {
 			});
 	}, []);
 
-	const fetchData = async (page: number, limit: number) => {
+	const fetchData = useCallback(async (page: number, limit: number) => {
 		try {
-			const params: FilterParams = {
-				page,
-				limit,
-			};
-
-			if (selectedSeller && selectedSeller.value !== "") {
-				params.sellerId = selectedSeller.value;
-			}
-
+			const params: FilterParams = { page, limit };
 			const ret = await authClient.get(`/seller-commission-rates/all`, { params });
+			// const items = ret.data.data.items || [];
+			const items = ret.data.data.items.map((item) => ({
+				...item,
+				sellerId: item.seller?.sellerId, // ✅ sellerId로 평탄화
+				name: item.seller?.name, // ✅ sellerName으로 평탄화
+			}));
+			setItems(items);
 			return {
-				items: ret.data.data.items || [],
+				items,
 				page: ret.data.data.page || 1,
 				total: ret.data.data.total || 0,
 			};
@@ -57,11 +57,22 @@ const FeeList = () => {
 			toast.error("수수료 목록을 불러오는데 실패했습니다.");
 			return voidPagingTableData;
 		}
+	}, []);
+
+	const convertDataTypes = (data) => {
+		const convertedData = {
+			sellerId: data.sellerId !== undefined ? Number(data.sellerId) : undefined,
+			yearMonth: data.yearMonth !== undefined ? String(data.yearMonth) : undefined,
+			commissionRate: data.commissionRate !== undefined ? Number(data.commissionRate) : undefined,
+			description: data.description !== undefined ? String(data.description) : undefined,
+		};
+		return convertedData;
 	};
 
 	const onCreate = async (data) => {
 		try {
-			const ret = await authClient.post(`/seller-commission-rates`, data);
+			const convertedData = convertDataTypes(data);
+			const ret = await authClient.post(`/seller-commission-rates`, convertedData);
 			toast.success("수수료 등록에 성공하였습니다.");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -73,10 +84,11 @@ const FeeList = () => {
 
 	const onEdit = async (data) => {
 		try {
-			if (_.isNil(data.feeId)) {
+			if (_.isNil(data.commissionRateId)) {
 				throw new Error("feeId is required");
 			}
-			const ret = await authClient.put(`/fees/${data.feeId}`, _.omit(data, ["feeId"]));
+			const convertedData = convertDataTypes(data);
+			const ret = await authClient.put(`/seller-commission-rates/${data.commissionRateId}`, _.omit(convertedData, ["commissionRateId"]));
 			toast.success("수수료 정보가 수정되었습니다.");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -89,19 +101,23 @@ const FeeList = () => {
 	const columnInfoWithSelectable = React.useMemo(() => {
 		const columns = [...feeListColumns];
 		const sellerNameColumn = columns.find((col) => col.field === "seller.name");
-		if (sellerNameColumn) {
-			sellerNameColumn.selectable = {
-				getOptions: () => [
-					{ name: "판매자를 선택하세요", value: "" },
-					...sellerInfos.map((seller: any) => ({
-						name: seller.name,
-						value: seller.sellerId,
-					})),
-				],
-			};
-		}
+		// if (sellerNameColumn) {
+		// 	sellerNameColumn.selectable = {
+		// 		getOptions: () => {
+		// 			const registeredSellerIds = new Set(items.map((item) => item.seller?.sellerId));
+		// 			const unregisteredSellers = sellerInfos.filter((seller) => !registeredSellerIds.has(seller.sellerId));
+		// 			return [
+		// 				{ name: "판매자를 선택하세요", value: "" },
+		// 				...unregisteredSellers.map((seller: any) => ({
+		// 					name: seller.name,
+		// 					value: seller.sellerId,
+		// 				})),
+		// 			];
+		// 		},
+		// 	};
+		// }
 		return columns;
-	}, [sellerInfos]);
+	}, [sellerInfos, items]);
 
 	return (
 		<Card>
@@ -130,7 +146,7 @@ const FeeList = () => {
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
-					columns={columnInfoWithSelectable}
+					columns={feeListColumns}
 					isCrudable={true}
 					onCreate={onCreate}
 					onEdit={onEdit}
