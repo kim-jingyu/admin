@@ -6,7 +6,7 @@ import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { applySellerSelectable } from "utils/helper";
@@ -21,7 +21,6 @@ interface FilterParams {
 
 const ManagerList = () => {
 	const [sellerInfos, setSellerInfos] = useState([]);
-	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [searchText, setSearchText] = useState(null);
 	const [selectedSeller, setSelectedSeller] = useState(null);
 	const navigate = useNavigate();
@@ -32,7 +31,7 @@ const ManagerList = () => {
 		});
 	}, []);
 
-	const fetchData = async (page: number, limit: number) => {
+	const fetchData = useCallback(async (page: number, limit: number) => {
 		try {
 			const params: FilterParams = {
 				page,
@@ -57,36 +56,36 @@ const ManagerList = () => {
 			console.error("[fetchData] error", e);
 			return voidPagingTableData;
 		}
-	};
+	}, [searchText, selectedSeller]);
 
-	const onCreate = async (data) => {
+	const onCreate = useCallback(async (data) => {
 		try {
 			const ret = await authClient.post(`/managers`, data);
 			toast.success("매니저 등록에 성공하였습니다.");
-			setRefreshKey(_.uniqueId());
+			setSelectedSeller(null);
 		} catch (e) {
 			console.error("[onCreate] error", e);
 			toast.error("Failed to save manager");
 		}
 		return true;
-	};
+	}, []);
 
-	const onEdit = async (data) => {
+	const onEdit = useCallback(async (data) => {
 		try {
 			if (_.isNil(data.managerId)) {
 				throw new Error("managerId is required");
 			}
 			const ret = await authClient.put(`/managers/${data.managerId}`, _.omit(data, ["managerId"]));
 			toast.success("manager updated successfully");
-			setRefreshKey(_.uniqueId());
+			setSelectedSeller(null);
 		} catch (e) {
 			console.error("[onEdit] error", e);
 			toast.error("Failed to update manager");
 		}
 		return true;
-	};
+	}, []);
 
-	const onDelete = async (data) => {
+	const onDelete = useCallback(async (data) => {
 		const ok = window.confirm("Are you sure to delete this manager?");
 		if (!ok) {
 			return;
@@ -94,13 +93,13 @@ const ManagerList = () => {
 		try {
 			const ret = await authClient.delete(`/managers/${data.managerId}`);
 			toast.success("manager deleted successfully");
-			setRefreshKey(_.uniqueId());
+			setSelectedSeller(null);
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("Failed to delete manager");
 		}
 		return true;
-	};
+	}, []);
 
 	const columnInfoWithSelectable = applySellerSelectable(managerListColumns, sellerInfos);
 
@@ -121,15 +120,12 @@ const ManagerList = () => {
 								})),
 							]}
 							selectedItem={selectedSeller}
-							onChange={(item) => {
-								setSelectedSeller(item);
-								setRefreshKey(_.uniqueId());
-							}}
+							onChange={setSelectedSeller}
 						/>
 					</div>
 				</div>
 				<PagingTable
-					refreshKey={refreshKey}
+					refreshKey={selectedSeller?.value?.toString() ?? ""}
 					fetchData={fetchData}
 					columns={columnInfoWithSelectable}
 					isCrudable={true}

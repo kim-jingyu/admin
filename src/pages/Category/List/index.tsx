@@ -23,18 +23,11 @@ const CategoryList = () => {
 
 	const WINDOW_SIZE = 100;
 
-	useEffect(() => {
-		AdminClient.getCategoryInfos().then((infos) => {
-			setCategoryInfos(infos);
-		});
-	}, []);
-
-	const fetchData = async () => {
-		// setIsLoading(true);
+	const fetchData = async (page: number, limit: number) => {
 		try {
 			const params = {
-				page: 1,
-				limit: WINDOW_SIZE,
+				page,
+				limit,
 			};
 			const ret = await authClient.get(`/categories`, { params });
 			console.log("[fetchData] ret", ret);
