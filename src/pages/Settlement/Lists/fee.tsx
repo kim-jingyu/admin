@@ -36,28 +36,59 @@ const FeeList = () => {
 			});
 	}, []);
 
-	const fetchData = useCallback(async (page: number, limit: number) => {
-		try {
-			const params: FilterParams = { page, limit };
-			const ret = await authClient.get(`/seller-commission-rates/all`, { params });
-			// const items = ret.data.data.items || [];
-			const items = ret.data.data.items.map((item) => ({
-				...item,
-				sellerId: item.seller?.sellerId, // ✅ sellerId로 평탄화
-				name: item.seller?.name, // ✅ sellerName으로 평탄화
-			}));
-			setItems(items);
-			return {
-				items,
-				page: ret.data.data.page || 1,
-				total: ret.data.data.total || 0,
-			};
-		} catch (e) {
-			console.error("[fetchData] error", e);
-			toast.error("수수료 목록을 불러오는데 실패했습니다.");
-			return voidPagingTableData;
-		}
-	}, []);
+	// const fetchData = useCallback(async (page: number, limit: number) => {
+	// 	try {
+	// 		const params: FilterParams = { page, limit };
+	// 		const ret = await authClient.get(`/seller-commission-rates/all`, { params });
+	// 		// const items = ret.data.data.items || [];
+	// 		const items = ret.data.data.items.map((item) => ({
+	// 			...item,
+	// 			sellerId: item.seller?.sellerId, // ✅ sellerId로 평탄화
+	// 			name: item.seller?.name, // ✅ sellerName으로 평탄화
+	// 		}));
+	// 		setItems(items);
+	// 		return {
+	// 			items,
+	// 			page: ret.data.data.page || 1,
+	// 			total: ret.data.data.total || 0,
+	// 		};
+	// 	} catch (e) {
+	// 		console.error("[fetchData] error", e);
+	// 		toast.error("수수료 목록을 불러오는데 실패했습니다.");
+	// 		return voidPagingTableData;
+	// 	}
+	// }, []);
+	const fetchData = useCallback(
+		async (page: number, limit: number) => {
+			try {
+				const params: FilterParams = {
+					page,
+					limit,
+				};
+				// 선택된 판매자가 있으면 sellerId 추가
+				if (selectedSeller && selectedSeller.value) {
+					params.sellerId = selectedSeller.value;
+				}
+				const ret = await authClient.get(`/seller-commission-rates/all`, { params });
+				const items = ret.data.data.items.map((item) => ({
+					...item,
+					sellerId: item.seller?.sellerId,
+					name: item.seller?.name,
+				}));
+				setItems(items);
+				return {
+					items,
+					page: ret.data.data.page || 1,
+					total: ret.data.data.total || 0,
+				};
+			} catch (e) {
+				console.error("[fetchData] error", e);
+				toast.error("수수료 목록을 불러오는데 실패했습니다.");
+				return voidPagingTableData;
+			}
+		},
+		[selectedSeller], // 의존성에 추가!
+	);
 
 	const convertDataTypes = (data) => {
 		const convertedData = {
