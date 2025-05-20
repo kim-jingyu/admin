@@ -13,7 +13,7 @@ import { applySellerSelectable } from "utils/helper";
 import { managerListColumns } from "./config";
 
 interface FilterParams {
-	search_text?: string;
+	searchText?: string;
 	sellerId?: number;
 	page: number;
 	limit: number;
@@ -31,32 +31,35 @@ const ManagerList = () => {
 		});
 	}, []);
 
-	const fetchData = useCallback(async (page: number, limit: number) => {
-		try {
-			const params: FilterParams = {
-				page,
-				limit,
-			};
+	const fetchData = useCallback(
+		async (page: number, limit: number) => {
+			try {
+				const params: FilterParams = {
+					page,
+					limit,
+				};
 
-			if (searchText) {
-				params.search_text = searchText;
+				if (searchText) {
+					params.searchText = searchText;
+				}
+
+				if (selectedSeller && selectedSeller.value !== "") {
+					params.sellerId = selectedSeller.value;
+				}
+
+				const ret = await authClient.get(`/managers`, { params });
+				return {
+					items: ret.data.data.items,
+					page: ret.data.data.page,
+					total: ret.data.data.total,
+				};
+			} catch (e) {
+				console.error("[fetchData] error", e);
+				return voidPagingTableData;
 			}
-
-			if (selectedSeller && selectedSeller.value !== "") {
-				params.sellerId = selectedSeller.value;
-			}
-
-			const ret = await authClient.get(`/managers`, { params });
-			return {
-				items: ret.data.data.items,
-				page: ret.data.data.page,
-				total: ret.data.data.total,
-			};
-		} catch (e) {
-			console.error("[fetchData] error", e);
-			return voidPagingTableData;
-		}
-	}, [searchText, selectedSeller]);
+		},
+		[searchText, selectedSeller],
+	);
 
 	const onCreate = useCallback(async (data) => {
 		try {
