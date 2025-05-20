@@ -68,7 +68,7 @@ const ManagerList = () => {
 			setSelectedSeller(null);
 		} catch (e) {
 			console.error("[onCreate] error", e);
-			toast.error("Failed to save manager");
+			toast.error("매니저 등록에 실패하였습니다.");
 		}
 		return true;
 	}, []);
@@ -79,27 +79,31 @@ const ManagerList = () => {
 				throw new Error("managerId is required");
 			}
 			const ret = await authClient.put(`/managers/${data.managerId}`, _.omit(data, ["managerId"]));
-			toast.success("manager updated successfully");
+			if (ret.data?.data?.password) {
+				toast.success(`매니저 정보가 수정되었습니다.\n새로운 임시 비밀번호는 ${ret.data?.data?.password} 입니다.`);
+			} else {
+				toast.success("매니저 정보가 수정되었습니다.");
+			}
 			setSelectedSeller(null);
 		} catch (e) {
 			console.error("[onEdit] error", e);
-			toast.error("Failed to update manager");
+			toast.error("매니저 정보 수정에 실패하였습니다.");
 		}
 		return true;
 	}, []);
 
 	const onDelete = useCallback(async (data) => {
-		const ok = window.confirm("Are you sure to delete this manager?");
+		const ok = window.confirm("정말로 이 매니저를 삭제하시겠습니까?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/managers/${data.managerId}`);
-			toast.success("manager deleted successfully");
+			toast.success("매니저가 삭제되었습니다.");
 			setSelectedSeller(null);
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete manager");
+			toast.error("매니저 삭제에 실패하였습니다.");
 		}
 		return true;
 	}, []);
