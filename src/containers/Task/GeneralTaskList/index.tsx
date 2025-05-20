@@ -33,7 +33,7 @@ interface GeneralTaskListProps {
 	windowSize?: number;
 	isStickyFirstCol?: boolean;
 	showSearchInput?: boolean;
-	additionalParams?:Record<string, any>
+	additionalParams?: Record<string, any>;
 	customFetchPagingData?: (page: number, limit: number, params: any) => Promise<PagingTableData>;
 }
 
@@ -58,17 +58,16 @@ export default function GeneralTaskList({
 	customFetchPagingData,
 	additionalParams = {},
 }: GeneralTaskListProps) {
-	
 	const [searchParams, setSearchParams] = useSearchParams();
-	const [filterParams, setFilterParams] = useState<Record<string, any>>({}); // Initialize with empty object
+	const [filterParams, setFilterParams] = useState<Record<string, any>>({});
 	const [isReady, setIsReady] = useState(false);
-	const [randomKey, setRandomKey] = useState(randomString());
 	const [searchText, setSearchText] = useState(searchParams.get("search_text") ?? "");
 	const [filterSelections, setFilterSelections] = useState<Record<string, any>>({});
 	const [dateRange, setDateRange] = useState<[string, string] | null>(null);
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
 	const location = useLocation();
 	const [isFirstFetch, setIsFirstFetch] = useState(true);
+
 	// Memoize rangePickerOptions to ensure stability
 	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
 
@@ -87,52 +86,88 @@ export default function GeneralTaskList({
 		if (!filters || filters.length === 0) {
 			setIsReady(true);
 			setFilterSelections({});
-			setFilterParams({}); // Ensure initial fetch with empty params
 			return;
 		}
 
-		const fetchPromises = filters
-			.filter((f) => f.fetchItems)
-			.map((f) =>
-				f.fetchItems!().then((items) => {
-					return { field: f.field, items: items || [] };
-				})
-			);
-		const results = await Promise.all(fetchPromises);
-		setFilterSelections((prev) => {
-			const newSelections = { ...prev };
+		try {
+			const fetchPromises = filters
+				.filter((f) => f.fetchItems)
+				.map((f) =>
+					f.fetchItems!().then((items) => {
+						return { field: f.field, items: items || [] };
+					})
+				);
+
+			if (fetchPromises.length === 0) {
+				setIsReady(true);
+				return;
+			}
+
+			const results = await Promise.all(fetchPromises);
+
+			const newSelections: Record<string, any> = {};
 			results.forEach(({ field, items }) => {
-				if (!newSelections[field]?.selected) {
-					newSelections[field] = {
-						items,
-						selected: items[0] || { name: "선택 없음", value: "" },
-					};
-				} else {
-					newSelections[field] = {
-						...newSelections[field],
-						items,
-					};
-				}
+				newSelections[field] = {
+					items,
+					selected: items[0] || { name: "선택 없음", value: "" },
+				};
 			});
-			return newSelections;
-		});
-		setIsReady(true);
+
+			setFilterSelections(newSelections);
+		} catch (error) {
+			console.error("[GeneralTaskList] Failed to initialize filters:", error);
+		} finally {
+			setIsReady(true);
+		}
 	}, [filters]);
 
 	useEffect(() => {
-		setIsFirstFetch(true);
 		initialize();
 	}, [initialize]);
 
-	// Debounce randomKey updates
-	const debouncedSetRandomKey = useMemo(
-		() =>
-			debounce(() => {
-				setRandomKey(randomString());
-			}, 300),
-		[]
+	const fetchData = useCallback(
+		async (page: number, limit: number) => {
+			if (!isReady) return { items: [], page: 1, total: 0 };
+
+			if (customFetchPagingData) {
+				return await customFetchPagingData(page, limit, filterParams);
+			}
+
+			const params = {
+				page,
+				limit,
+				...filterParams,
+				...(location.pathname === "/product/all-version"
+					? isFirstFetch
+						? additionalParams
+						: {}
+					: additionalParams),
+			};
+
+			try {
+				const response = await authClient.get(fetchDataUrl, { params });
+
+				if (!response.data.success) {
+					return { items: [], page: 1, total: 0 };
+				}
+
+				if (customFetchData) {
+					response.data.data.items = customFetchData(response.data.data.items);
+				}
+
+				if (isFirstFetch) {
+					setIsFirstFetch(false);
+				}
+				return response.data.data;
+			} catch (error) {
+				console.error("[fetchData] error:", error);
+				return { items: [], page: 1, total: 0 };
+			}
+		},
+		[fetchDataUrl, customFetchPagingData, customFetchData, location.pathname, isFirstFetch, isReady, filterParams, additionalParams]
 	);
 
+	// Update filterParams only when necessary
 	useEffect(() => {
 		if (!isReady) return;
 
@@ -151,24 +186,20 @@ export default function GeneralTaskList({
 			}),
 		};
 
+		// Only update filterParams if it has changed
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
 				return params;
 			}
 			return prev;
 		});
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, stableRangePickerOptions]);
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady]);
 
+	// Reset isFirstFetch when additionalParams changes
 	useEffect(() => {
-		debouncedSetRandomKey();
-		return () => debouncedSetRandomKey.cancel();
-	}, [filterParams, debouncedSetRandomKey]);
-
-	useEffect(() => {
-		if (randomKeyExternal) {
-			setRandomKey(randomKeyExternal);
-		}
-	}, [randomKeyExternal]);
+		if (!isReady) return;
+		setIsFirstFetch(true);
+	}, [additionalParams, isReady]);
 
 	useEffect(() => {
 		setSearchParams(searchText ? { search_text: searchText } : {});
@@ -198,49 +229,6 @@ export default function GeneralTaskList({
 		[stableRangePickerOptions]
 	);
 
-	const fetchData = useCallback(
-		async (page: number, limit: number) => {
-			if (customFetchPagingData) {
-				return await customFetchPagingData(page, limit, filterParams);
-			}
-			const params = { 
-				page,
-				limit,
-				...filterParams,
-				...(location.pathname === '/product/all-version' 
-					? (isFirstFetch ? additionalParams : {})
-					: additionalParams
-				),
-			};
-
-			const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
-				...acc,
-				[key]: String(value)
-			}), {});
-
-			try {
-				const response = await authClient.get(fetchDataUrl, { params });
-
-				if (!response.data.success) {
-					return { items: [], page: 1, total: 0 };
-				}
-
-				if (customFetchData) {
-					response.data.data.items = customFetchData(response.data.data.items);
-				}
-
-				if (isFirstFetch) {
-					setIsFirstFetch(false);
-				}
-				return response.data.data;
-			} catch (error) {
-				console.error("[fetchData] error:", error);
-				return { items: [], page: 1, total: 0 };
-			}
-		},
-		[fetchDataUrl, filterParams, customFetchPagingData, customFetchData, additionalParams, location.pathname, isFirstFetch]
-	);
-
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl) return;
 
@@ -257,32 +245,43 @@ export default function GeneralTaskList({
 				searchAtStart: dateRange[0],
 				searchAtEnd: dateRange[1],
 			}),
-			...(location.pathname === '/product/all-version' 
-				? (isFirstFetch ? additionalParams : {})
-				: additionalParams
-			),
+			...(location.pathname === "/product/all-version"
+				? isFirstFetch
+					? additionalParams
+					: {}
+				: additionalParams),
 		};
 
 		const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
 			...acc,
-			[key]: String(value)
+			[key]: String(value),
 		}), {});
 
 		downloadXlsx(excelDownloadUrl, stringParams, excelFileName);
-	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName, location.pathname, isFirstFetch]);
+	}, [
+		excelDownloadUrl,
+		searchText,
+		filterSelections,
+		dateRange,
+		dateRangeField,
+		additionalParams,
+		excelFileName,
+		location.pathname,
+		isFirstFetch,
+	]);
 
 	const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
 		try {
-			const ret = await authClient.get(url, { 
-				params, 
+			const ret = await authClient.get(url, {
+				params,
 				responseType: "blob",
 				headers: {
-					'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-				}
+					Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+				},
 			});
-			const contentType = ret.headers['content-type'];
+			const contentType = ret.headers["content-type"];
 			const blob = new Blob([ret.data], {
-				type: contentType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+				type: contentType || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 			});
 			const downloadUrl = window.URL.createObjectURL(blob);
 			const link = document.createElement("a");
@@ -298,8 +297,14 @@ export default function GeneralTaskList({
 		}
 	};
 
-	if (!isReady) return <SpinnerMedium />;
-	
+	if (!isReady) {
+		return (
+			<div className="flex justify-center items-center h-32">
+				<SpinnerMedium />
+			</div>
+		);
+	}
+
 	const windowWidth = window.innerWidth;
 
 	return (
@@ -358,7 +363,8 @@ export default function GeneralTaskList({
 				disableSort
 				windowSize={windowSize}
 				isStickyFirstCol={isStickyFirstCol && windowWidth > 640}
-				refreshKey={randomKey}
+				refreshKey={`${randomKeyExternal}-${JSON.stringify(filterParams)}`}
+				additionalParams={additionalParams}
 			/>
 		</div>
 	);

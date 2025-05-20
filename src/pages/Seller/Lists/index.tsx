@@ -6,7 +6,7 @@ import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import { URI } from "common/path";
 import _ from "lodash";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { sellerListColumns } from "./config";
@@ -14,9 +14,21 @@ import { sellerListColumns } from "./config";
 const SellerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
+	const [status, setStatus] = useState("");
+
+	const statusOptions = [
+		{ name: "모두", value: "" },
+		{ name: "승인대기", value: "PENDING" },
+		{ name: "승인거절", value: "REJECTED" },
+		{ name: "활성화된 스토어", value: "ACTIVE" },
+		{ name: "숨김 스토어", value: "BLIND" },
+	];
+
 	const fetchData = async () => {
 		try {
-			const ret = await authClient.get(`/sellers`);
+			const params: Record<string, any> = {};
+			if (status) params.status = status;
+			const ret = await authClient.get(`/sellers`, { params });
 			return {
 				items: ret.data.data.items,
 				page: 1,
@@ -53,8 +65,9 @@ const SellerList = () => {
 				<IconButton
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
-						navigate(`${URI.SELLER_EDITOR}/${row.sellerId}`);
-					}}>
+						navigate(`/seller/${row.sellerId}/profile/editor`);
+					}}
+				>
 					<div className="text-xs">수정</div>
 				</IconButton>
 			),
@@ -68,8 +81,24 @@ const SellerList = () => {
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.SELLER_TRANSLATION_EDITOR}/${row.sellerId}`);
-					}}>
+					}}
+				>
 					<div className="text-xs">번역</div>
+				</IconButton>
+			),
+		},
+		{
+			field: "select",
+			label: "상세",
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={() => {
+						navigate(`/seller/${row.sellerId}/profile`);
+					}}
+				>
+					<div className="text-xs">상세보기</div>
 				</IconButton>
 			),
 		},
@@ -80,8 +109,20 @@ const SellerList = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>판매자목록</PageTitle>
-
-				{/* <GeneralTaskList columnInfos={columnInfosWithTask} randomKeyExternal={refreshKey}></GeneralTaskList> */}
+				<select
+					className="border border-gray-300 rounded px-3 py-2 pr-8 text-sm focus:ring-rose-500 focus:border-rose-500 w-auto"
+					value={status}
+					onChange={(e) => {
+						setStatus(e.target.value);
+						setRefreshKey(_.uniqueId());
+					}}
+				>
+					{statusOptions.map((opt) => (
+						<option key={opt.value ?? "all"} value={opt.value}>
+							{opt.name}
+						</option>
+					))}
+				</select>
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}

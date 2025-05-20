@@ -1,6 +1,5 @@
 import { Column } from "components/Table/Simple";
 import _ from "lodash";
-import { json } from "react-router-dom";
 
 export const INTENDED_EMPTY_TEXT = "    \n";
 
@@ -19,15 +18,14 @@ export const applySellerSelectable = (columnInfos: Column[], sellerInfos: any[])
 				...info,
 				label: "판매자",
 				render: (value) => {
-					if (_.isNil(sellerInfos)) {
-						return value;
+					if (_.isNil(value)) {
+						return "";
 					}
-					const seller = sellerInfos.find((elm) => elm.seller_id === value);
-					return seller?.name ?? value;
+					return value.name || "";
 				},
 				selectable: {
 					getOptions: () => {
-						return sellerInfos.map((elm) => ({ value: elm.seller_id, name: elm.name }));
+						return sellerInfos.map((elm) => ({ value: elm.sellerId, name: elm.name }));
 					},
 				},
 			};
