@@ -33,4 +33,9 @@ export const URI = {
 	MEASUREMENT_FIELD_EDITOR: "/category/measurements/fields/editor",
 	MEASUREMENT_VALUE_LIST: "/category/measurements/values",
 	MEASUREMENT_VALUE_EDITOR: "/category/measurements/values/editor",
+
+	SELLER: "/:sellerId",
+	SELLER_PROFILE: "/:sellerId/profile",
+	SELLER_PROFILE_EDITOR: "/:sellerId/profile/editor",
+	SELLER_PROFILE_SHIPPING_EDITOR: "/:sellerId/profile/shipping-editor",
 };
