@@ -44,7 +44,7 @@ const SellerProfile = () => {
 							<div className="space-y-3">
 								<div>
 									<span className="font-medium text-gray-600">상호명: </span>
-									<span className={profile.name ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}>
+									<span className={profile.name ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.name || "없음"}
 									</span>
 								</div>
@@ -53,7 +53,7 @@ const SellerProfile = () => {
 									<span
 										className={
 											profile.businessNumber || profile.businessLicense
-												? "bg-gray-100 px-2 py-1 rounded font-bold text-black"
+												? " px-2 py-1 rounded  text-black"
 												: "text-gray-400"
 										}
 									>
@@ -64,7 +64,7 @@ const SellerProfile = () => {
 									<span className="font-medium text-gray-600">대표자명: </span>
 									<span
 										className={
-											profile.representativeName ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"
+											profile.representativeName ? " px-2 py-1 rounded  text-black" : "text-gray-400"
 										}
 									>
 										{profile.representativeName || "없음"}
@@ -73,26 +73,26 @@ const SellerProfile = () => {
 								<div>
 									<span className="font-medium text-gray-600">사업장 주소: </span>
 									<span
-										className={profile.businessAddress ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}
+										className={profile.businessAddress ? " px-2 py-1 rounded  text-black" : "text-gray-400"}
 									>
 										{profile.businessAddress || "없음"}
 									</span>
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">사업장 전화번호: </span>
-									<span className={profile.businessPhone ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}>
+									<span className={profile.businessPhone ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.businessPhone || "없음"}
 									</span>
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">이메일: </span>
-									<span className={profile.email ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}>
+									<span className={profile.email ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.email || "없음"}
 									</span>
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">상태: </span>
-									<span className={profile.status ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}>
+									<span className={profile.status ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.status || "없음"}
 									</span>
 								</div>
@@ -101,7 +101,7 @@ const SellerProfile = () => {
 									<span
 										className={
 											typeof profile.isActive === "boolean"
-												? "bg-gray-100 px-2 py-1 rounded font-bold text-black"
+												? " px-2 py-1 rounded  text-black"
 												: "text-gray-400"
 										}
 									>
@@ -110,19 +110,19 @@ const SellerProfile = () => {
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">은행명: </span>
-									<span className={profile.bankName ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}>
+									<span className={profile.bankName ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.bankName || "없음"}
 									</span>
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">계좌번호: </span>
-									<span className={profile.bankAccount ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}>
+									<span className={profile.bankAccount ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.bankAccount || "없음"}
 									</span>
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">예금주: </span>
-									<span className={profile.bankHolder ? "bg-gray-100 px-2 py-1 rounded font-bold text-black" : "text-gray-400"}>
+									<span className={profile.bankHolder ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.bankHolder || "없음"}
 									</span>
 								</div>
@@ -131,7 +131,7 @@ const SellerProfile = () => {
 									<div
 										className={
 											profile.description
-												? "bg-gray-100 px-2 py-1 rounded font-bold text-black whitespace-pre-line"
+												? " px-2 py-1 rounded  text-black whitespace-pre-line"
 												: "text-gray-400"
 										}
 									>
