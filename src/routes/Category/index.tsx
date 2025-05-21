@@ -18,7 +18,7 @@ export default () => (
 	<Routes>
 		<Route path={URI.LIST} element={<CategoryList />}></Route>
 		<Route path={URI.SORT} element={<CategorySort />}></Route>
-		<Route path={URI.EDITOR}>
+		<Route path={URI.EDITOR} element={<CategoryEditor />}>
 			<Route path=":categoryId" element={<CategoryEditor />}></Route>
 		</Route>
 		<Route path={"translation" + URI.EDITOR}>
