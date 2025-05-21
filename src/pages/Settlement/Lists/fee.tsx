@@ -9,11 +9,13 @@ import _ from "lodash";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { applySellerSelectable } from "utils/helper";
 import { feeListColumns } from "./config";
+import { YearMonthPicker } from "components/Form/Datepicker/YearMonth";
+import { formatYearMonth } from "utils/date";
 
 interface FilterParams {
 	sellerId?: number;
+	yearMonth?: string;
 	page: number;
 	limit: number;
 }
@@ -23,6 +25,7 @@ const FeeList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [selectedSeller, setSelectedSeller] = useState(null);
 	const [items, setItems] = useState([]);
+	const [selectedDt, setSelectedDt] = useState(null);
 	const navigate = useNavigate();
 
 	useEffect(() => {
@@ -46,6 +49,10 @@ const FeeList = () => {
 				if (selectedSeller && selectedSeller.value) {
 					params.sellerId = selectedSeller.value;
 				}
+				if (selectedDt) {
+					params.yearMonth = formatYearMonth(selectedDt);
+				}
+				console.log(params.yearMonth);
 				const ret = await authClient.get(`/seller-commission-rates`, { params });
 				const items = ret.data.data.items.map((item) => ({
 					...item,
@@ -64,7 +71,7 @@ const FeeList = () => {
 				return voidPagingTableData;
 			}
 		},
-		[selectedSeller],
+		[selectedSeller, selectedDt],
 	);
 
 	const convertDataTypes = (data) => {
@@ -80,7 +87,10 @@ const FeeList = () => {
 	const onCreate = async (data) => {
 		try {
 			const convertedData = convertDataTypes(data);
-			const ret = await authClient.post(`/seller-commission-rates`, convertedData);
+			if (validate(convertedData)) {
+				return false;
+			}
+			await authClient.post(`/seller-commission-rates`, convertedData);
 			toast.success("수수료 등록에 성공하였습니다.");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -96,7 +106,10 @@ const FeeList = () => {
 				throw new Error("feeId is required");
 			}
 			const convertedData = convertDataTypes(data);
-			const ret = await authClient.put(`/seller-commission-rates/${data.commissionRateId}`, _.omit(convertedData, ["commissionRateId"]));
+			if (validate(convertedData)) {
+				return false;
+			}
+			await authClient.put(`/seller-commission-rates/${data.commissionRateId}`, _.omit(convertedData, ["commissionRateId"]));
 			toast.success("수수료 정보가 수정되었습니다.");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -104,6 +117,22 @@ const FeeList = () => {
 			toast.error("수수료 정보 수정에 실패했습니다.");
 		}
 		return true;
+	};
+
+	const validate = (data) => {
+		if (!data.sellerId) {
+			toast.warn("판매자를 선택해주세요.");
+			return true;
+		}
+		if (!data.commissionRate) {
+			toast.warn("수수료를 입력해주세요");
+			return true;
+		}
+		if (!data.yearMonth) {
+			toast.warn("날짜를 선택해주세요.");
+			return true;
+		}
+		return false;
 	};
 
 	// const columnInfoWithSelectable = React.useMemo(() => {
@@ -127,13 +156,13 @@ const FeeList = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>수수료목록</PageTitle>
-
-				<div className="flex gap-4 mb-2">
+				<h2>판매자</h2>
+				<div className="flex flex-row justify-start items-center gap-4 mb-4">
+					{/* 판매자 Select */}
 					<div className="w-64">
 						<Select
-							upperLabel="판매자"
 							items={[
-								{ name: "모든 판매자", value: "" },
+								{ name: "선택사항없음", value: "" },
 								...sellerInfos.map((seller: any) => ({
 									name: seller.name,
 									value: seller.sellerId,
@@ -144,6 +173,18 @@ const FeeList = () => {
 								setSelectedSeller(item);
 								setRefreshKey(_.uniqueId());
 							}}
+						/>
+					</div>
+
+					{/* 연-월 Picker */}
+					<div className="w-48">
+						<YearMonthPicker
+							selectedDt={selectedDt}
+							onDtChanged={(date) => {
+								setSelectedDt(date);
+								setRefreshKey(_.uniqueId());
+							}}
+							placeholderText="연-월 선택 (예: 2025-05)"
 						/>
 					</div>
 				</div>
