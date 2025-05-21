@@ -6,12 +6,13 @@ import PagingTable from "components/Table/Paging";
 import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { feeListColumns } from "./config";
 import { YearMonthPicker } from "components/Form/Datepicker/YearMonth";
 import { formatYearMonth } from "utils/date";
+import { applySellerSelectable } from "utils/helper";
 
 interface FilterParams {
 	sellerId?: number;
@@ -52,12 +53,12 @@ const FeeList = () => {
 				if (selectedDt) {
 					params.yearMonth = formatYearMonth(selectedDt);
 				}
-				console.log(params.yearMonth);
 				const ret = await authClient.get(`/seller-commission-rates`, { params });
 				const items = ret.data.data.items.map((item) => ({
 					...item,
 					sellerId: item.seller?.sellerId,
 					name: item.seller?.name,
+					seller: item.seller,
 				}));
 				setItems(items);
 				return {
@@ -76,7 +77,7 @@ const FeeList = () => {
 
 	const convertDataTypes = (data) => {
 		const convertedData = {
-			sellerId: data.sellerId !== undefined ? Number(data.sellerId) : undefined,
+			sellerId: data.seller !== undefined ? Number(data.seller) : undefined,
 			yearMonth: data.yearMonth !== undefined ? String(data.yearMonth) : undefined,
 			commissionRate: data.commissionRate !== undefined ? Number(data.commissionRate) : undefined,
 			description: data.description !== undefined ? String(data.description) : undefined,
@@ -132,25 +133,18 @@ const FeeList = () => {
 			toast.warn("날짜를 선택해주세요.");
 			return true;
 		}
+		const yearMonthRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
+		if (!yearMonthRegex.test(data.yearMonth)) {
+			toast.warn("날짜 형식이 올바르지 않습니다. 예: 2025-05");
+			return true;
+		}
+		if (!data.description) {
+			toast.warn("상세 설명을 작성해주세요.");
+			return true;
+		}
 		return false;
 	};
-
-	// const columnInfoWithSelectable = React.useMemo(() => {
-	// 	const columns = [...feeListColumns];
-	// 	const sellerIdColumn = columns.find((col) => col.field === "sellerId");
-	// 	if (sellerIdColumn) {
-	// 		sellerIdColumn.selectable = {
-	// 			getOptions: () => [
-	// 				{ name: "판매자를 선택하세요", value: "" },
-	// 				...sellerInfos.map((seller: any) => ({
-	// 					name: seller.name,
-	// 					value: seller.sellerId,
-	// 				})),
-	// 			],
-	// 		};
-	// 	}
-	// 	return columns;
-	// }, [sellerInfos]);
+	const columnInfoWithSelectable = useMemo(() => applySellerSelectable(feeListColumns, sellerInfos), [feeListColumns, sellerInfos]);
 
 	return (
 		<Card>
@@ -158,7 +152,6 @@ const FeeList = () => {
 				<PageTitle>수수료목록</PageTitle>
 				<h2>판매자</h2>
 				<div className="flex flex-row justify-start items-center gap-4 mb-4">
-					{/* 판매자 Select */}
 					<div className="w-64">
 						<Select
 							items={[
@@ -175,8 +168,6 @@ const FeeList = () => {
 							}}
 						/>
 					</div>
-
-					{/* 연-월 Picker */}
 					<div className="w-48">
 						<YearMonthPicker
 							selectedDt={selectedDt}
@@ -191,7 +182,7 @@ const FeeList = () => {
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
-					columns={feeListColumns}
+					columns={columnInfoWithSelectable}
 					isCrudable={true}
 					onCreate={onCreate}
 					onEdit={onEdit}

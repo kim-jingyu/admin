@@ -12,15 +12,18 @@ export const feeListColumns: Column[] = [
 		field: "sellerId",
 		label: "판매자ID",
 		visible: true,
-		creatable: true,
-		editable: true,
-	},
-	{
-		field: "name",
-		label: "판매자",
-		visible: true,
 		creatable: false,
 		editable: false,
+	},
+	{
+		field: "seller",
+		label: "판매자",
+		visible: true,
+		creatable: true,
+		editable: true,
+		render: (value, field, row) => {
+			return row.seller?.name;
+		},
 	},
 	{
 		field: "commissionRate",
@@ -31,7 +34,7 @@ export const feeListColumns: Column[] = [
 	},
 	{
 		field: "yearMonth",
-		label: "연도/월",
+		label: "연도/월 (형식 yyyy-mm)",
 		visible: true,
 		creatable: true,
 		editable: true,
