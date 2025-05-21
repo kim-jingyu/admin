@@ -113,7 +113,8 @@ const CategoryList = () => {
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.CATEGORY_EDITOR}/${row.categoryId}`);
-					}}>
+					}}
+				>
 					<div className="text-xs">수정</div>
 				</IconButton>
 			),
@@ -127,7 +128,8 @@ const CategoryList = () => {
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.CATEGORY_TRANSLATION_EDITOR}/${row.categoryId}`);
-					}}>
+					}}
+				>
 					<div className="text-xs">번역</div>
 				</IconButton>
 			),
@@ -148,8 +150,9 @@ const CategoryList = () => {
 					columns={columnInfoWithSelectable}
 					isCrudable={true}
 					isEditable={false}
-					onCreate={onCreate}
-					onEdit={onEdit}
+					createUrl={URI.CATEGORY_EDITOR}
+					// onCreate={onCreate}
+					// onEdit={onEdit}
 					onDelete={onDelete}
 					windowSize={WINDOW_SIZE}
 				/>
