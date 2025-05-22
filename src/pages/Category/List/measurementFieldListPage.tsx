@@ -3,11 +3,10 @@ import { URI } from "common/path";
 import Card from "components/Card";
 import Button from "components/Form/Button";
 import IconButton from "components/Form/Button/Icon";
-import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import _ from "lodash";
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { columns } from "./measurementFieldConfig";
@@ -21,7 +20,7 @@ const MeasurementFieldListPage = () => {
 	// 		setCategoryInfos(infos);
 	// 	});
 	// }, []);
-	
+
 	const fetchCategories = useCallback(async () => {
 		try {
 			const response = await authClient.get("/categories");
@@ -46,7 +45,7 @@ const MeasurementFieldListPage = () => {
 				fetchItems: fetchCategories,
 			},
 		],
-		[fetchCategories]
+		[fetchCategories],
 	);
 
 	const columnInfosWithTask = useMemo(
@@ -59,15 +58,16 @@ const MeasurementFieldListPage = () => {
 					<IconButton
 						paddingClassName="px-2 py-1"
 						onButtonClicked={() => {
-							navigate(`${URI.MEASUREMENT_FIELD_EDITOR}/${row.id}`);
-						}}>
+							navigate(`${URI.MEASUREMENT_FIELD_EDITOR}/${row.measurementFieldId}`);
+						}}
+					>
 						<div className="text-xs">수정</div>
 					</IconButton>
 				),
 			},
 			...columns.map((info) => ({ ...info })),
 		],
-		[navigate, columns]
+		[navigate, columns],
 	);
 
 	const tableActions = useMemo(
@@ -78,30 +78,27 @@ const MeasurementFieldListPage = () => {
 				</div>
 			</div>
 		),
-		[navigate]
+		[navigate],
 	);
 
 	const customFetchData = useCallback((items: any[]) => {
 		return items; // No transformation needed if items are in correct format
 	}, []);
 
-	const onDelete = useCallback(
-		async (data: any) => {
-			const ok = window.confirm("정말로 삭제하시겠습니까? 삭제 후 되돌릴 수 없습니다.");
-			if (!ok) return false;
-			try {
-				await authClient.delete(`/measurements/fields/${data.id}`);
-				toast.success("Measurement field deleted successfully");
-				setRefreshKey(_.uniqueId());
-				return true;
-			} catch (e) {
-				console.error("[onDelete] error", e);
-				toast.error("Failed to delete measurement field");
-				return false;
-			}
-		},
-		[]
-	);
+	const onDelete = useCallback(async (data: any) => {
+		const ok = window.confirm("정말로 삭제하시겠습니까? 삭제 후 되돌릴 수 없습니다.");
+		if (!ok) return false;
+		try {
+			await authClient.delete(`/measurements/fields/${data.measurementFieldId}`);
+			toast.success("Measurement field deleted successfully");
+			setRefreshKey(_.uniqueId());
+			return true;
+		} catch (e) {
+			console.error("[onDelete] error", e);
+			toast.error("Failed to delete measurement field");
+			return false;
+		}
+	}, []);
 
 	return (
 		<Card>
@@ -114,7 +111,8 @@ const MeasurementFieldListPage = () => {
 					filters={FILTERS}
 					showSearchInput={false}
 					windowSize={1000}
-					randomKeyExternal={refreshKey}>
+					randomKeyExternal={refreshKey}
+				>
 					{tableActions}
 				</GeneralTaskList>
 			</div>
