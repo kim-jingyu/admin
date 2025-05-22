@@ -3,7 +3,7 @@ import { formatDateTime } from "components/Table/Simple/presets";
 
 export const columns: Column[] = [
 	{
-		field: "id",
+		field: "measurementFieldId",
 		label: "ID",
 		visible: true,
 	},
