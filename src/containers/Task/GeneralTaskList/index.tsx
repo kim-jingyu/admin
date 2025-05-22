@@ -82,6 +82,8 @@ export default function GeneralTaskList({
 		return result;
 	}, [filters]);
 
+	const memoizedAddParams = useMemo(() => additionalParams, [JSON.stringify(additionalParams)]);
+
 	const initialize = useCallback(async () => {
 		if (!filters || filters.length === 0) {
 			setIsReady(true);
@@ -139,9 +141,9 @@ export default function GeneralTaskList({
 				...filterParams,
 				...(location.pathname === "/product/all-version"
 					? isFirstFetch
-						? additionalParams
+						? memoizedAddParams
 						: {}
-					: additionalParams),
+					: memoizedAddParams),
 			};
 
 			try {
@@ -164,7 +166,7 @@ export default function GeneralTaskList({
 				return { items: [], page: 1, total: 0 };
 			}
 		},
-		[fetchDataUrl, customFetchPagingData, customFetchData, location.pathname, isFirstFetch, isReady, filterParams, additionalParams]
+		[fetchDataUrl, customFetchPagingData, customFetchData, location.pathname, isReady, filterParams, memoizedAddParams]
 	);
 
 	// Update filterParams only when necessary
@@ -364,7 +366,7 @@ export default function GeneralTaskList({
 				windowSize={windowSize}
 				isStickyFirstCol={isStickyFirstCol && windowWidth > 640}
 				refreshKey={`${randomKeyExternal}-${JSON.stringify(filterParams)}`}
-				additionalParams={additionalParams}
+				additionalParams={memoizedAddParams}
 			/>
 		</div>
 	);
