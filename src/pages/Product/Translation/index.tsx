@@ -199,7 +199,6 @@ const ProductTranslation = () => {
 	};
 
 	const handleReviewComplete = async () => {
-		// 기존 검증 로직 유지
 		const nameField = translatedFields.find((field) => field.key === "name");
 		const descriptionField = translatedFields.find((field) => field.key === "description");
 
@@ -212,7 +211,6 @@ const ProductTranslation = () => {
 			toast.warn("description상품 번역을 해주세요.");
 			return;
 		}
-
 		const isOriginalContentEmpty = originalContents.every((op) => {
 			if (!op.insert) return true;
 			return typeof op.insert === "string" ? op.insert.trim() === "" : false;
@@ -233,18 +231,23 @@ const ProductTranslation = () => {
 			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
 			return;
 		}
+
 		try {
-			const endpoint = isApproval ? `/products/${productId}/reject` : `/products/${productId}/approve`;
-			if (!isApproval) {
-				await handleSave();
-			}
-			await authClient.post(endpoint);
-
-			toast.success(isApproval ? "검수가 반려되었습니다" : "검수가 완료되었습니다");
-
-			//	navigate(isRejected ? URI.PRODUCT_APPROVAL_LIST : -1);
+			await Promise.all([authClient.post(`/products/${productId}/approve`), handleSave()]);
+			toast.success("검수가 완료되었습니다.");
+			navigate(-1);
 		} catch (error) {
-			toast.error(`처리 중 오류: ${error.response?.data?.message || error.message}`);
+			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+		}
+	};
+
+	const handleReviewReject = async () => {
+		try {
+			await authClient.post(`/products/${productId}/reject`);
+			toast.success("검수 반려가 완료되었습니다.");
+			navigate(-1);
+		} catch (error) {
+			toast.error("검수 반려 처리 중 오류가 발생했습니다.");
 		}
 	};
 
@@ -340,7 +343,7 @@ const ProductTranslation = () => {
 						<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
 						<Button onButtonClicked={handleSave}>저장</Button>
 						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
-						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 반려</Button>}
+						{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
 					</div>
 				</div>
 			</Card>
