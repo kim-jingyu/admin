@@ -10,26 +10,46 @@ import ProductEditor from "../../pages/Product/Editor";
 import { URI } from "common/path";
 import ProductTranslation from "pages/Product/Translation";
 import { ProductParamProvider } from "contexts/ProductParamContext";
+import { ApprovalProvider } from "contexts/ApprovalContextType";
 
 export default () => (
 	<Routes>
 		<Route path="/editor" element={<ProductEditor />}>
 			<Route path=":productId" element={<ProductLists />}></Route>
 		</Route>
-		<Route path="/lists" element={ 
-			<ProductParamProvider value={{ statusList: "ON_SALE", isLatest: true, isDisplayed: true}} key="on-sale">
-          		<ProductLists disableStatusFilter={true} key="lists" />
-			</ProductParamProvider>}></Route>
-		<Route path="/approval" element={ 
-			<ProductParamProvider value={{ statusList: "PENDING", isLatest: true, isDisplayed: false}} key="pending">
-          		<ProductLists disableStatusFilter={true} key="approval" />
-			</ProductParamProvider>}></Route>
-		<Route path="/all-version" element={ 
-			<ProductParamProvider value={{ statusList: undefined, isLatest: undefined, isDisplayed: undefined}} key="all-version">
-          		<ProductLists disableStatusFilter={false} key="all-versions" />
-        	</ProductParamProvider>}></Route>
+		<Route
+			path="/lists"
+			element={
+				<ProductParamProvider value={{ statusList: "ON_SALE", isLatest: true, isDisplayed: true }} key="on-sale">
+					<ProductLists disableStatusFilter={true} key="lists" />
+				</ProductParamProvider>
+			}
+		></Route>
+		<Route
+			path="/approval"
+			element={
+				<ProductParamProvider value={{ statusList: "PENDING", isLatest: true, isDisplayed: false }} key="pending">
+					<ProductLists disableStatusFilter={true} key="approval" />
+				</ProductParamProvider>
+			}
+		></Route>
+		<Route
+			path="/all-version"
+			element={
+				<ProductParamProvider value={{ statusList: undefined, isLatest: undefined, isDisplayed: undefined }} key="all-version">
+					<ProductLists disableStatusFilter={false} key="all-versions" />
+				</ProductParamProvider>
+			}
+		></Route>
 		<Route path={URI.TRANSLATION_EDITOR}>
-			<Route path=":productId" element={<ProductTranslation />}></Route>
+			<Route
+				path=":productId"
+				element={
+					<ApprovalProvider>
+						<ProductTranslation />
+					</ApprovalProvider>
+				}
+			/>
 		</Route>
 	</Routes>
 );

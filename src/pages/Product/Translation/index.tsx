@@ -1,9 +1,11 @@
 import authClient from "apis/auth";
 import { SERVER_DOMAIN } from "common/config";
 import { DEFAULT_LOCALE } from "common/constant";
+import { URI } from "common/path";
 import Card from "components/Card";
 import Button from "components/Form/Button";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
+import { useApproval } from "contexts/ApprovalContextType";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -30,6 +32,7 @@ const ProductTranslation = () => {
 	const [originalContents, setOriginalContents] = useState(null);
 	const [quillEditor, setQuillEditor] = useState(null);
 	const [expandedOptions, setExpandedOptions] = useState({}); // 접기/펼치기 상태
+	const { isApproval } = useApproval();
 
 	useEffect(() => {
 		if (productId) {
@@ -196,6 +199,7 @@ const ProductTranslation = () => {
 	};
 
 	const handleReviewComplete = async () => {
+		// 기존 검증 로직 유지
 		const nameField = translatedFields.find((field) => field.key === "name");
 		const descriptionField = translatedFields.find((field) => field.key === "description");
 
@@ -208,6 +212,7 @@ const ProductTranslation = () => {
 			toast.warn("description상품 번역을 해주세요.");
 			return;
 		}
+
 		const isOriginalContentEmpty = originalContents.every((op) => {
 			if (!op.insert) return true;
 			return typeof op.insert === "string" ? op.insert.trim() === "" : false;
@@ -228,13 +233,18 @@ const ProductTranslation = () => {
 			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
 			return;
 		}
-
 		try {
-			await authClient.post(`/products/${productId}/approve`);
-			toast.success("검수가 완료되었습니다.");
-			navigate(-1);
+			const endpoint = isApproval ? `/products/${productId}/reject` : `/products/${productId}/approve`;
+			if (!isApproval) {
+				await handleSave();
+			}
+			await authClient.post(endpoint);
+
+			toast.success(isApproval ? "검수가 반려되었습니다" : "검수가 완료되었습니다");
+
+			//	navigate(isRejected ? URI.PRODUCT_APPROVAL_LIST : -1);
 		} catch (error) {
-			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+			toast.error(`처리 중 오류: ${error.response?.data?.message || error.message}`);
 		}
 	};
 
@@ -329,7 +339,8 @@ const ProductTranslation = () => {
 					<div className="flex justify-end space-x-2">
 						<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
 						<Button onButtonClicked={handleSave}>저장</Button>
-						<Button onButtonClicked={handleReviewComplete}>검수 완료</Button>
+						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
+						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 반려</Button>}
 					</div>
 				</div>
 			</Card>
