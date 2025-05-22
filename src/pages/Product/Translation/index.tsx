@@ -1,9 +1,11 @@
 import authClient from "apis/auth";
 import { SERVER_DOMAIN } from "common/config";
 import { DEFAULT_LOCALE } from "common/constant";
+import { URI } from "common/path";
 import Card from "components/Card";
 import Button from "components/Form/Button";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
+import { useApproval } from "contexts/ApprovalContextType";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -30,6 +32,7 @@ const ProductTranslation = () => {
 	const [originalContents, setOriginalContents] = useState(null);
 	const [quillEditor, setQuillEditor] = useState(null);
 	const [expandedOptions, setExpandedOptions] = useState({}); // 접기/펼치기 상태
+	const { isApproval } = useApproval();
 
 	useEffect(() => {
 		if (productId) {
@@ -230,11 +233,21 @@ const ProductTranslation = () => {
 		}
 
 		try {
-			await authClient.post(`/products/${productId}/approve`);
+			await Promise.all([authClient.post(`/products/${productId}/approve`), handleSave()]);
 			toast.success("검수가 완료되었습니다.");
 			navigate(-1);
 		} catch (error) {
 			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+		}
+	};
+
+	const handleReviewReject = async () => {
+		try {
+			await authClient.post(`/products/${productId}/reject`);
+			toast.success("검수 반려가 완료되었습니다.");
+			navigate(-1);
+		} catch (error) {
+			toast.error("검수 반려 처리 중 오류가 발생했습니다.");
 		}
 	};
 
@@ -329,7 +342,8 @@ const ProductTranslation = () => {
 					<div className="flex justify-end space-x-2">
 						<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
 						<Button onButtonClicked={handleSave}>저장</Button>
-						<Button onButtonClicked={handleReviewComplete}>검수 완료</Button>
+						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
+						{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
 					</div>
 				</div>
 			</Card>
