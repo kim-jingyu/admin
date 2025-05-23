@@ -31,15 +31,54 @@ export enum OrderItemStatus {
 	CANCEL_REQUESTED = "CANCEL_REQUESTED", // 취소 요청
 	CANCELED_PENDING = "CANCELED_PENDING", // 취소중
 	CANCELED = "CANCELED", // 취소 완료
+	CANCEL_CHANGE_REASON = "CANCEL_CHANGE_REASON",
+	CANCEL_WITHDRAW = "CANCEL_WITHDRAW",
 	RETURN_REQUESTED = "RETURN_REQUESTED", // 반품 요청
 	RETURNED_PENDING = "RETURNED_PENDING", // 반품환불중
 	RETURN_PICKUP_PENDING = "RETURN_PICKUP_PENDING", // 반품 수거 요청
 	RETURNED = "RETURNED", // 반품 완료
+	RETURN_CHANGE_REASON = "RETURN_CHANGE_REASON",
+	RETURN_WITHDRAW = "RETURN_WITHDRAW",
 	EXCHANGE_REQUESTED = "EXCHANGE_REQUESTED", // 교환 요청
 	EXCHANGE_PICKUP_PENDING = "EXCHANGE_PICKUP_PENDING", // 교환 수거 요청
 	EXCHANGED = "EXCHANGED", // 교환 완료
+	EXCHANGE_CHANGE_REASON = "EXCHANGE_CHANGE_REASON",
+	EXCHANGE_WITHDRAW = "EXCHANGE_WITHDRAW",
+	EXCHANGE_REDELIVERY = "EXCHANGE_REDELIVERY",
 	DELIVERY_FAILED = "DELIVERY_FAILED", // 배송 실패
 }
+
+export type OrderItemStatusType = {
+	code: OrderItemStatus;
+	label: string;
+};
+
+export const OrderItemStatuses: OrderItemStatusType[] = [
+	{ code: OrderItemStatus.PENDING, label: "결제 전" },
+	{ code: OrderItemStatus.PAID, label: "결제 완료" },
+	{ code: OrderItemStatus.PREPARING, label: "상품 준비 중" },
+	{ code: OrderItemStatus.SHIPPED, label: "배송 승인 요청" },
+	{ code: OrderItemStatus.DELIVERED, label: "배송 완료" },
+	{ code: OrderItemStatus.CONFIRMED, label: "구매 확정" },
+	{ code: OrderItemStatus.CANCEL_REQUESTED, label: "취소 요청" },
+	{ code: OrderItemStatus.CANCELED_PENDING, label: "취소 승인 요청" },
+	{ code: OrderItemStatus.CANCELED, label: "취소 완료" },
+	{ code: OrderItemStatus.CANCEL_CHANGE_REASON, label: "취소 사유 변경" },
+	{ code: OrderItemStatus.CANCEL_WITHDRAW, label: "취소 철회" },
+	{ code: OrderItemStatus.RETURN_REQUESTED, label: "반품 요청" },
+	{ code: OrderItemStatus.RETURNED_PENDING, label: "반품 승인 요청" },
+	{ code: OrderItemStatus.RETURN_PICKUP_PENDING, label: "반품 수거 요청" },
+	{ code: OrderItemStatus.RETURNED, label: "반품 완료" },
+	{ code: OrderItemStatus.RETURN_CHANGE_REASON, label: "반품 사유 변경" },
+	{ code: OrderItemStatus.RETURN_WITHDRAW, label: "반품 철회" },
+	{ code: OrderItemStatus.EXCHANGE_REQUESTED, label: "교환 요청" },
+	{ code: OrderItemStatus.EXCHANGE_PICKUP_PENDING, label: "교환 수거 요청" },
+	{ code: OrderItemStatus.EXCHANGED, label: "교환 완료" },
+	{ code: OrderItemStatus.EXCHANGE_CHANGE_REASON, label: "교환 사유 변경" },
+	{ code: OrderItemStatus.EXCHANGE_WITHDRAW, label: "교환 철회" },
+	{ code: OrderItemStatus.EXCHANGE_REDELIVERY, label: "재배송 입력" },
+	{ code: OrderItemStatus.DELIVERY_FAILED, label: "배송 실패" },
+];
 
 export enum OrderActionType {
 	CONFIRMED = "CONFIRMED", // 구매확정
