@@ -138,16 +138,16 @@ const OrderListPage = () => {
 		[OrderItemStatus.PENDING]: [],
 		[OrderItemStatus.SHIPPED]: [],
 		[OrderItemStatus.CONFIRMED]: [],
-		[OrderItemStatus.CANCELED]: [],
+		[OrderItemStatus.CANCELED]: [OrderItemStatus.CANCEL_WITHDRAW],
 		[OrderItemStatus.CANCEL_CHANGE_REASON]: [],
 		[OrderItemStatus.CANCEL_WITHDRAW]: [],
-		[OrderItemStatus.RETURNED]: [],
+		[OrderItemStatus.RETURNED]: [OrderItemStatus.RETURN_WITHDRAW],
 		[OrderItemStatus.RETURN_CHANGE_REASON]: [],
 		[OrderItemStatus.RETURN_WITHDRAW]: [],
-		[OrderItemStatus.EXCHANGED]: [],
+		[OrderItemStatus.EXCHANGED]: [OrderItemStatus.EXCHANGE_WITHDRAW],
 		[OrderItemStatus.EXCHANGE_CHANGE_REASON]: [],
 		[OrderItemStatus.EXCHANGE_WITHDRAW]: [],
-		[OrderItemStatus.EXCHANGE_REDELIVERY]: [],
+		[OrderItemStatus.EXCHANGE_REDELIVERY]: [OrderItemStatus.EXCHANGE_WITHDRAW],
 		[OrderItemStatus.DELIVERY_FAILED]: []
 	};
 
