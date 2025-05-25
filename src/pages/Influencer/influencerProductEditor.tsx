@@ -183,12 +183,6 @@ const InfluencerProductEditor = () => {
 		e.preventDefault();
 		if (!validateProduct()) return;
 
-		// contents 값 검증
-		if (!quillEditor?.getContents()?.ops?.length) {
-			toast.warn("Contents를 입력해주세요.");
-			return;
-		}
-
 		const submitData = {
 			...product,
 			commissionRate: parseFloat(product.commissionRate),
