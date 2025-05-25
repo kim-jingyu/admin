@@ -1,0 +1,363 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import authClient from "apis/auth";
+import Card from "components/Card";
+import PageTitle from "components/Title/Page";
+import { toast } from "react-toastify";
+import { URI } from "common/path";
+
+const InfluencerProductEditor = () => {
+	const { influencerProductId } = useParams();
+	const isEditMode = Boolean(influencerProductId);
+	const navigate = useNavigate();
+
+	const [product, setProduct] = useState({
+		influencerId: "",
+		productId: "",
+		startDate: "",
+		endDate: "",
+		commissionRate: "",
+		description: "",
+		contents: null,
+	});
+
+	const [influencers, setInfluencers] = useState([]);
+	const [influencerSearchTerm, setInfluencerSearchTerm] = useState("");
+
+	const [sellers, setSellers] = useState([]);
+	const [selectedSellerId, setSelectedSellerId] = useState("");
+	const [products, setProducts] = useState([]);
+	const [productSearchTerm, setProductSearchTerm] = useState("");
+
+	useEffect(() => {
+		// 판매자 목록 가져오기
+		authClient
+			.get("/sellers")
+			.then((res) => setSellers(res.data.data.items))
+			.catch((err) => {
+				console.error(err);
+				toast.error("판매자 목록을 불러오는데 실패했습니다.");
+			});
+
+		// 수정 모드일 경우 기존 데이터 가져오기
+		if (isEditMode) {
+			authClient
+				.get(`/influencer-products/${influencerProductId}`)
+				.then((res) => {
+					const data = res.data.data;
+					setProduct({
+						influencerId: data.influencer.influencerId,
+						productId: data.product.productId,
+						startDate: new Date(data.startDate).toISOString().split("T")[0],
+						endDate: new Date(data.endDate).toISOString().split("T")[0],
+						commissionRate: data.commissionRate,
+						description: data.description,
+						contents: data.contents,
+					});
+					// 상품 정보를 가져와서 판매자 ID 설정
+					authClient
+						.get(`/products/${data.product.productId}`)
+						.then((productRes) => {
+							setSelectedSellerId(productRes.data.data.sellerId);
+							// 해당 판매자의 상품 목록 가져오기
+							fetchProductsBySeller(productRes.data.data.sellerId);
+						})
+						.catch((err) => {
+							console.error(err);
+							toast.error("상품 정보를 불러오는데 실패했습니다.");
+						});
+				})
+				.catch((err) => {
+					console.error(err);
+					toast.error("인플루언서 상품 정보를 불러오는데 실패했습니다.");
+				});
+		}
+	}, [influencerProductId, isEditMode]);
+
+	// 인플루언서 검색
+	useEffect(() => {
+		const searchInfluencers = async () => {
+			try {
+				const endpoint = influencerSearchTerm ? `/influencers/search?query=${influencerSearchTerm}` : "/influencers";
+				const response = await authClient.get(endpoint);
+				setInfluencers(response.data.data.items);
+			} catch (err) {
+				console.error(err);
+				// toast.error("인플루언서 검색에 실패했습니다.");
+			}
+		};
+
+		const debounceTimer = setTimeout(() => {
+			searchInfluencers();
+		}, 300); // 300ms 디바운스
+
+		return () => clearTimeout(debounceTimer);
+	}, [influencerSearchTerm]);
+
+	// 상품 검색
+	useEffect(() => {
+		const searchProducts = async () => {
+			if (!selectedSellerId) return;
+
+			try {
+				const endpoint = `/products/sellers/${selectedSellerId}?searchText=${productSearchTerm}&isDisplayed=true`;
+				const response = await authClient.get(endpoint);
+				setProducts(response.data.data.items);
+			} catch (err) {
+				console.error(err);
+				// toast.error("상품 검색에 실패했습니다.");
+			}
+		};
+
+		const debounceTimer = setTimeout(() => {
+			searchProducts();
+		}, 300); // 300ms 디바운스
+
+		return () => clearTimeout(debounceTimer);
+	}, [productSearchTerm, selectedSellerId]);
+
+	const fetchProductsBySeller = (sellerId) => {
+		authClient
+			.get(`/products/sellers/${sellerId}?searchText=&isDisplayed=true`)
+			.then((res) => {
+				setProducts(res.data.data.items);
+			})
+			.catch((err) => {
+				console.error(err);
+				toast.error("상품 목록을 불러오는데 실패했습니다.");
+			});
+	};
+
+	const handleSellerChange = (e) => {
+		const sellerId = e.target.value;
+		setSelectedSellerId(sellerId);
+		setProduct({ ...product, productId: "" }); // 상품 선택 초기화
+		setProductSearchTerm(""); // 검색어 초기화
+		if (sellerId) {
+			fetchProductsBySeller(sellerId);
+		} else {
+			setProducts([]);
+		}
+	};
+
+	const handleChange = (e) => {
+		const { name, value } = e.target;
+		setProduct({
+			...product,
+			[name]: name === "productId" ? Number(value) : value,
+		});
+	};
+
+	const validateProduct = () => {
+		if (!product.influencerId) {
+			toast.warn("인플루언서를 선택해 주세요.");
+			return false;
+		}
+		if (!product.productId) {
+			toast.warn("상품을 선택해 주세요.");
+			return false;
+		}
+		if (!product.startDate) {
+			toast.warn("시작일을 입력해 주세요.");
+			return false;
+		}
+		if (!product.endDate) {
+			toast.warn("종료일을 입력해 주세요.");
+			return false;
+		}
+		if (!product.commissionRate) {
+			toast.warn("수수료율을 입력해 주세요.");
+			return false;
+		}
+		if (!product.description) {
+			toast.warn("설명을 입력해 주세요.");
+			return false;
+		}
+		return true;
+	};
+
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		if (!validateProduct()) return;
+
+		const submitData = {
+			...product,
+			commissionRate: parseFloat(product.commissionRate),
+		};
+
+		const apiCall = isEditMode
+			? authClient.put(`/influencer-products/${influencerProductId}`, submitData)
+			: authClient.post("/influencer-products", submitData);
+
+		apiCall
+			.then(() => {
+				toast.success(isEditMode ? "인플루언서 상품이 수정되었습니다." : "인플루언서 상품이 등록되었습니다.");
+				navigate(URI.INFLUENCER_PRODUCT_LIST);
+			})
+			.catch((err) => {
+				console.error(err);
+				toast.error(isEditMode ? "인플루언서 상품 수정에 실패했습니다." : "인플루언서 상품 등록에 실패했습니다.");
+			});
+	};
+
+	return (
+		<Card>
+			<div className="p-6">
+				<PageTitle>{isEditMode ? "인플루언서 상품 수정" : "인플루언서 상품 등록"}</PageTitle>
+				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">인플루언서</label>
+						<div className="space-y-2">
+							<input
+								type="text"
+								placeholder="인플루언서 이름으로 검색"
+								value={influencerSearchTerm}
+								onChange={(e) => setInfluencerSearchTerm(e.target.value)}
+								disabled={isEditMode}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
+							/>
+							<select
+								name="influencerId"
+								value={product.influencerId}
+								onChange={handleChange}
+								required
+								disabled={isEditMode}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
+							>
+								<option value="">선택해주세요</option>
+								{influencers.map((influencer) => (
+									<option key={influencer.influencerId} value={influencer.influencerId}>
+										{influencer.name}
+									</option>
+								))}
+							</select>
+						</div>
+					</div>
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						{/* 판매자 선택 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">판매자</label>
+							<select
+								value={selectedSellerId}
+								onChange={handleSellerChange}
+								required
+								disabled={isEditMode}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
+							>
+								<option value="">선택해주세요</option>
+								{sellers.map((seller) => (
+									<option key={seller.sellerId} value={seller.sellerId}>
+										{seller.name}
+									</option>
+								))}
+							</select>
+						</div>
+
+						{/* 상품 선택 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">상품</label>
+							<div className="space-y-2">
+								<input
+									type="text"
+									placeholder="상품명 또는 ID로 검색"
+									value={productSearchTerm}
+									onChange={(e) => setProductSearchTerm(e.target.value)}
+									disabled={isEditMode || !selectedSellerId}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
+								/>
+								<select
+									name="productId"
+									value={product.productId}
+									onChange={handleChange}
+									required
+									disabled={isEditMode || !selectedSellerId}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
+								>
+									<option value="">선택해주세요</option>
+									{products.map((product) => (
+										<option key={product.productId} value={product.productId}>
+											{product.name} (ID: {product.productId})
+										</option>
+									))}
+								</select>
+							</div>
+						</div>
+
+						{/* 시작일 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">시작일</label>
+							<input
+								type="date"
+								name="startDate"
+								value={product.startDate}
+								onChange={handleChange}
+								required
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							/>
+						</div>
+
+						{/* 종료일 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">종료일</label>
+							<input
+								type="date"
+								name="endDate"
+								value={product.endDate}
+								onChange={handleChange}
+								required
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							/>
+						</div>
+
+						{/* 수수료율 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">수수료율 (%)</label>
+							<input
+								type="number"
+								name="commissionRate"
+								value={product.commissionRate}
+								onChange={handleChange}
+								required
+								step="0.01"
+								min="0"
+								max="100"
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							/>
+						</div>
+					</div>
+
+					{/* 설명 */}
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">설명</label>
+						<textarea
+							name="description"
+							value={product.description}
+							onChange={handleChange}
+							required
+							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
+						/>
+					</div>
+
+					{/* 버튼 */}
+					<div className="flex justify-end space-x-3 pt-4">
+						<button
+							type="button"
+							onClick={() => navigate(URI.INFLUENCER_PRODUCT_LIST)}
+							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
+						>
+							취소
+						</button>
+						<button
+							type="submit"
+							className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
+						>
+							{isEditMode ? "수정" : "등록"}
+						</button>
+					</div>
+				</form>
+			</div>
+		</Card>
+	);
+};
+
+export default InfluencerProductEditor;
