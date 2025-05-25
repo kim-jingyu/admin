@@ -21,6 +21,7 @@ const InfluencerEditor = () => {
 		introduction: "",
 		isActive: true,
 		passwordResetRequired: true,
+		referralCode: "",
 	});
 
 	const [newPassword, setNewPassword] = useState("");
@@ -184,6 +185,17 @@ const InfluencerEditor = () => {
 					</div>
 
 					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">추천 코드</label>
+						<input
+							type="text"
+							name="referralCode"
+							value={profile.referralCode}
+							onChange={handleChange}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+						/>
+					</div>
+
+					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">소개</label>
 						<textarea
 							name="introduction"
@@ -246,7 +258,8 @@ const InfluencerEditor = () => {
 							<button
 								type="button"
 								onClick={() => setShowPasswordModal(true)}
-								className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500">
+								className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
+							>
 								비밀번호 초기화
 							</button>
 						</div>
@@ -256,12 +269,14 @@ const InfluencerEditor = () => {
 						<button
 							type="button"
 							onClick={() => navigate("/influencer/list")}
-							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500">
+							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
+						>
 							취소
 						</button>
 						<button
 							type="submit"
-							className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500">
+							className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
+						>
 							{isEdit ? "수정" : "등록"}
 						</button>
 					</div>
@@ -289,13 +304,15 @@ const InfluencerEditor = () => {
 											setShowPasswordModal(false);
 											setNewPassword("");
 										}}
-										className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500">
+										className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
+									>
 										취소
 									</button>
 									<button
 										type="button"
 										onClick={handleResetPassword}
-										className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500">
+										className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
+									>
 										초기화
 									</button>
 								</div>

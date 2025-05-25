@@ -30,6 +30,18 @@ export const influencerListColumns: Column[] = [
 		),
 	},
 	{
+		field: "referralCode",
+		label: "추천 코드",
+		visible: true,
+		creatable: true,
+		editable: true,
+		render: (value) => (
+			<div className="max-w-xs truncate" title={value}>
+				{value}
+			</div>
+		),
+	},
+	{
 		field: "introduction",
 		label: "소개",
 		visible: true,
