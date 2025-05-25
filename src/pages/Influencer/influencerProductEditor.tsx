@@ -5,11 +5,14 @@ import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import { toast } from "react-toastify";
 import { URI } from "common/path";
+import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
+import { SERVER_DOMAIN } from "common/config";
 
 const InfluencerProductEditor = () => {
 	const { influencerProductId } = useParams();
 	const isEditMode = Boolean(influencerProductId);
 	const navigate = useNavigate();
+	const [quillEditor, setQuillEditor] = useState(null);
 
 	const [product, setProduct] = useState({
 		influencerId: "",
@@ -180,9 +183,16 @@ const InfluencerProductEditor = () => {
 		e.preventDefault();
 		if (!validateProduct()) return;
 
+		// contents 값 검증
+		if (!quillEditor?.getContents()?.ops?.length) {
+			toast.warn("Contents를 입력해주세요.");
+			return;
+		}
+
 		const submitData = {
 			...product,
 			commissionRate: parseFloat(product.commissionRate),
+			contents: quillEditor?.getContents()?.ops,
 		};
 
 		const apiCall = isEditMode
@@ -335,6 +345,18 @@ const InfluencerProductEditor = () => {
 							onChange={handleChange}
 							required
 							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
+						/>
+					</div>
+
+					{/* Contents */}
+					<div className="space-y-2">
+						<label className="block text-sm font-medium text-gray-700">Contents</label>
+						<QuillEditorWithImageUploader
+							placeholder="Enter product details..."
+							initialContents={product.contents}
+							onChange={(contents) => setProduct({ ...product, contents })}
+							onQuillReady={setQuillEditor}
+							domain={SERVER_DOMAIN}
 						/>
 					</div>
 
