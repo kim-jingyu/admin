@@ -136,7 +136,7 @@ const CancelManagementPage = () => {
 	const submitRefund = useCallback(async () => {
 		if (!window.confirm("환불 요청 처리를 진행하시겠습니까?")) return;
 		try {
-			await authClient.patch("/order-items/cancel/request-refund", {
+			await authClient.patch("/order-items/cancel/refund-approve", {
 				orderItemIds: selectedIds,
 				refundAccount,
 			});

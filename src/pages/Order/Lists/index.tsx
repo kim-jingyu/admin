@@ -1,13 +1,14 @@
 import authClient from "apis/auth";
-import { getOrderActionReasonLabel, getOrderActionStatusLabel } from "common/labels";
+import {getOrderActionReasonLabel, getOrderActionStatusLabel} from "common/labels";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
-import { formatDateTime } from "components/Table/Simple/presets";
+import {formatDateTime} from "components/Table/Simple/presets";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
-import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { columns } from "./config";
+import React, {useCallback, useEffect, useMemo, useState} from "react";
+import {columns} from "./config";
+import {OrderItemStatus, OrderItemStatuses} from "../../../common/enums";
 
 const OrderListPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
@@ -111,115 +112,138 @@ const OrderListPage = () => {
 		[openDetailModal]
 	);
 
-	const getAvailableAdminActions = useCallback((status: string): string[] => {
-		switch (status) {
-			case "PAID":
-			case "PREPARING":
-				return ["취소 요청"];
-			case "DELIVERED":
-				return ["반품 요청", "교환 요청"];
-			case "CANCEL_REQUESTED":
-				return ["환불 요청", "사유 변경", "철회"];
-			case "CANCELED_PENDING":
-				return ["환불 완료"];
-			case "RETURN_REQUESTED":
-				return ["수거 요청", "철회"];
-			case "RETURN_PICKUP_PENDING":
-				return ["환불 요청"];
-			case "RETURNED_PENDING":
-				return ["환불 완료"];
-			case "EXCHANGE_REQUESTED":
-				return ["수거 요청", "철회"];
-			case "EXCHANGE_PICKUP_PENDING":
-				return ["재배송 입력"];
-			default:
-				return [];
-		}
-	}, []);
+	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
+		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
+		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED],
+		[OrderItemStatus.DELIVERED]: [OrderItemStatus.RETURN_REQUESTED, OrderItemStatus.EXCHANGE_REQUESTED],
+		[OrderItemStatus.CANCEL_REQUESTED]: [
+			OrderItemStatus.CANCELED_PENDING,
+			OrderItemStatus.CANCEL_CHANGE_REASON,
+			OrderItemStatus.CANCEL_WITHDRAW,
+		],
+		[OrderItemStatus.CANCELED_PENDING]: [OrderItemStatus.CANCELED],
+		[OrderItemStatus.RETURN_REQUESTED]: [
+			OrderItemStatus.RETURN_PICKUP_PENDING,
+			OrderItemStatus.RETURN_CHANGE_REASON,
+			OrderItemStatus.RETURN_WITHDRAW,
+		],
+		[OrderItemStatus.RETURN_PICKUP_PENDING]: [OrderItemStatus.RETURNED_PENDING],
+		[OrderItemStatus.RETURNED_PENDING]: [OrderItemStatus.RETURNED],
+		[OrderItemStatus.EXCHANGE_REQUESTED]: [
+			OrderItemStatus.EXCHANGE_PICKUP_PENDING,
+			OrderItemStatus.EXCHANGE_CHANGE_REASON,
+			OrderItemStatus.EXCHANGE_WITHDRAW,
+		],
+		[OrderItemStatus.EXCHANGE_PICKUP_PENDING]: [OrderItemStatus.EXCHANGE_REDELIVERY],
+		[OrderItemStatus.PENDING]: [],
+		[OrderItemStatus.SHIPPED]: [],
+		[OrderItemStatus.CONFIRMED]: [],
+		[OrderItemStatus.CANCELED]: [OrderItemStatus.CANCEL_WITHDRAW],
+		[OrderItemStatus.CANCEL_CHANGE_REASON]: [],
+		[OrderItemStatus.CANCEL_WITHDRAW]: [],
+		[OrderItemStatus.RETURNED]: [OrderItemStatus.RETURN_WITHDRAW],
+		[OrderItemStatus.RETURN_CHANGE_REASON]: [],
+		[OrderItemStatus.RETURN_WITHDRAW]: [],
+		[OrderItemStatus.EXCHANGED]: [OrderItemStatus.EXCHANGE_WITHDRAW],
+		[OrderItemStatus.EXCHANGE_CHANGE_REASON]: [],
+		[OrderItemStatus.EXCHANGE_WITHDRAW]: [],
+		[OrderItemStatus.EXCHANGE_REDELIVERY]: [OrderItemStatus.EXCHANGE_WITHDRAW],
+		[OrderItemStatus.DELIVERY_FAILED]: []
+	};
+
+	const getAvailableAdminActions = useCallback(
+		(status: OrderItemStatus): OrderItemStatus[] => statusActionMap[status] ?? [],
+		[statusActionMap]
+	);
+
+	const patchAndAlert = async (url: string, data: any, message: string) => {
+		await authClient.patch(url, data);
+		alert(message);
+	};
+
+	const promptAndPatch = async (message: string, url: string, orderItemId: number, key: string) => {
+		const input = prompt(message);
+		if (!input) return;
+		await patchAndAlert(url, { orderItemId, [key]: input }, "처리가 완료되었습니다.");
+	};
 
 	const handleAdminAction = useCallback(
-		async (action: string, orderItemId: number, status: string) => {
+		async (action: OrderItemStatus, orderItemId: number, status: string) => {
 			try {
-				const type = getActionType(status);
-
 				switch (action) {
-					case "취소 요청":
-						await authClient.patch(`/order-items/cancel/request`, {
-							orderItemId,
-						});
-						alert("취소 요청 상태로 변경되었습니다.");
+					case OrderItemStatus.CANCEL_REQUESTED:
+						await patchAndAlert("/order-items/cancel/request", { orderItemId }, "취소 요청 상태로 변경되었습니다.");
 						break;
 
-					case "반품 요청":
-						await authClient.patch(`/order-items/return/request`, {
-							orderItemId,
-						});
-						alert("반품 요청 상태로 변경되었습니다.");
+					case OrderItemStatus.CANCELED_PENDING:
+						await patchAndAlert("/order-items/cancel/refund-approve", { orderItemIds: [orderItemId] }, "취소 승인 요청이 처리되었습니다.");
 						break;
 
-					case "교환 요청":
-						await authClient.patch(`/order-items/exchange/request`, {
-							orderItemId,
-						});
-						alert("교환 요청 상태로 변경되었습니다.");
+					case OrderItemStatus.CANCELED:
+						await patchAndAlert("/order-items/cancel/refund-complete", { orderItemIds: [orderItemId] }, "취소 완료되었습니다.");
 						break;
 
-					case "수거 요청":
-						await authClient.patch(`/order-items/${type}/request-pickup`, {
-							orderItemIds: [orderItemId],
-						});
-						alert("수거 요청이 처리되었습니다.");
+					case OrderItemStatus.RETURN_REQUESTED:
+						await patchAndAlert("/order-items/return/request", { orderItemId }, "반품 요청 상태로 변경되었습니다.");
 						break;
 
-					case "환불 요청":
-						await authClient.patch(`/order-items/${type}/request-refund`, {
-							orderItemIds: [orderItemId],
-						});
-						alert("환불 요청이 처리되었습니다.");
+					case OrderItemStatus.RETURN_PICKUP_PENDING:
+						await patchAndAlert("/order-items/return/request-pickup", { orderItemIds: [orderItemId] }, "반품 수거 요청이 처리되었습니다.");
 						break;
 
-					case "환불 완료":
-						await authClient.patch(`/order-items/${type}/refund-complete`, {
-							orderItemIds: [orderItemId],
-						});
-						alert("환불이 완료되었습니다.");
+					case OrderItemStatus.RETURNED_PENDING:
+						await patchAndAlert("/order-items/return/request-refund", { orderItemIds: [orderItemId] }, "반품 승인 요청이 처리되었습니다.");
 						break;
 
-					case "재배송 입력": {
+					case OrderItemStatus.RETURNED:
+						await patchAndAlert("/order-items/return/complete", { orderItemIds: [orderItemId] }, "반품 완료되었습니다.");
+						break;
+
+					case OrderItemStatus.EXCHANGE_REQUESTED:
+						await patchAndAlert("/order-items/exchange/request", { orderItemId }, "교환 요청 상태로 변경되었습니다.");
+						break;
+
+					case OrderItemStatus.EXCHANGE_PICKUP_PENDING:
+						await patchAndAlert("/order-items/exchange/request-pickup", { orderItemIds: [orderItemId] }, "교환 수거 요청이 처리되었습니다.");
+						break;
+
+					case OrderItemStatus.EXCHANGE_REDELIVERY: {
 						const trackingNumber = prompt("운송장 번호를 입력하세요:");
 						const shippingCompany = prompt("택배사를 입력하세요:");
 						if (!trackingNumber || !shippingCompany) return;
-						await authClient.patch(`/order-items/${type}/reship`, {
+						await patchAndAlert("/order-items/exchange/reship", {
 							orderItemId,
 							trackingNumber,
 							shippingCompany,
-						});
-						alert("재배송 입력이 완료되었습니다.");
+						}, "재배송 입력이 완료되었습니다.");
 						break;
 					}
 
-					case "사유 변경": {
-						const reason = prompt("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):");
-						if (!reason) return;
-						await authClient.patch(`/order-items/${type}/change-reason`, {
-							orderItemId,
-							reason,
-						});
-						alert("사유가 변경되었습니다.");
+					case OrderItemStatus.CANCEL_CHANGE_REASON:
+						await promptAndPatch("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):", "/order-items/cancel/change-reason", orderItemId, "reason");
 						break;
-					}
 
-					case "철회": {
-						const reason = prompt("철회 사유를 입력하세요:");
-						if (!reason) return;
-						await authClient.patch(`/order-items/${type}/withdraw`, {
-							orderItemId,
-							reason,
-						});
-						alert("철회가 완료되었습니다.");
+					case OrderItemStatus.RETURN_CHANGE_REASON:
+						await promptAndPatch("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):", "/order-items/return/change-reason", orderItemId, "reason");
 						break;
-					}
+
+					case OrderItemStatus.EXCHANGE_CHANGE_REASON:
+						await promptAndPatch("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):", "/order-items/exchange/change-reason", orderItemId, "reason");
+						break;
+
+					case OrderItemStatus.CANCEL_WITHDRAW:
+						await promptAndPatch("철회 사유를 입력하세요:", "/order-items/cancel/withdraw", orderItemId, "reason");
+						break;
+
+					case OrderItemStatus.RETURN_WITHDRAW:
+						await promptAndPatch("철회 사유를 입력하세요:", "/order-items/return/withdraw", orderItemId, "reason");
+						break;
+
+					case OrderItemStatus.EXCHANGE_WITHDRAW:
+						await promptAndPatch("철회 사유를 입력하세요:", "/order-items/exchange/withdraw", orderItemId, "reason");
+						break;
 				}
+
 				setShowDetailModal(false);
 				setRefreshKey(Date.now().toString());
 			} catch (err) {
@@ -231,7 +255,7 @@ const OrderListPage = () => {
 	);
 
 	const renderAdminActionButtons = useCallback(
-		(status: string, orderItemId: number) => {
+		(status: OrderItemStatus, orderItemId: number) => {
 			const actions = getAvailableAdminActions(status);
 			if (actions.length === 0) {
 				return null;
@@ -239,13 +263,13 @@ const OrderListPage = () => {
 
 			return (
 				<div className="space-x-2 mt-4">
-					{actions.map((actionName) => (
+					{actions.map((action) => (
 						<button
-							key={actionName}
-							className={`px-3 py-1 rounded text-white ${actionName === "철회" ? "bg-red-500" : actionName === "재배송 입력" ? "bg-green-500" : "bg-blue-500"
+							key={action}
+							className={`px-3 py-1 rounded text-white ${ action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"
 								}`}
-							onClick={() => handleAdminAction(actionName, orderItemId, status)}>
-							{actionName}
+							onClick={() => handleAdminAction(action, orderItemId, status)}>
+							{OrderItemStatuses.find((item) => item.code === action)?.label}
 						</button>
 					))}
 				</div>
@@ -253,13 +277,6 @@ const OrderListPage = () => {
 		},
 		[getAvailableAdminActions, handleAdminAction]
 	);
-
-	const getActionType = useCallback((status: string): "cancel" | "return" | "exchange" => {
-		if (status.startsWith("CANCEL")) return "cancel";
-		if (status.startsWith("RETURN")) return "return";
-		if (status.startsWith("EXCHANGE")) return "exchange";
-		return "cancel"; // fallback
-	}, []);
 
 	return (
 		<Card>
