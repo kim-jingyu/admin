@@ -5,6 +5,9 @@ import { Column } from "components/Table/Simple";
 import { formatDateTime, formatDollar } from "components/Table/Simple/presets";
 import React from "react";
 import { Link } from "react-router-dom";
+import { mapOrderStatus } from "share/enum/order-status.enum";
+import { mapPaymentMethod } from "share/enum/payment-method.enum";
+import { mapPaymentStatus } from "share/enum/payment-status.enum";
 import { formatCurrency } from "utils/strUtil";
 
 export const columns: Column[] = [
@@ -163,45 +166,6 @@ export const columns: Column[] = [
 	},
 ];
 
-export enum PaymentStatus {
-	PENDING = "결제 대기",
-	COMPLETED = "결제 완료",
-	FAILED = "결제 실패",
-	CANCELED = "결제 취소",
-}
-
-export enum PaymentMethod {
-	CREDIT_CARD = "신용카드",
-	BANK_TRANSFER = "계좌이체",
-	PAYPAL = "페이팔",
-	GOOGLE_PAY = "구글 페이",
-	APPLE_PAY = "애플 페이",
-	PAYPAY = "일본 PayPay",
-	KAKAO_PAY = "카카오 페이",
-}
-
-export enum OrderStatus {
-	PENDING = "결제 대기 중", 
-	PAID = "결제 완료", 
-	SHIPPED = "배송 중", 
-	DELIVERED = "배송 완료",
-	CONFIRMED = "구매 확정", 
-	CANCELED = "주문 취소", 
-	RETURNED = "반품", 
-	EXCHANGED = "교환", 
-}
-
-const mapOrderStatus = (status: OrderStatus) => {
-	return OrderStatus[status];
-};
-
-const mapPaymentStatus = (status: PaymentStatus) => {
-	return PaymentStatus[status];
-};
-
-const mapPaymentMethod = (method: PaymentMethod) => {
-	return PaymentMethod[method];
-};
 export const paymentColumns = [
 	{
 		field: "paymentId",
