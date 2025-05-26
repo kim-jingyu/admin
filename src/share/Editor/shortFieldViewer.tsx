@@ -28,11 +28,12 @@ const ShortFieldViewer = ({ field, value, withPapago = false }) => {
 											classNames="align-sub"
 											onButtonClicked={() => {
 												window.open(
-													`https://papago.naver.com/?sk=ko&tk=ja&hn=0&st=${value}`,
+													`https://papago.naver.com/?sk=ko&tk=ja&hn=0&st=${encodeURIComponent(value)}`,
 													"newWindow",
-													"width=600, height=800, toolbar=no, menubar=no, scrollbars=no, resizable=no, location=no, directories=no, status=no"
+													"width=600, height=800, toolbar=no, menubar=no, scrollbars=no, resizable=no, location=no, directories=no, status=no",
 												);
-											}}>
+											}}
+										>
 											<div className="size-6">
 												<img src={papagoIcon} alt="번역" className="w-6 h-6" />
 											</div>
