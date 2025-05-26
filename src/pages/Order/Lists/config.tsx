@@ -1,3 +1,4 @@
+import { render } from "@testing-library/react";
 import { STORE_DOMAIN } from "common/config";
 import { getOrderItemStatusLabel } from "common/labels";
 import { Column } from "components/Table/Simple";
@@ -159,5 +160,111 @@ export const columns: Column[] = [
 		field: "shippingGroup",
 		label: "배송정보",
 		visible: false,
+	},
+];
+
+export enum PaymentStatus {
+	PENDING = "결제 대기",
+	COMPLETED = "결제 완료",
+	FAILED = "결제 실패",
+	CANCELED = "결제 취소",
+}
+
+export enum PaymentMethod {
+	CREDIT_CARD = "신용카드",
+	BANK_TRANSFER = "계좌이체",
+	PAYPAL = "페이팔",
+	GOOGLE_PAY = "구글 페이",
+	APPLE_PAY = "애플 페이",
+	PAYPAY = "일본 PayPay",
+	KAKAO_PAY = "카카오 페이",
+}
+
+export enum OrderStatus {
+	PENDING = "결제 대기 중", 
+	PAID = "결제 완료", 
+	SHIPPED = "배송 중", 
+	DELIVERED = "배송 완료",
+	CONFIRMED = "구매 확정", 
+	CANCELED = "주문 취소", 
+	RETURNED = "반품", 
+	EXCHANGED = "교환", 
+}
+
+const mapOrderStatus = (status: OrderStatus) => {
+	return OrderStatus[status];
+};
+
+const mapPaymentStatus = (status: PaymentStatus) => {
+	return PaymentStatus[status];
+};
+
+const mapPaymentMethod = (method: PaymentMethod) => {
+	return PaymentMethod[method];
+};
+export const paymentColumns = [
+	{
+		field: "paymentId",
+		label: "결제ID",
+		visible: true,
+	},
+	{
+		field: "paymentMethod",
+		label: "결제 방법",
+		visible: true,
+		render: mapPaymentMethod,
+	},
+	{
+		field: "status",
+		label: "상태",
+		visible: true,
+		render: mapPaymentStatus,
+	},
+	{
+		field: "amount",
+		label: "결제 총액",
+		visible: true,
+	},
+	{
+		field: "taxAmount",
+		label: "세금 총액",
+		visible: true,
+	},
+	{
+		field: "feeAmount",
+		label: "수수료 금액",
+		visible: true,
+	},
+	{
+		field: "taxFreeAmount",
+		label: "세금 수수료 금액",
+		visible: true,
+	},
+	{
+		field: "order.orderId",
+		label: "주문 번호",
+		visible: true,
+	},
+	{
+		field: "order.status",
+		label: "주문 상태",
+		visible: true,
+		render: mapOrderStatus,
+	},
+	{
+		field: "order.recipientName",
+		label: "결제자",
+		visible: true,
+	},
+	{
+		field: "order.recipientPhone",
+		label: "결제자 연락처",
+		visible: true,
+	},
+	{
+		field: "createdAt",
+		label: "결제일",
+		visible: true,
+		render: formatDateTime,
 	},
 ];
