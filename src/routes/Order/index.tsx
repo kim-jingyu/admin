@@ -7,6 +7,7 @@ import ExchangeManagementPage from "pages/Order/Lists/ExchangeManagementPage";
 import ReturnManagementPage from "pages/Order/Lists/ReturnManagementPage";
 import DeliveryManagementPage from "pages/Order/Lists/DeliveryManagementPage";
 import OrderConfirmedPage from "pages/Order/Lists/OrderConfirmedPage";
+import PaymentManagementPage from "pages/Order/Lists/PaymentManagementPage";
 
 export default () => (
 	<Routes>
@@ -16,5 +17,6 @@ export default () => (
 		<Route path="/cancel" element={<CancelManagementPage />}></Route>
 		<Route path="/return" element={<ReturnManagementPage />}></Route>
 		<Route path="/exchange" element={<ExchangeManagementPage />}></Route>
+		<Route path="/payment/list" element={<PaymentManagementPage />}></Route>
 	</Routes>
 );

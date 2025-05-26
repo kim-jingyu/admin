@@ -145,6 +145,10 @@ const menus = [
 				title: "교환관리",
 				to: "/order/exchange",
 			},
+			{
+				title: "결제목록",
+				to: "/order/payment/list",
+			},
 		],
 	},
 	{

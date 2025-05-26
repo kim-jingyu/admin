@@ -1,9 +1,13 @@
+import { render } from "@testing-library/react";
 import { STORE_DOMAIN } from "common/config";
 import { getOrderItemStatusLabel } from "common/labels";
 import { Column } from "components/Table/Simple";
 import { formatDateTime, formatDollar } from "components/Table/Simple/presets";
 import React from "react";
 import { Link } from "react-router-dom";
+import { mapOrderStatus } from "share/enum/order-status.enum";
+import { mapPaymentMethod } from "share/enum/payment-method.enum";
+import { mapPaymentStatus } from "share/enum/payment-status.enum";
 import { formatCurrency } from "utils/strUtil";
 
 export const columns: Column[] = [
@@ -159,5 +163,72 @@ export const columns: Column[] = [
 		field: "shippingGroup",
 		label: "배송정보",
 		visible: false,
+	},
+];
+
+export const paymentColumns = [
+	{
+		field: "paymentId",
+		label: "결제ID",
+		visible: true,
+	},
+	{
+		field: "paymentMethod",
+		label: "결제 방법",
+		visible: true,
+		render: mapPaymentMethod,
+	},
+	{
+		field: "status",
+		label: "상태",
+		visible: true,
+		render: mapPaymentStatus,
+	},
+	{
+		field: "amount",
+		label: "결제 총액",
+		visible: true,
+	},
+	{
+		field: "taxAmount",
+		label: "세금 총액",
+		visible: true,
+	},
+	{
+		field: "feeAmount",
+		label: "수수료 금액",
+		visible: true,
+	},
+	{
+		field: "taxFreeAmount",
+		label: "세금 수수료 금액",
+		visible: true,
+	},
+	{
+		field: "order.orderId",
+		label: "주문 번호",
+		visible: true,
+	},
+	{
+		field: "order.status",
+		label: "주문 상태",
+		visible: true,
+		render: mapOrderStatus,
+	},
+	{
+		field: "order.recipientName",
+		label: "결제자",
+		visible: true,
+	},
+	{
+		field: "order.recipientPhone",
+		label: "결제자 연락처",
+		visible: true,
+	},
+	{
+		field: "createdAt",
+		label: "결제일",
+		visible: true,
+		render: formatDateTime,
 	},
 ];
