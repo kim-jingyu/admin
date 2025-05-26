@@ -12,11 +12,15 @@ import moment from "moment";
 import { Column, RowInfo } from "components/Table/Simple";
 import { randomString } from "utils/math";
 import authClient from "apis/auth";
+import { YearMonthPicker } from "utils/components/YearMonth";
+import { formatYearMonth } from "utils/date";
 
 interface FilterOption {
+	placeholder?: string;
 	label: string;
 	field: string;
 	items?: Array<{ name: string; value: any }>;
+	type?: string;
 	fetchItems?: () => Promise<Array<{ name: string; value: any }>>;
 }
 
@@ -97,7 +101,7 @@ export default function GeneralTaskList({
 				.map((f) =>
 					f.fetchItems!().then((items) => {
 						return { field: f.field, items: items || [] };
-					})
+					}),
 				);
 
 			if (fetchPromises.length === 0) {
@@ -139,11 +143,7 @@ export default function GeneralTaskList({
 				page,
 				limit,
 				...filterParams,
-				...(location.pathname === "/product/all-version"
-					? isFirstFetch
-						? memoizedAddParams
-						: {}
-					: memoizedAddParams),
+				...(location.pathname === "/product/all-version" ? (isFirstFetch ? memoizedAddParams : {}) : memoizedAddParams),
 			};
 
 			try {
@@ -166,7 +166,7 @@ export default function GeneralTaskList({
 				return { items: [], page: 1, total: 0 };
 			}
 		},
-		[fetchDataUrl, customFetchPagingData, customFetchData, location.pathname, isReady, filterParams, memoizedAddParams]
+		[fetchDataUrl, customFetchPagingData, customFetchData, location.pathname, isReady, filterParams, memoizedAddParams],
 	);
 
 	// Update filterParams only when necessary
@@ -178,14 +178,14 @@ export default function GeneralTaskList({
 			...Object.fromEntries(
 				Object.entries(filterSelections)
 					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
-					.map(([field, value]) => [field, value.selected.value])
+					.map(([field, value]) => [field, value.selected.value]),
 			),
 			...(dateRange &&
 				dateRangeField && {
-				searchAtField: dateRangeField,
-				searchAtStart: dateRange[0],
-				searchAtEnd: dateRange[1],
-			}),
+					searchAtField: dateRangeField,
+					searchAtStart: dateRange[0],
+					searchAtEnd: dateRange[1],
+				}),
 		};
 
 		// Only update filterParams if it has changed
@@ -215,7 +215,7 @@ export default function GeneralTaskList({
 				return newSelections;
 			});
 		},
-		[]
+		[],
 	);
 
 	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
@@ -228,7 +228,7 @@ export default function GeneralTaskList({
 			const field = stableRangePickerOptions.find((opt) => opt.label === option)?.field;
 			setDateRangeField(field || null);
 		},
-		[stableRangePickerOptions]
+		[stableRangePickerOptions],
 	);
 
 	const handleExcelDownload = useCallback(() => {
@@ -239,38 +239,27 @@ export default function GeneralTaskList({
 			...Object.fromEntries(
 				Object.entries(filterSelections)
 					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
-					.map(([field, value]) => [field, value.selected.value])
+					.map(([field, value]) => [field, value.selected.value]),
 			),
 			...(dateRange &&
 				dateRangeField && {
-				searchAtField: dateRangeField,
-				searchAtStart: dateRange[0],
-				searchAtEnd: dateRange[1],
-			}),
-			...(location.pathname === "/product/all-version"
-				? isFirstFetch
-					? additionalParams
-					: {}
-				: additionalParams),
+					searchAtField: dateRangeField,
+					searchAtStart: dateRange[0],
+					searchAtEnd: dateRange[1],
+				}),
+			...(location.pathname === "/product/all-version" ? (isFirstFetch ? additionalParams : {}) : additionalParams),
 		};
 
-		const stringParams = Object.entries(params).reduce((acc, [key, value]) => ({
-			...acc,
-			[key]: String(value),
-		}), {});
+		const stringParams = Object.entries(params).reduce(
+			(acc, [key, value]) => ({
+				...acc,
+				[key]: String(value),
+			}),
+			{},
+		);
 
 		downloadXlsx(excelDownloadUrl, stringParams, excelFileName);
-	}, [
-		excelDownloadUrl,
-		searchText,
-		filterSelections,
-		dateRange,
-		dateRangeField,
-		additionalParams,
-		excelFileName,
-		location.pathname,
-		isFirstFetch,
-	]);
+	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName, location.pathname, isFirstFetch]);
 
 	const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
 		try {
@@ -314,15 +303,38 @@ export default function GeneralTaskList({
 			<div className="overflow-auto">
 				<div className="flex pb-2 space-x-2 justify-between items-end">
 					<div className="flex space-x-2">
-						{filters.map((filter) => (
-							<Select
-								key={`${filter.field}`}
-								upperLabel={filter.label}
-								items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
-								selectedItem={filterSelections[filter.field]?.selected}
-								onChange={handleFilterChange(filter.field)}
-							/>
-						))}
+						{filters.map((filter) => {
+							return (
+								<div key={filter.field}>
+									{filter.type === "yearMonth" && (
+										<YearMonthPicker
+											upperLabel={filter.label}
+											selectedDt={
+												filterSelections[filter.field]?.selected?.value
+													? new Date(filterSelections[filter.field].selected.value)
+													: null
+											}
+											onDtChanged={(date) => {
+												const formattedDate = formatYearMonth(date);
+												handleFilterChange(filter.field)({
+													value: formattedDate,
+													name: formattedDate,
+												});
+											}}
+											placeholderText={filter.placeholder}
+										/>
+									)}
+									{filter.type !== "yearMonth" && (
+										<Select
+											upperLabel={filter.label}
+											items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
+											selectedItem={filterSelections[filter.field]?.selected}
+											onChange={handleFilterChange(filter.field)}
+										/>
+									)}
+								</div>
+							);
+						})}
 						{stableRangePickerOptions.length > 0 && (
 							<div className="z-50">
 								<RangeDatePicker
