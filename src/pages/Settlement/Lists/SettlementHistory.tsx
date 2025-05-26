@@ -82,8 +82,8 @@ const SettlementHistory = () => {
 					columns={settlementColumns}
 					fetchDataUrl="/settlements"
 					filters={FILTERS}
-					excelDownloadUrl="/payments/export"
-					excelFileName="payments.xlsx"
+					excelDownloadUrl="/settlements/export"
+					excelFileName="settlements-list.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 					additionalParams={additionalParams}

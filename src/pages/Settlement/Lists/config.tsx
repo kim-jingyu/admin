@@ -8,12 +8,15 @@ export const settlementColumns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "sellerId",
+		field: "seller.sellerId",
 		label: "판매자ID",
 		visible: true,
+		render: (value, field, row) => {
+			return row.seller?.sellerId;
+		},
 	},
 	{
-		field: "seller",
+		field: "seller.name",
 		label: "판매자",
 		visible: true,
 		render: (value, field, row) => {
@@ -26,7 +29,7 @@ export const settlementColumns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "platformCommision",
+		field: "platformCommission",
 		label: "플랫폼 수수료",
 		visible: true,
 	},
@@ -61,7 +64,7 @@ export const settlementColumns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "settled_at",
+		field: "settledAt",
 		label: "정산날짜",
 		visible: true,
 		render: formatDateTime,
