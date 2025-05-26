@@ -24,18 +24,31 @@ const SettlementHistory = () => {
 		setRefreshKey(Date.now().toString());
 	}, []);
 
-	const FILTERS = useMemo(
-		() => [
+	useEffect(() => {
+		AdminClient.getSellerInfos()
+			.then((infos) => {
+				setSellerInfos(infos);
+			})
+			.catch((error) => {
+				console.error("[getSellerInfos] error", error);
+				toast.error("판매자 정보를 불러오는데 실패했습니다.");
+			});
+	}, []);
+
+	const FILTERS = useMemo(() => {
+		const sellerOptions = [
+			{ name: "선택사항없음", value: "" },
+			...sellerInfos.map((seller) => ({
+				name: seller.name,
+				value: seller.sellerId,
+			})),
+		];
+
+		return [
 			{
 				label: "판매자",
 				field: "sellerId",
-				items: [
-					{ name: "선택사항없음", value: "" },
-					...sellerInfos.map((seller: any) => ({
-						name: seller.name,
-						value: seller.sellerId,
-					})),
-				],
+				items: sellerOptions,
 				onChange: (value: string) => handleFilterChange({ sellerId: value }),
 				value: additionalParams.sellerId ?? "",
 			},
@@ -47,9 +60,8 @@ const SettlementHistory = () => {
 				value: additionalParams.yearMonth ?? "",
 				onChange: (value: string) => handleFilterChange({ yearMonth: value }),
 			},
-		],
-		[handleFilterChange],
-	);
+		];
+	}, [sellerInfos, additionalParams, handleFilterChange]);
 
 	useEffect(() => {
 		AdminClient.getSellerInfos()
@@ -68,7 +80,7 @@ const SettlementHistory = () => {
 				<PageTitle>월별 정산 이력</PageTitle>
 				<GeneralTaskList
 					columns={settlementColumns}
-					fetchDataUrl="/payments"
+					fetchDataUrl="/settlements"
 					filters={FILTERS}
 					excelDownloadUrl="/payments/export"
 					excelFileName="payments.xlsx"
