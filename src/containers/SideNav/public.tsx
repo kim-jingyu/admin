@@ -36,6 +36,10 @@ const menus = [
 				title: "인플루언서목록",
 				to: URI.INFLUENCER_LIST,
 			},
+			{
+				title: "인플루언서상품",
+				to: URI.INFLUENCER_PRODUCT_LIST,
+			},
 		],
 	},
 	{

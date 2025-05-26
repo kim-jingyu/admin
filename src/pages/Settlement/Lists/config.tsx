@@ -1,4 +1,5 @@
 import { Column } from "components/Table/Simple";
+import { formatDateTime } from "components/Table/Simple/presets";
 
 export const feeListColumns: Column[] = [
 	{
@@ -52,6 +53,7 @@ export const feeListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
+		render: formatDateTime,
 	},
 	{
 		field: "updatedAt",
@@ -59,5 +61,6 @@ export const feeListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
+		render: formatDateTime,
 	},
 ];

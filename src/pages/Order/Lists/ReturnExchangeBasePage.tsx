@@ -162,6 +162,22 @@ export default function ReturnExchangeBasePage({
 		setShowRefundModal(true);
 	}, [selectedIds]);
 
+	const handleOpenRefundComplete = useCallback(async () => {
+		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
+		if (!window.confirm("반품 완료 처리하시겠습니까?")) return;
+		try {
+			await authClient.patch("/order-items/return/complete", {
+				orderItemIds: selectedIds,
+			});
+			console.log("[ReturnManagementPage] Refund completed for orderItemIds:", selectedIds);
+			alert("반품 완료 처리됨");
+			setRefreshKey(randomString());
+		} catch (err) {
+			console.error("[ReturnManagementPage] Failed to complete refund:", err);
+			alert("반품 완료 처리 실패");
+		}
+	}, [selectedIds]);
+
 	const submitRefund = useCallback(async () => {
 		try {
 			await authClient.patch(`/order-items/${actionType}/request-refund`, {
@@ -256,9 +272,12 @@ export default function ReturnExchangeBasePage({
 					)}
 					{showRefund && (
 						<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleRefundRequest}>
-							환불 요청 처리
+							반품 요청 처리
 						</button>
 					)}
+					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundComplete}>
+						반품 완료 처리
+					</button>
 					{showReship && (
 						<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleReship}>
 							교환 상품 재배송 처리
@@ -323,7 +342,7 @@ export default function ReturnExchangeBasePage({
 			)}
 
 			{showRefundModal && (
-				<Modal title="환불 요청 처리" onClose={() => setShowRefundModal(false)}>
+				<Modal title="반품 요청 처리" onClose={() => setShowRefundModal(false)}>
 					<div className="p-4 space-y-4">
 						<p>환불 계좌 (선택)</p>
 						<input
@@ -332,7 +351,7 @@ export default function ReturnExchangeBasePage({
 							value={refundAccount}
 							onChange={(e) => setRefundAccount(e.target.value)}
 						/>
-						<Button onButtonClicked={submitRefund}>환불 요청 처리</Button>
+						<Button onButtonClicked={submitRefund}>반품 요청 처리</Button>
 					</div>
 				</Modal>
 			)}
