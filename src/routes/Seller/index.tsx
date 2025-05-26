@@ -8,6 +8,7 @@ import ManagerList from "pages/Seller/Lists/manager";
 import SellerProfile from "pages/Seller/Profile";
 import EditSellerProfile from "pages/Seller/Profile/editor";
 import SellerShippingEditor from "pages/Seller/Profile/shippingEditor";
+import FeeList from "pages/Seller/Lists/fee";
 
 export default () => (
 	<Routes>
@@ -24,5 +25,6 @@ export default () => (
 		<Route path={URI.TRANSLATION_EDITOR}>
 			<Route path=":sellerId" element={<SellerTranslation />}></Route>
 		</Route>
+		<Route path="fee" element={<FeeList />} />
 	</Routes>
 );

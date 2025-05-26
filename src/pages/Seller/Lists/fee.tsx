@@ -9,11 +9,10 @@ import _ from "lodash";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { feeListColumns } from "./config";
-
 import { formatYearMonth } from "utils/date";
 import { applySellerSelectable } from "utils/helper";
-import { YearMonthPicker } from "../compoments/YearMonth";
+import { YearMonthPicker } from "../../../utils/components/YearMonth";
+import { feeListColumns } from "./config";
 
 interface FilterParams {
 	sellerId?: number;
