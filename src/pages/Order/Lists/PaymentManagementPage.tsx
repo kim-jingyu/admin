@@ -7,6 +7,7 @@ import { columns, paymentColumns } from "./config";
 
 const PaymentManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
+	const [additionalParams, setAdditionalParams] = useState<Record<string, any>>({});
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -15,6 +16,11 @@ const PaymentManagementPage = () => {
 		],
 		[],
 	);
+
+	const handleFilterChange = useCallback((params: Record<string, any>) => {
+		setAdditionalParams((prev) => ({ ...prev, ...params }));
+		setRefreshKey(Date.now().toString());
+	}, []);
 
 	const FILTERS = useMemo(
 		() => [
@@ -31,6 +37,7 @@ const PaymentManagementPage = () => {
 					{ name: "일본 PayPay", value: "PAYPAY" },
 					{ name: "카카오 페이", value: "KAKAO_PAY" },
 				],
+				onChange: (value: string) => handleFilterChange({ paymentMethod: value }),
 			},
 			{
 				label: "상태",
@@ -42,9 +49,10 @@ const PaymentManagementPage = () => {
 					{ name: "결제 실패", value: "FAILED" },
 					{ name: "결제 취소", value: "CANCELED" },
 				],
+				onChange: (value: string) => handleFilterChange({ status: value }),
 			},
 		],
-		[],
+		[handleFilterChange],
 	);
 
 	const columnInfosWithTask = [...paymentColumns];
@@ -53,15 +61,18 @@ const PaymentManagementPage = () => {
 		<Card>
 			<div className="p-4">
 				<PageTitle>결제 목록</PageTitle>
+				<p className="text-sm text-gray-500">(주문 번호, 결제자, 결제자 연락처를 기준으로 검색할 수 있습니다.)</p>
 				<GeneralTaskList
 					columns={columnInfosWithTask}
 					fetchDataUrl="/payments"
 					filters={FILTERS}
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
-					excelDownloadUrl="/order-items/delivery/excel"
-					excelFileName="payment-list.xlsx"
+					excelDownloadUrl="/payments/export"
+					excelFileName="payments.xlsx"
 					randomKeyExternal={refreshKey}
-				/>
+					windowSize={20}
+					additionalParams={additionalParams}
+				></GeneralTaskList>
 			</div>
 		</Card>
 	);
