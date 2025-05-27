@@ -73,7 +73,7 @@ export const settlementColumns: Column[] = [
 
 export const orderItemSettlementColumns = [
 	{
-		field: "order_item_settlement_id",
+		field: "orderItemSettlementId",
 		label: "정산ID",
 		visible: true,
 	},
@@ -81,32 +81,36 @@ export const orderItemSettlementColumns = [
 		field: "orderId",
 		label: "주문ID",
 		visible: true,
+		render: (value, field, row) => row.orderItem.order.orderId ?? "",
 	},
 	{
-		field: "seller_id",
+		field: "sellerId",
 		label: "판매자ID",
 		visible: true,
+		render: (value, field, row) => row.seller.sellerId ?? "",
 	},
 	{
-		field: "seller_name",
-		label: "판매자이름",
+		field: "name",
+		label: "판매자",
 		visible: true,
-		render: (value, field, row) => row.seller_name ?? "", // seller_name이 row에 있다고 가정
+		render: (value, field, row) => row.seller.name ?? "",
 	},
 	{
-		field: "order_item_id",
-		label: "상품거래ID", // "어떤 상품에 대한 정산인지"를 의미
+		field: "orderItem.orderItemId",
+		label: "상품거래ID",
 		visible: true,
 	},
 	{
-		field: "categoryId",
+		field: "category",
 		label: "상품카테고리",
 		visible: true,
+		render: (value, field, row) => row.orderItem.product.category.parent.name ?? "",
 	},
 	{
 		field: "product.name",
 		label: "상품명",
 		visible: true,
+		render: (value, field, row) => row.orderItem.product.name ?? "",
 	},
 	{
 		field: "date",
@@ -114,44 +118,43 @@ export const orderItemSettlementColumns = [
 		visible: true,
 	},
 	{
-		field: "item_amount",
+		field: "itemAmount",
 		label: "매출 합계",
 		visible: true,
 	},
 	{
-		field: "platform_commission",
+		field: "platformCommission",
 		label: "플랫폼 수수료",
 		visible: true,
 	},
 	{
-		field: "pg_fee",
+		field: "pgFee",
 		label: "결제대행사 수수료",
 		visible: true,
 	},
 	{
-		field: "tax_amount",
+		field: "taxAmount",
 		label: "세금 합계",
 		visible: true,
 	},
 	{
-		field: "tax_free_amount",
+		field: "taxFreeAmount",
 		label: "세금 수수료 합계",
 		visible: true,
 	},
 	{
-		field: "net_amount",
+		field: "netAmount",
 		label: "정산 합계",
 		visible: true,
 	},
-
 	{
-		field: "created_at",
+		field: "createdAt",
 		label: "생성일시",
 		visible: true,
 		render: formatDateTime,
 	},
 	{
-		field: "updated_at",
+		field: "updatedAt",
 		label: "수정일시",
 		visible: true,
 		render: formatDateTime,

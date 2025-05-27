@@ -17,6 +17,11 @@ interface FilterParams {
 	limit: number;
 }
 
+const RANGE_PICKER_OPTIONS = [
+	{ label: "모든 날짜", field: "" },
+	{ label: "등록일", field: "date" },
+];
+
 const OrderItemSettlement = () => {
 	const [sellerInfos, setSellerInfos] = useState([]);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
@@ -78,14 +83,6 @@ const OrderItemSettlement = () => {
 				onChange: (value: string) => handleFilterChange({ categoryId: value }),
 				value: additionalParams.categoryId ?? "",
 			},
-			{
-				label: "연/월",
-				field: "yearMonth",
-				type: "yearMonth",
-				placeholder: "연-월 선택 (예: 2025-05)",
-				value: additionalParams.yearMonth ?? "",
-				onChange: (value: string) => handleFilterChange({ yearMonth: value }),
-			},
 		];
 	}, [sellerInfos, categoryInfos, additionalParams, handleFilterChange]);
 
@@ -98,6 +95,7 @@ const OrderItemSettlement = () => {
 					columns={orderItemSettlementColumns}
 					fetchDataUrl="/order-item-settlements"
 					filters={FILTERS}
+					rangePickerOptions={RANGE_PICKER_OPTIONS}
 					excelDownloadUrl="/order-item-settlements/export"
 					excelFileName="order-item-settlements-list.xlsx"
 					randomKeyExternal={refreshKey}
