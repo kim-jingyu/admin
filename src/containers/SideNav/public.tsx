@@ -23,6 +23,10 @@ const menus = [
 				title: "매니저목록",
 				to: URI.SELLER_MANAGER_LIST,
 			},
+			{
+				title: "플랫폼수수료",
+				to: "/seller/fee",
+			},
 			// {
 			//     title: "판매자리뷰",
 			//     to: "/seller/review",
@@ -159,12 +163,8 @@ const menus = [
 				to: "/settlement/status",
 			},
 			{
-				title: "정산이력",
+				title: "월별정산이력",
 				to: "/settlement/history",
-			},
-			{
-				title: "플랫폼수수료",
-				to: "/settlement/fee",
 			},
 		],
 	},

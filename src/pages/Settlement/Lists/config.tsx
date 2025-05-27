@@ -1,66 +1,72 @@
 import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
 
-export const feeListColumns: Column[] = [
+export const settlementColumns: Column[] = [
 	{
-		field: "commissionRateId",
-		label: "수수료 ID",
+		field: "settlementId",
+		label: "정산ID",
 		visible: true,
-		editable: false,
-		creatable: false,
 	},
 	{
-		field: "sellerId",
+		field: "seller.sellerId",
 		label: "판매자ID",
 		visible: true,
-		creatable: false,
-		editable: false,
+		render: (value, field, row) => {
+			return row.seller?.sellerId;
+		},
 	},
 	{
-		field: "seller",
+		field: "seller.name",
 		label: "판매자",
 		visible: true,
-		creatable: true,
-		editable: true,
 		render: (value, field, row) => {
 			return row.seller?.name;
 		},
 	},
 	{
-		field: "commissionRate",
-		label: "수수료",
+		field: "totalAmount",
+		label: "매출 합계",
 		visible: true,
-		creatable: true,
-		editable: true,
+	},
+	{
+		field: "platformCommission",
+		label: "플랫폼 수수료",
+		visible: true,
+	},
+	{
+		field: "pgFee",
+		label: "결제대행사 수수료",
+		visible: true,
+	},
+	{
+		field: "taxAmount",
+		label: "세금 합계",
+		visible: true,
+	},
+	{
+		field: "taxFreeAmount",
+		label: "세금 수수료 합계",
+		visible: true,
+	},
+	{
+		field: "netAmount",
+		label: "정산 합계",
+		visible: true,
 	},
 	{
 		field: "yearMonth",
 		label: "연도/월 (형식 yyyy-mm)",
 		visible: true,
-		creatable: true,
-		editable: true,
 	},
 	{
-		field: "description",
-		label: "설명",
+		field: "status",
+		label: "상태",
 		visible: true,
-		creatable: true,
-		editable: true,
 	},
 	{
-		field: "createdAt",
-		label: "생성일",
+		field: "settledAt",
+		label: "정산날짜",
 		visible: true,
-		creatable: false,
-		editable: false,
-		render: formatDateTime,
-	},
-	{
-		field: "updatedAt",
-		label: "수정일",
-		visible: true,
-		creatable: false,
-		editable: false,
 		render: formatDateTime,
 	},
 ];
