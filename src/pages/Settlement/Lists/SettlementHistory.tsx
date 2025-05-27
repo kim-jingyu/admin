@@ -53,7 +53,7 @@ const SettlementHistory = () => {
 				value: additionalParams.sellerId ?? "",
 			},
 			{
-				label: "정산월",
+				label: "연/월",
 				field: "yearMonth",
 				type: "yearMonth",
 				placeholder: "연-월 선택 (예: 2025-05)",
