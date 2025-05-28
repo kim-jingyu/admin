@@ -77,7 +77,7 @@ const SettlementHistory = () => {
 	return (
 		<Card>
 			<div className="p-3">
-				<PageTitle>월별 정산 이력</PageTitle>
+				<PageTitle>월별 정산 목록</PageTitle>
 				<GeneralTaskList
 					columns={settlementColumns}
 					fetchDataUrl="/settlements"
