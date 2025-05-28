@@ -204,6 +204,9 @@ export default function ReturnExchangeBasePage({
 
 	const submitReship = useCallback(async () => {
 		try {
+			for (const orderId of selectedOrderIds) {
+				await authClient.patch(`/orders/${orderId}/exchange`);
+			}
 			await authClient.patch(`/order-items/${actionType}/reship`, {
 				orderItemId: selectedIds[0],
 				trackingNumber,
