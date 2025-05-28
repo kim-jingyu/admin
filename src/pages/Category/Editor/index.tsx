@@ -61,7 +61,7 @@ const CategoryEditor = () => {
 
 	const uploadImage = async (file) => {
 		try {
-			return await uploadCdnImg(file);
+			return await uploadCdnImg(file, "category");
 		} catch (error) {
 			console.error("An error occurred during the image upload process:", error);
 			toast.error("이미지 업로드에 실패했습니다.");

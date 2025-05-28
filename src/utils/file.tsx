@@ -1,7 +1,7 @@
 import axios from "axios";
 import { commonClient } from "apis/common";
 
-export const uploadCdnImg = async (file: File) => {
+export const uploadCdnImg = async (file: File, path = "") => {
 	try {
 		console.log("!!!!! FILE", file);
 		// Step 1: Get signed URL from server
@@ -9,6 +9,7 @@ export const uploadCdnImg = async (file: File) => {
 			params: {
 				filename: file.name,
 				filetype: file.type,
+				filepath: path,
 			},
 		});
 

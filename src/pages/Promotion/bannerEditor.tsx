@@ -40,7 +40,7 @@ const BannerEditorPage = () => {
 		const file = e.target.files[0];
 		if (file) {
 			try {
-				const uploadedUrl = await uploadCdnImg(file);
+				const uploadedUrl = await uploadCdnImg(file, "banner");
 				if (uploadedUrl) {
 					setBanner((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
 				}

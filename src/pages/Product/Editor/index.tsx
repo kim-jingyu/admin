@@ -67,7 +67,7 @@ const ProductEditor = () => {
 		let urls = [];
 		if (files.length > 0) {
 			for await (const file of files) {
-				const url = await uploadCdnImg(file);
+				const url = await uploadCdnImg(file, "product");
 				urls.push(url);
 			}
 		}
@@ -233,7 +233,8 @@ const ProductEditor = () => {
 							<Button
 								onButtonClicked={() => {
 									navigate(-1);
-								}}>
+								}}
+							>
 								Back
 							</Button>
 						</div>
@@ -244,7 +245,9 @@ const ProductEditor = () => {
 								Delete
 							</Button>
 						</div>
-						<div>{_.isNil(productId) ? <Button onButtonClicked={onCreate}>Create</Button> : <Button onButtonClicked={onSave}>Save</Button>}</div>
+						<div>
+							{_.isNil(productId) ? <Button onButtonClicked={onCreate}>Create</Button> : <Button onButtonClicked={onSave}>Save</Button>}
+						</div>
 					</div>
 				</div>
 			</div>

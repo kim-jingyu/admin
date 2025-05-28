@@ -49,6 +49,7 @@ const EditSellerProfile = () => {
 				params: {
 					filename: file.name,
 					filetype: file.type,
+					filepath: "seller"
 				},
 			});
 

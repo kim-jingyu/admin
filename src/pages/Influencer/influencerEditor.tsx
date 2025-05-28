@@ -51,6 +51,7 @@ const InfluencerEditor = () => {
 				params: {
 					filename: file.name,
 					filetype: file.type,
+					filepath: "influencer",
 				},
 			});
 
