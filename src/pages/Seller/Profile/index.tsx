@@ -52,9 +52,7 @@ const SellerProfile = () => {
 									<span className="font-medium text-gray-600">사업자 등록번호: </span>
 									<span
 										className={
-											profile.businessNumber || profile.businessLicense
-												? " px-2 py-1 rounded  text-black"
-												: "text-gray-400"
+											profile.businessNumber || profile.businessLicense ? " px-2 py-1 rounded  text-black" : "text-gray-400"
 										}
 									>
 										{profile.businessNumber || profile.businessLicense || "없음"}
@@ -62,19 +60,13 @@ const SellerProfile = () => {
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">대표자명: </span>
-									<span
-										className={
-											profile.representativeName ? " px-2 py-1 rounded  text-black" : "text-gray-400"
-										}
-									>
+									<span className={profile.representativeName ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.representativeName || "없음"}
 									</span>
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">사업장 주소: </span>
-									<span
-										className={profile.businessAddress ? " px-2 py-1 rounded  text-black" : "text-gray-400"}
-									>
+									<span className={profile.businessAddress ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.businessAddress || "없음"}
 									</span>
 								</div>
@@ -98,13 +90,7 @@ const SellerProfile = () => {
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">활성화: </span>
-									<span
-										className={
-											typeof profile.isActive === "boolean"
-												? " px-2 py-1 rounded  text-black"
-												: "text-gray-400"
-										}
-									>
+									<span className={typeof profile.isActive === "boolean" ? " px-2 py-1 rounded  text-black" : "text-gray-400"}>
 										{profile.isActive ? "활성" : "비활성"}
 									</span>
 								</div>
@@ -128,13 +114,7 @@ const SellerProfile = () => {
 								</div>
 								<div>
 									<span className="font-medium text-gray-600">설명: </span>
-									<div
-										className={
-											profile.description
-												? " px-2 py-1 rounded  text-black whitespace-pre-line"
-												: "text-gray-400"
-										}
-									>
+									<div className={profile.description ? " px-2 py-1 rounded  text-black whitespace-pre-line" : "text-gray-400"}>
 										{profile.description || "없음"}
 									</div>
 								</div>
@@ -173,15 +153,15 @@ const SellerProfile = () => {
 							<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 								<div className="space-y-4">
 									<div className="space-y-2">
-										<label className="block text-sm font-medium text-gray-600">최소 주문 금액</label>
+										<label className="block text-sm font-medium text-gray-600">최소 주문 금액(엔)</label>
 										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.minimumOrderAmount)} 원</div>
 									</div>
 									<div className="space-y-2">
-										<label className="block text-sm font-medium text-gray-600">배송비</label>
+										<label className="block text-sm font-medium text-gray-600">배송비(엔)</label>
 										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.shippingFee)} 원</div>
 									</div>
 									<div className="space-y-2">
-										<label className="block text-sm font-medium text-gray-600">무료 배송 기준</label>
+										<label className="block text-sm font-medium text-gray-600">무료 배송 기준(엔)</label>
 										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.freeShippingThreshold)} 원 이상</div>
 									</div>
 								</div>

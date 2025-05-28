@@ -86,7 +86,7 @@ const SellerShippingEditor = () => {
 				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">최소 주문 금액</label>
+							<label className="block text-sm font-medium text-gray-700">최소 주문 금액(엔)</label>
 							<input
 								type="number"
 								name="minimumOrderAmount"
@@ -97,7 +97,7 @@ const SellerShippingEditor = () => {
 							/>
 						</div>
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">배송비</label>
+							<label className="block text-sm font-medium text-gray-700">배송비(엔)</label>
 							<input
 								type="number"
 								name="shippingFee"
@@ -111,7 +111,7 @@ const SellerShippingEditor = () => {
 
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">무료 배송 기준</label>
+							<label className="block text-sm font-medium text-gray-700">무료 배송 기준(엔)</label>
 							<input
 								type="number"
 								name="freeShippingThreshold"
