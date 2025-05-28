@@ -55,6 +55,8 @@ export default function ReturnExchangeBasePage({
 	const [reason, setReason] = useState("");
 	const [showWithdrawModal, setShowWithdrawModal] = useState(false);
 	const [withdrawReason, setWithdrawReason] = useState("");
+	const [orderIds, setOrderIds] = useState<number[]>([]);
+	const [selectedOrderIds, setSelectedOrderIds] = useState<number[]>([]);
 
 	const memoizedSellerFilterOptions = useMemo(() => sellerFilterOptions, [sellerFilterOptions]);
 
@@ -105,9 +107,10 @@ export default function ReturnExchangeBasePage({
 					<div className="flex items-center space-x-1.5">
 						<Checkbox
 							checked={selectedIds.includes(row.orderItemId)}
-							onChange={(checked) =>
-								setSelectedIds((prev) => (checked ? [...prev, row.orderItemId] : prev.filter((id) => id !== row.orderItemId)))
-							}
+							onChange={(checked) => {
+								setSelectedIds((prev) => (checked ? [...prev, row.orderItemId] : prev.filter((id) => id !== row.orderItemId)));
+								setSelectedOrderIds((prev) => checked ? [...prev, row.order.orderId] : prev.filter((id) => id !== row.order.orderId));
+							}}
 						/>
 						<IconButton onButtonClicked={() => openDetailModal(row)}>
 							<div className="text-xs">상세보기</div>
@@ -166,9 +169,9 @@ export default function ReturnExchangeBasePage({
 		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
 		if (!window.confirm("반품 완료 처리하시겠습니까?")) return;
 		try {
-			await authClient.patch("/order-items/return/complete", {
-				orderItemIds: selectedIds,
-			});
+			for (const orderId of selectedOrderIds) {
+				await authClient.patch(`/orders/${orderId}/return`);
+			}
 			console.log("[ReturnManagementPage] Refund completed for orderItemIds:", selectedIds);
 			alert("반품 완료 처리됨");
 			setRefreshKey(randomString());
@@ -201,6 +204,9 @@ export default function ReturnExchangeBasePage({
 
 	const submitReship = useCallback(async () => {
 		try {
+			for (const orderId of selectedOrderIds) {
+				await authClient.patch(`/orders/${orderId}/exchange`);
+			}
 			await authClient.patch(`/order-items/${actionType}/reship`, {
 				orderItemId: selectedIds[0],
 				trackingNumber,
