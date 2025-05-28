@@ -159,11 +159,11 @@ const menus = [
 		title: "정산관리",
 		subMenus: [
 			{
-				title: "정산현황",
+				title: "상품정산목록",
 				to: "/settlement/status",
 			},
 			{
-				title: "월별정산이력",
+				title: "월별정산목록",
 				to: "/settlement/history",
 			},
 		],
