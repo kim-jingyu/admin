@@ -69,10 +69,6 @@ const MeasurementFieldEditorPage = () => {
 			toast.error("이름을 입력해주세요.");
 			return;
 		}
-		if (!measurementField.categoryId || measurementField.categoryId === 0) {
-			toast.error("카테고리를 선택해주세요.");
-			return;
-		}
 
 		const payload = {
 			...measurementField,
