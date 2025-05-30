@@ -38,7 +38,7 @@ const MeasurementFieldEditorPage = () => {
 		}
 
 		authClient
-			.get(`/categories?limit=${1000}&page=${1}`)
+			.get(`/categories?limit=1000&page=1`)
 			.then((res) => {
 				const items = res.data.items || res.data.data.items || [];
 				setCategories(items);
