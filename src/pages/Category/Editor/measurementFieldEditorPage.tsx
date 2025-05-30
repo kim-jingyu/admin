@@ -38,7 +38,7 @@ const MeasurementFieldEditorPage = () => {
 		}
 
 		authClient
-			.get("/categories")
+			.get(`/categories?limit=1000&page=1`)
 			.then((res) => {
 				const items = res.data.items || res.data.data.items || [];
 				setCategories(items);
@@ -127,7 +127,8 @@ const MeasurementFieldEditorPage = () => {
 								name="categoryId"
 								value={measurementField.categoryId}
 								onChange={handleChange}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+							>
 								<option value={0}>카테고리 없음</option>
 								{categories.map((cat: any) => (
 									<option key={cat.categoryId} value={cat.categoryId}>
@@ -142,12 +143,14 @@ const MeasurementFieldEditorPage = () => {
 						<button
 							type="button"
 							onClick={() => navigate(URI.MEASUREMENT_FIELD_LIST)}
-							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+						>
 							취소
 						</button>
 						<button
 							type="submit"
-							className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+							className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+						>
 							저장
 						</button>
 					</div>

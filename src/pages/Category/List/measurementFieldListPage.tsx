@@ -23,7 +23,7 @@ const MeasurementFieldListPage = () => {
 
 	const fetchCategories = useCallback(async () => {
 		try {
-			const response = await authClient.get("/categories");
+			const response = await authClient.get(`/categories?limit=1000&page=1`);
 			return [
 				{ name: "모든 카테고리", value: "" },
 				...response.data.data.items.map((category: any) => ({
@@ -110,7 +110,7 @@ const MeasurementFieldListPage = () => {
 					customFetchData={customFetchData}
 					filters={FILTERS}
 					showSearchInput={false}
-					windowSize={1000}
+					windowSize={20}
 					randomKeyExternal={refreshKey}
 				>
 					{tableActions}
