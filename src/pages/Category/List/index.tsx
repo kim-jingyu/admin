@@ -21,7 +21,7 @@ const CategoryList = () => {
 	const [isLoading, setIsLoading] = useState(false);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 
-	const WINDOW_SIZE = 100;
+	const WINDOW_SIZE = 20;
 
 	const fetchData = async (page: number, limit: number) => {
 		try {
