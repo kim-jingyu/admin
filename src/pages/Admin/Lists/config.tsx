@@ -23,6 +23,13 @@ export const columns: Column[] = [
 		editable: true,
 	},
 	{
+		field: "email",
+		label: "이메일",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
 		field: "team",
 		label: "팀",
 		visible: true,
