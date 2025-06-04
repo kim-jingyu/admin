@@ -64,7 +64,7 @@ const ManagerList = () => {
 
 	const onCreate = useCallback(async (data) => {
 		try {
-			const ret = await authClient.post(`/managers`, data);
+			const ret = await authClient.post(`/managers`, { ...data, sellerId: data.seller });
 			toast.success("매니저 등록에 성공하였습니다.");
 			setSelectedSeller(null);
 			setRefreshKey(_.uniqueId());
