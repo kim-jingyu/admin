@@ -80,7 +80,10 @@ const ManagerList = () => {
 			if (_.isNil(data.managerId)) {
 				throw new Error("managerId is required");
 			}
-			const ret = await authClient.put(`/managers/${data.managerId}`, _.omit(data, ["managerId"]));
+			const ret = await authClient.put(`/managers/${data.managerId}`, {
+				..._.omit(data, ["managerId"]),
+				sellerId: data.seller,
+			});
 			if (ret.data?.data?.password) {
 				toast.success(`매니저 정보가 수정되었습니다. 새로운 임시 비밀번호는 ${ret.data?.data?.password} 입니다.`);
 			} else {

@@ -193,7 +193,7 @@ export const managerListColumns: Column[] = [
 		label: "판매자",
 		visible: true,
 		creatable: true,
-		editable: false,
+		editable: true,
 		render: (value, field, row) => {
 			return row.seller?.name;
 		},
