@@ -95,6 +95,22 @@ const AttributeValueEditorPage = () => {
 		}
 	};
 
+	const handleDelete = async () => {
+		if (!isEditMode) return;
+
+		const ok = window.confirm("정말로 이 속성 값을 삭제하시겠습니까?\n연관된 상품의 정보도 함께 삭제되며, 삭제 후 절대 복구할 수 없습니다.");
+		if (!ok) return;
+
+		try {
+			await authClient.delete(`/attributes/values/${id}`);
+			toast.success("속성 값이 삭제되었습니다.");
+			navigate(URI.ATTRIBUTE_VALUE_LIST);
+		} catch (err) {
+			console.error(err);
+			toast.error("속성 값 삭제 실패");
+		}
+	};
+
 	return (
 		<Card>
 			<div className="p-6">
@@ -144,6 +160,14 @@ const AttributeValueEditorPage = () => {
 					</div>
 
 					<div className="flex justify-end space-x-3 pt-4">
+						{isEditMode && (
+							<button
+								type="button"
+								onClick={handleDelete}
+								className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+								삭제
+							</button>
+						)}
 						<button
 							type="button"
 							onClick={() => navigate(URI.ATTRIBUTE_VALUE_LIST)}
