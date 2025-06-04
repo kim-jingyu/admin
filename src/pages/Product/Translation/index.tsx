@@ -190,9 +190,9 @@ const ProductTranslation = () => {
 			prevOptions.map((option) =>
 				option.optionId === optionId
 					? {
-							...option,
-							values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
-					  }
+						...option,
+						values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
+					}
 					: option,
 			),
 		);
@@ -255,6 +255,70 @@ const ProductTranslation = () => {
 		<div className="p-4">
 			<Card>
 				<div className="p-2 flex flex-col space-y-4">
+					{/* 상품 상세 정보 */}
+					<div className="w-full mb-6">
+						<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+							<div className="space-y-4">
+								<div className="flex items-center space-x-4">
+									{productData?.mainImage && (
+										<img
+											src={productData.mainImage}
+											alt="상품 이미지"
+											className="w-32 h-32 object-cover rounded-lg"
+										/>
+									)}
+									<div className="flex-1">
+										<div className="grid grid-cols-2 gap-2 text-sm">
+											<div className="text-gray-500">상품 ID</div>
+											<div>{productData?.id}</div>
+											<div className="text-gray-500">버전</div>
+											<div>{productData?.version}</div>
+											<div className="text-gray-500">판매자</div>
+											<div>{productData?.seller?.name} (ID: {productData?.seller?.sellerId})</div>
+											<div className="text-gray-500">카테고리</div>
+											<div>{productData?.category?.name} (ID: {productData?.category?.categoryId})</div>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div className="grid grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
+								<div>
+									<div className="text-sm text-gray-500">정상가</div>
+									<div className="text-lg font-semibold">{Number(productData?.price).toLocaleString()}원</div>
+								</div>
+								<div>
+									<div className="text-sm text-gray-500">할인가</div>
+									<div className="text-lg font-semibold text-red-600">{Number(productData?.discountPrice).toLocaleString()}원</div>
+								</div>
+								<div>
+									<div className="text-sm text-gray-500">재고</div>
+									<div className="text-lg font-semibold">{Number(productData?.quantity).toLocaleString()}개</div>
+								</div>
+							</div>
+						</div>
+						{productData?.images && productData.images.length > 0 && (
+							<div className="mt-4">
+								<div className="flex overflow-x-auto space-x-4 pb-4">
+									{productData.images.map((image, index: number) => (
+										<a
+											key={index}
+											href={image.url}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="flex-none"
+										>
+											<img
+												src={image.url}
+												alt={`상품 이미지 ${index + 1}`}
+												className="w-48 h-48 object-cover rounded-lg hover:opacity-90 transition-opacity"
+											/>
+										</a>
+									))}
+								</div>
+							</div>
+						)}
+					</div>
+
 					{/* 상품 번역 */}
 					<div className="grid lg:grid-cols-2 gap-4">
 						<div>
