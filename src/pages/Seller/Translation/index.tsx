@@ -73,7 +73,7 @@ const SellerTranslation = () => {
 		console.log(data);
 		// put
 		try {
-			const ret = await authClient.put(`/seller-translations/${sellerId}`, data);
+			const ret = await authClient.put(`/seller-translations/sellers/${sellerId}`, data);
 			console.log(ret);
 			toast.success("저장이 완료되었습니다.");
 			return true;
