@@ -20,6 +20,7 @@ interface FilterParams {
 }
 
 const ManagerList = () => {
+	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [sellerInfos, setSellerInfos] = useState([]);
 	const [searchText, setSearchText] = useState(null);
 	const [selectedSeller, setSelectedSeller] = useState(null);
@@ -66,9 +67,10 @@ const ManagerList = () => {
 			const ret = await authClient.post(`/managers`, data);
 			toast.success("매니저 등록에 성공하였습니다.");
 			setSelectedSeller(null);
+			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onCreate] error", e);
-			toast.error("매니저 등록에 실패하였습니다.");
+			toast.error("매니저 등록에 실패하였습니다. " + e.response?.data?.message);
 		}
 		return true;
 	}, []);
@@ -80,14 +82,15 @@ const ManagerList = () => {
 			}
 			const ret = await authClient.put(`/managers/${data.managerId}`, _.omit(data, ["managerId"]));
 			if (ret.data?.data?.password) {
-				toast.success(`매니저 정보가 수정되었습니다.\n새로운 임시 비밀번호는 ${ret.data?.data?.password} 입니다.`);
+				toast.success(`매니저 정보가 수정되었습니다. 새로운 임시 비밀번호는 ${ret.data?.data?.password} 입니다.`);
 			} else {
 				toast.success("매니저 정보가 수정되었습니다.");
 			}
 			setSelectedSeller(null);
+			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onEdit] error", e);
-			toast.error("매니저 정보 수정에 실패하였습니다.");
+			toast.error("매니저 정보 수정에 실패하였습니다. " + e.response?.data?.message);
 		}
 		return true;
 	}, []);
@@ -101,9 +104,10 @@ const ManagerList = () => {
 			const ret = await authClient.delete(`/managers/${data.managerId}`);
 			toast.success("매니저가 삭제되었습니다.");
 			setSelectedSeller(null);
+			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("매니저 삭제에 실패하였습니다.");
+			toast.error("매니저 삭제에 실패하였습니다. " + e.response?.data?.message);
 		}
 		return true;
 	}, []);
@@ -132,7 +136,8 @@ const ManagerList = () => {
 					</div>
 				</div>
 				<PagingTable
-					refreshKey={selectedSeller?.value?.toString() ?? ""}
+					refreshKey={refreshKey}
+					// refreshKey={selectedSeller?.value?.toString() ?? ""}
 					fetchData={fetchData}
 					columns={columnInfoWithSelectable}
 					isCrudable={true}
