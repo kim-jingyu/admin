@@ -8,15 +8,25 @@ import React, { useState } from "react";
 import { toast } from "react-toastify";
 import { columns } from "./config";
 
+interface FilterParams {
+	page: number;
+	limit: number;
+}
+
 const UserLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
-	const fetchData = async () => {
+	const fetchData = async (page: number, limit: number) => {
 		try {
-			const ret = await authClient.get(`/users`);
+			const params: FilterParams = {
+				page,
+				limit,
+			};
+
+			const ret = await authClient.get(`/users`, { params });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
-				page: 1,
+				page: ret.data.data.page,
 				total: ret.data.data.total,
 			};
 		} catch (e) {
