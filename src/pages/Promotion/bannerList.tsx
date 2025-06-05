@@ -37,11 +37,11 @@ const BannerListPage = () => {
 	const onCreate = async (data) => {
 		try {
 			const ret = await authClient.post(`/banners`, data);
-			toast.success("banner saved successfully");
+			toast.success("배너가 성공적으로 저장되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onCreate] error", e);
-			toast.error("Failed to save banner");
+			toast.error("배너 저장에 실패했습니다");
 		}
 		return true;
 	};
@@ -52,27 +52,27 @@ const BannerListPage = () => {
 				throw new Error("bannerId is required");
 			}
 			const ret = await authClient.put(`/banners/${data.bannerId}`, _.omit(data, ["bannerId"]));
-			toast.success("banner updated successfully");
+			toast.success("배너가 성공적으로 수정되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onEdit] error", e);
-			toast.error("Failed to update banner");
+			toast.error("배너 수정에 실패했습니다");
 		}
 		return true;
 	};
 
 	const onDelete = async (data) => {
-		const ok = window.confirm("Are you sure to delete this banner?");
+		const ok = window.confirm("정말로 이 배너를 삭제하시겠습니까?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/banners/${data.bannerId}`);
-			toast.success("banner deleted successfully");
+			toast.success("배너가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete banner");
+			toast.error("배너 삭제에 실패했습니다");
 		}
 		return true;
 	};

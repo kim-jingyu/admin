@@ -35,11 +35,11 @@ const AttributeTypeListPage = () => {
 		if (!ok) return;
 		try {
 			await authClient.delete(`/attributes/types/${data.id}`);
-			toast.success("Attribute type deleted successfully");
+			toast.success("속성 유형이 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete attribute type");
+			toast.error("속성 유형 삭제에 실패했습니다");
 		}
 		return true;
 	};

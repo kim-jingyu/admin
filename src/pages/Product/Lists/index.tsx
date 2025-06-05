@@ -114,12 +114,12 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const onCreate = async (data: any) => {
 		try {
 			const response = await authClient.post(`/products`, data);
-			toast.success("Product saved successfully");
+			toast.success("상품이 성공적으로 저장되었습니다");
 			setRefreshKey(Date.now().toString());
 			return response.data.success;
 		} catch (error) {
 			console.error("[onCreate] error", error);
-			toast.error("Failed to save product");
+			toast.error("상품 저장에 실패했습니다");
 			return false;
 		}
 	};
@@ -137,26 +137,26 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			};
 
 			const response = await authClient.put(`/products/${data.productId}`, updatedData);
-			toast.success("Product updated successfully");
+			toast.success("상품이 성공적으로 수정되었습니다");
 			setRefreshKey(Date.now().toString());
 			return response.data.success;
 		} catch (error) {
 			console.error("[onEdit] error", error);
-			toast.error("Failed to update product");
+			toast.error("상품 수정에 실패했습니다");
 			return false;
 		}
 	};
 
 	const onDelete = async (data: any) => {
-		if (!window.confirm("Are you sure to delete this product?")) return false;
+		if (!window.confirm("정말로 이 상품을 삭제하시겠습니까?")) return false;
 		try {
 			const response = await authClient.delete(`/products/${data.productId}`);
-			toast.success("Product deleted successfully");
+			toast.success("상품이 성공적으로 삭제되었습니다");
 			setRefreshKey(Date.now().toString());
 			return response.data.success;
 		} catch (error) {
 			console.error("[onDelete] error", error);
-			toast.error("Failed to delete product");
+			toast.error("상품 삭제에 실패했습니다");
 			return false;
 		}
 	};

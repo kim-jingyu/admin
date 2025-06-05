@@ -90,12 +90,12 @@ const MeasurementFieldListPage = () => {
 		if (!ok) return false;
 		try {
 			await authClient.delete(`/measurements/fields/${data.measurementFieldId}`);
-			toast.success("Measurement field deleted successfully");
+			toast.success("측정 필드가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 			return true;
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete measurement field");
+			toast.error("측정 필드 삭제에 실패했습니다");
 			return false;
 		}
 	}, []);

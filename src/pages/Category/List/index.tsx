@@ -54,11 +54,11 @@ const CategoryList = () => {
 			delete transformedData.parent;
 			const ret = await authClient.post(`/categories`, transformedData);
 			console.log("[onCreate] ret", ret);
-			toast.success("category saved successfully");
+			toast.success("카테고리가 성공적으로 저장되었습니다");
 			// setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onCreate] error", e);
-			toast.error("Failed to save category");
+			toast.error("카테고리 저장에 실패했습니다");
 		}
 		return true;
 	};
@@ -76,29 +76,29 @@ const CategoryList = () => {
 			delete transformedData.parent;
 			const ret = await authClient.put(`/categories/${data.categoryId}`, _.omit(transformedData, ["categoryId"]));
 			console.log("[onEdit] ret", ret);
-			toast.success("category updated successfully");
+			toast.success("카테고리가 성공적으로 수정되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onEdit] error", e);
-			toast.error("Failed to update category");
+			toast.error("카테고리 수정에 실패했습니다");
 		}
 		return true;
 	};
 
 	const onDelete = async (data) => {
 		console.log("[onDelete] callback", data);
-		const ok = window.confirm("Are you sure to delete this category?");
+		const ok = window.confirm("정말로 이 카테고리를 삭제하시겠습니까?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/categories/${data.categoryId}`);
 			console.log("[onDelete] ret", ret);
-			toast.success("category deleted successfully");
+			toast.success("카테고리가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete category");
+			toast.error("카테고리 삭제에 실패했습니다");
 		}
 		return true;
 	};

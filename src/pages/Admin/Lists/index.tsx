@@ -30,11 +30,11 @@ const AdminLists = () => {
 		try {
 			const ret = await authClient.post(`/admins`, data);
 			console.log("[onCreate] ret", ret);
-			toast.success("admin saved successfully");
+			toast.success("직원이 성공적으로 저장되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onCreate] error", e);
-			toast.error("Failed to save admin");
+			toast.error("직원 저장에 실패했습니다");
 		}
 		return true;
 	};
@@ -47,29 +47,29 @@ const AdminLists = () => {
 			}
 			const ret = await authClient.put(`/admins/${data.adminId}`, _.omit(data, ["adminId"]));
 			console.log("[onEdit] ret", ret);
-			toast.success(`admin updated successfully\npassword:${ret.data.data.password}`);
+			toast.success(`직원이 성공적으로 수정되었습니다\n비밀번호: ${ret.data.data.password}`);
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onEdit] error", e);
-			toast.error("Failed to update admin");
+			toast.error("직원 수정에 실패했습니다");
 		}
 		return true;
 	};
 
 	const onDelete = async (data) => {
 		console.log("[onDelete] callback", data);
-		const ok = window.confirm("Are you sure to delete this admin?");
+		const ok = window.confirm("정말로 이 직원을 삭제하시겠습니까?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/admins/${data.adminId}`);
 			console.log("[onDelete] ret", ret);
-			toast.success("admin deleted successfully");
+			toast.success("직원이 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete admin");
+			toast.error("직원 삭제에 실패했습니다");
 		}
 		return true;
 	};

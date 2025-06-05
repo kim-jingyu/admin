@@ -30,11 +30,11 @@ const ShopLists = () => {
 		try {
 			const ret = await authClient.post(`/shops`, data);
 			console.log("[onCreate] ret", ret);
-			toast.success("Shop saved successfully");
+			toast.success("매장이 성공적으로 저장되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onCreate] error", e);
-			toast.error("Failed to save shop");
+			toast.error("매장 저장에 실패했습니다");
 		}
 		return true;
 	};
@@ -44,29 +44,29 @@ const ShopLists = () => {
 		try {
 			const ret = await authClient.put(`/shops/${data.id}`, _.omit(data, ["id"]));
 			console.log("[onEdit] ret", ret);
-			toast.success("Shop updated successfully");
+			toast.success("매장이 성공적으로 수정되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onEdit] error", e);
-			toast.error("Failed to update shop");
+			toast.error("매장 수정에 실패했습니다");
 		}
 		return true;
 	};
 
 	const onDelete = async (data) => {
 		console.log("[onDelete] callback", data);
-		const ok = window.confirm("Are you sure to delete this shop?");
+		const ok = window.confirm("정말로 이 매장을 삭제하시겠습니까?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/shops/${data.id}`);
 			console.log("[onDelete] ret", ret);
-			toast.success("Shop deleted successfully");
+			toast.success("매장이 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete shop");
+			toast.error("매장 삭제에 실패했습니다");
 		}
 		return true;
 	};
@@ -74,7 +74,7 @@ const ShopLists = () => {
 	return (
 		<Card>
 			<div className="p-3">
-				<PageTitle>Shop Lists</PageTitle>
+				<PageTitle>매장 목록</PageTitle>
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}

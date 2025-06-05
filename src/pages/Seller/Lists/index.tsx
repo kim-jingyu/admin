@@ -41,17 +41,17 @@ const SellerList = () => {
 	};
 
 	const onDelete = async (data) => {
-		const ok = window.confirm("Are you sure to delete this seller?");
+		const ok = window.confirm("정말로 이 판매자를 삭제하시겠습니까?");
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/sellers/${data.sellerId}`);
-			toast.success("seller deleted successfully");
+			toast.success("판매자가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
-			toast.error("Failed to delete seller");
+			toast.error("판매자 삭제에 실패했습니다");
 		}
 		return true;
 	};
