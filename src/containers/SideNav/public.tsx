@@ -53,10 +53,10 @@ const menus = [
 				title: "회원목록",
 				to: "/user/lists",
 			},
-			// {
-			//     title: "회원관리",
-			//     to: "/user/editor",
-			// },
+			{
+				title: "포인트 내역",
+				to: "/user/point-history",
+			},
 		],
 	},
 	{

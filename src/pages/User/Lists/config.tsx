@@ -92,3 +92,5 @@ export const columns: Column[] = [
 		render: formatDateTime,
 	},
 ];
+
+export const pointColumn: Column[] = [];
