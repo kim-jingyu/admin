@@ -22,48 +22,15 @@ const PointHistory = () => {
 	}, []);
 
 	const FILTERS = useMemo(() => {
-		const sellerOptions = [
-			{ name: "선택사항없음", value: "" },
-			...sellerInfos.map((seller) => ({
-				name: seller.name,
-				value: seller.sellerId,
-			})),
-		];
-
-		return [
-			{
-				label: "판매자",
-				field: "sellerId",
-				items: sellerOptions,
-				onChange: (value: string) => handleFilterChange({ sellerId: value }),
-				value: additionalParams.sellerId ?? "",
-			},
-			{
-				label: "연/월",
-				field: "yearMonth",
-				type: "yearMonth",
-				placeholder: "연-월 선택 (예: 2025-05)",
-				value: additionalParams.yearMonth ?? "",
-				onChange: (value: string) => handleFilterChange({ yearMonth: value }),
-			},
-		];
-	}, [sellerInfos, additionalParams, handleFilterChange]);
-
-	useEffect(() => {
-		AdminClient.getSellerInfos()
-			.then((infos) => {
-				setSellerInfos(infos);
-			})
-			.catch((error) => {
-				console.error("[getSellerInfos] error", error);
-				toast.error("판매자 정보를 불러오는데 실패했습니다.");
-			});
-	}, []);
+		return [];
+	}, [additionalParams, handleFilterChange]);
 
 	return (
 		<Card>
 			<div className="p-3">
-				<PageTitle>월별 정산 목록</PageTitle>
+				<PageTitle>포인트 내역 목록</PageTitle>
+				<p style={{ color: "gray", fontSize: "13px" }}>사용자 ID, 고객명, 이메일 검색 가능</p>
+
 				<GeneralTaskList
 					columns={pointColumn}
 					fetchDataUrl="/settlements"
@@ -73,7 +40,7 @@ const PointHistory = () => {
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 					additionalParams={additionalParams}
-					showSearchInput={false}
+					showSearchInput={true}
 				></GeneralTaskList>
 			</div>
 		</Card>

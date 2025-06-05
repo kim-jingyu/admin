@@ -93,4 +93,45 @@ export const columns: Column[] = [
 	},
 ];
 
-export const pointColumn: Column[] = [];
+export const pointColumn: Column[] = [
+	{
+		field: "point",
+		label: "사용자ID",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "point",
+		label: "고객명",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "point",
+		label: "전화번호",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "point",
+		label: "변동사유",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "createdAt",
+		label: "생성일",
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: "updatedAt",
+		label: "변동일",
+		visible: true,
+		render: formatDateTime,
+	},
+];
