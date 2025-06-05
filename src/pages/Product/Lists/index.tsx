@@ -180,42 +180,42 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const columnInfosWithTask: Column[] = [
 		...(!location.pathname.includes("/all-version")
 			? [
-					{
-						field: "task",
-						label: "작업",
-						visible: true,
-						render: (_value: any, _field: string, row: any) => (
-							<IconButton
-								paddingClassName="px-2 py-1"
-								onButtonClicked={() =>
-									navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
-										state: {
-											from: location.pathname.includes("/approval") ? "approval" : "lists",
-										},
-									})
-								}
-							>
-								<div className="text-xs">상품번역</div>
-							</IconButton>
-						),
-						align: "center" as const,
-					},
-			  ]
+				{
+					field: "task",
+					label: "작업",
+					visible: true,
+					render: (_value: any, _field: string, row: any) => (
+						<IconButton
+							paddingClassName="px-2 py-1"
+							onButtonClicked={() =>
+								navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
+									state: {
+										from: location.pathname.includes("/approval") ? "approval" : "lists",
+									},
+								})
+							}
+						>
+							<div className="text-xs">상품번역</div>
+						</IconButton>
+					),
+					align: "center" as const,
+				},
+			]
 			: []),
 		...(location.pathname.includes("/lists")
 			? [
-					{
-						field: "options",
-						label: "상품상세",
-						visible: true,
-						render: (_value: any, _field: string, row: any) => (
-							<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
-								<div className="text-xs">옵션상세</div>
-							</IconButton>
-						),
-						align: "center" as const,
-					},
-			  ]
+				{
+					field: "options",
+					label: "상품상세",
+					visible: true,
+					render: (_value: any, _field: string, row: any) => (
+						<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
+							<div className="text-xs">옵션상세</div>
+						</IconButton>
+					),
+					align: "center" as const,
+				},
+			]
 			: []),
 		...columns.map((info) => {
 			if (info.field === "name") {
@@ -236,34 +236,17 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	];
 
 	const parseOptions = (rawData: any[]) => {
-		const result: Record<string, Set<string>> = {};
+		const result: Record<string, any[]> = {};
 		rawData.forEach((attr) => {
 			const typeName = attr.attributeType?.name;
-			const attrValue = attr.attributeValue?.value;
-			if (typeName && attrValue) {
+			if (typeName) {
 				if (!result[typeName]) {
-					result[typeName] = new Set();
+					result[typeName] = [];
 				}
-				result[typeName].add(attrValue);
-			}
-			if (Array.isArray(attr.measurements)) {
-				attr.measurements.forEach((measurement) => {
-					const fieldName = measurement.field?.name;
-					const value = measurement.value;
-					if (fieldName && value) {
-						if (!result[fieldName]) {
-							result[fieldName] = new Set();
-						}
-						result[fieldName].add(value);
-					}
-				});
+				result[typeName].push(attr);
 			}
 		});
-		const mappedResult: Record<string, string[]> = {};
-		Object.entries(result).forEach(([key, set]) => {
-			mappedResult[key] = Array.from(set);
-		});
-		return mappedResult;
+		return result;
 	};
 
 	return (
@@ -284,23 +267,61 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			</div>
 			{showDetailModal && selectedDetailItem && (
 				<Modal title="상품 옵션 정보" onClose={() => setShowDetailModal(false)}>
-					<div className="p-4 space-y-4">
-						{selectedDetailItem.attributes && Object.keys(selectedDetailItem.attributes).length > 0 ? (
-							Object.entries(selectedDetailItem.attributes).map(([optionName, values]: [string, string[]]) => (
-								<div key={optionName}>
-									<p className="font-semibold">{optionName}</p>
-									<div className="flex flex-wrap gap-2 mt-1">
-										{values.map((value) => (
-											<span key={value} className="px-2 py-1 bg-gray-100 rounded text-sm">
-												{value}
-											</span>
-										))}
-									</div>
+					<div className="p-4 space-y-6">
+						{/* 옵션 정보 섹션 */}
+						<div>
+							<h3 className="text-lg font-semibold mb-3">옵션 정보</h3>
+							{selectedDetailItem.attributes && Object.keys(selectedDetailItem.attributes).length > 0 ? (
+								<div className="space-y-4">
+									{Object.entries(selectedDetailItem.attributes).map(([optionName, values]: [string, any[]]) => (
+										<div key={optionName} className="bg-gray-50 p-3 rounded-lg">
+											<p className="font-medium text-gray-700 mb-2">{optionName}</p>
+											<div className="flex flex-wrap gap-2">
+												{values.map((value) => (
+													<span key={value.id} className="px-3 py-1 bg-white border border-gray-200 rounded-md text-sm">
+														{value.attributeValue.value}
+													</span>
+												))}
+											</div>
+										</div>
+									))}
 								</div>
-							))
-						) : (
-							<p className="text-gray-500 text-sm">옵션 정보가 없습니다.</p>
-						)}
+							) : (
+								<p className="text-gray-500 text-sm">옵션 정보가 없습니다.</p>
+							)}
+						</div>
+
+						{/* 측정 정보 섹션 */}
+						<div>
+							<h3 className="text-lg font-semibold mb-3">측정 정보</h3>
+							{selectedDetailItem.attributes && selectedDetailItem.attributes["size"] ? (
+								<div className="space-y-4">
+									{selectedDetailItem.attributes["size"].map((value) => (
+										<div key={value.id} className="bg-gray-50 p-3 rounded-lg">
+											<div className="flex items-center gap-2 mb-3">
+												<span className="px-3 py-1 bg-white border border-gray-200 rounded-md text-sm font-medium">
+													{value.attributeValue.value}
+												</span>
+											</div>
+											{value.measurements && value.measurements.length > 0 ? (
+												<div className="grid grid-cols-2 gap-2">
+													{value.measurements.map((measurement) => (
+														<div key={measurement.measurementValueId} className="bg-white p-2 rounded-md border border-gray-200">
+															<p className="text-sm text-gray-600">{measurement.field.name}</p>
+															<p className="text-sm font-medium">{measurement.value}</p>
+														</div>
+													))}
+												</div>
+											) : (
+												<p className="text-gray-500 text-sm">측정 정보가 없습니다.</p>
+											)}
+										</div>
+									))}
+								</div>
+							) : (
+								<p className="text-gray-500 text-sm">사이즈 측정 정보가 없습니다.</p>
+							)}
+						</div>
 					</div>
 				</Modal>
 			)}
