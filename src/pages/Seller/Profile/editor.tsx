@@ -35,7 +35,12 @@ const EditSellerProfile = () => {
 
 		authClient
 			.get(`/sellers/${sellerId}/store`)
-			.then((res) => setProfile(res.data.data))
+			.then((res) => {
+				const { products, shippingPolicy, ...rest } = res.data.data;
+				console.log(rest);
+				setProfile(rest);
+			})
+
 			.catch((err) => console.error(err));
 	}, [isEditMode, sellerId]);
 
@@ -49,7 +54,7 @@ const EditSellerProfile = () => {
 				params: {
 					filename: file.name,
 					filetype: file.type,
-					filepath: "seller"
+					filepath: "seller",
 				},
 			});
 
@@ -59,6 +64,7 @@ const EditSellerProfile = () => {
 			}
 
 			const { url } = response.data;
+
 			const uploadResponse = await axios.put(url, file, {
 				headers: {
 					"Content-Type": file.type,
@@ -104,6 +110,11 @@ const EditSellerProfile = () => {
 			toast.warn("은행명을 입력해 주세요.");
 			return false;
 		}
+
+		if (!profile.status || profile.status.trim() === "") {
+			toast.warn("상태를 선택해 주세요.");
+			return false;
+		}
 		if (!profile.bankAccount || profile.bankAccount.trim() === "") {
 			toast.warn("계좌번호를 입력해 주세요.");
 			return false;
@@ -132,7 +143,6 @@ const EditSellerProfile = () => {
 	const handleSubmit = (e) => {
 		e.preventDefault();
 		if (!validateProfile(profile)) return;
-		console.log(profile);
 		const apiCall = isEditMode ? authClient.put(`/sellers/${sellerId}`, profile) : authClient.post(`/sellers`, profile);
 
 		apiCall
@@ -243,14 +253,13 @@ const EditSellerProfile = () => {
 								name="status"
 								value={profile.status}
 								onChange={handleChange}
-								disabled
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 							>
 								<option value="">없음</option>
 								<option value="ACTIVE">ACTIVE</option>
-								<option value="INACTIVE">REJECTED</option>
-								<option value="REVIEWED">PENDING</option>
-								<option value="REVIEWED">BLIND</option>
+								<option value="REJECTED">REJECTED</option>
+								<option value="PENDING">PENDING</option>
+								<option value="BLIND">BLIND</option>
 							</select>
 						</div>
 						{/* 활성화 토글 (예쁜 박스) */}
@@ -261,7 +270,6 @@ const EditSellerProfile = () => {
 								</label>
 								<button
 									type="button"
-									disabled
 									onClick={() => setProfile({ ...profile, isActive: !profile.isActive })}
 									className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
 										profile.isActive ? "bg-rose-600" : "bg-gray-300"
