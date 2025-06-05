@@ -165,7 +165,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setSelectedDetailItem(row);
 		setShowDetailModal(true);
 		try {
-			const res = await authClient.get(`/product-attributes/products/${row.productId}`);
+			const res = await authClient.get(`/product-attributes/products/auto/${row.id}`);
 			const parsed = parseOptions(res.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
@@ -202,21 +202,19 @@ export default function ProductLists({ disableStatusFilter = false }) {
 				},
 			]
 			: []),
-		...(location.pathname.includes("/lists")
-			? [
-				{
-					field: "options",
-					label: "상품상세",
-					visible: true,
-					render: (_value: any, _field: string, row: any) => (
-						<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
-							<div className="text-xs">옵션상세</div>
-						</IconButton>
-					),
-					align: "center" as const,
-				},
-			]
-			: []),
+		// ...(location.pathname.includes("/lists") ?
+		{
+			field: "options",
+			label: "상품상세",
+			visible: true,
+			render: (_value: any, _field: string, row: any) => (
+				<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
+					<div className="text-xs">옵션상세</div>
+				</IconButton>
+			),
+			align: "center" as const,
+		},
+		// : [],
 		...columns.map((info) => {
 			if (info.field === "name") {
 				return {
