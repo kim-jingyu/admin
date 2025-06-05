@@ -36,8 +36,7 @@ const EditSellerProfile = () => {
 		authClient
 			.get(`/sellers/${sellerId}/store`)
 			.then((res) => {
-				const { products, shippingPolicy, ...rest } = res.data.data;
-				console.log(rest);
+				const { products, shippingPolicy, managers, ...rest } = res.data.data;
 				setProfile(rest);
 			})
 
