@@ -169,6 +169,9 @@ export default function ReturnExchangeBasePage({
 		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
 		if (!window.confirm("반품 완료 처리하시겠습니까?")) return;
 		try {
+			await authClient.patch(`/order-items/return/refund-complete`, {
+				orderItemIds: selectedIds,
+			});
 			for (const orderId of selectedOrderIds) {
 				await authClient.patch(`/orders/${orderId}/return`);
 			}
