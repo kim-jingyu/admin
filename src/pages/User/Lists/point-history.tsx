@@ -1,4 +1,3 @@
-import { AdminClient } from "apis/admin";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
@@ -13,7 +12,6 @@ interface FilterParams {
 }
 
 const PointHistory = () => {
-	const [sellerInfos, setSellerInfos] = useState([]);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [additionalParams, setAdditionalParams] = useState<Record<string, any>>({});
 	const handleFilterChange = useCallback((params: Record<string, any>) => {
@@ -33,10 +31,10 @@ const PointHistory = () => {
 
 				<GeneralTaskList
 					columns={pointColumn}
-					fetchDataUrl="/settlements"
+					fetchDataUrl="/points"
 					filters={FILTERS}
-					excelDownloadUrl="/settlements/export"
-					excelFileName="settlements-list.xlsx"
+					excelDownloadUrl="/points/export"
+					excelFileName="point-history.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 					additionalParams={additionalParams}
