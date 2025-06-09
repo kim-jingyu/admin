@@ -170,11 +170,12 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		try {
 			const [productAttributes, product] = await Promise.all([
 				authClient.get(`/product-attributes/products/auto/${row.id}`),
-				authClient.get(`/products/${row.productId}`),
+				authClient.get(`/products/${row.id}`),
 			]);
 			const parsed = parseOptions(productAttributes.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
+				id: row.id,
 				attributes: parsed,
 			});
 			setIsActiveChecked(product.data.data.isDisplayed);
@@ -284,52 +285,64 @@ export default function ProductLists({ disableStatusFilter = false }) {
 					<div className="p-4 space-y-6">
 						{/* 옵션 정보 섹션 */}
 						<div>
-							<h3 className="text-lg font-semibold mb-3">상품 상태 옵션</h3>
-							<div className="flex justify-start gap-4 mb-6 bg-gray-50 p-4 rounded-lg">
-								<label className="flex items-center cursor-pointer">
-									<input
-										type="checkbox"
-										checked={isActiveChecked ?? false}
-										onChange={async () => {
-											const next = !isActiveChecked;
-											setIsActiveChecked(next);
-											const productId = selectedDetailItem.productId || selectedDetailItem.id;
-											await updateActiveStatus(next, productId);
-										}}
-										className="sr-only"
-									/>
-									<div className={`w-10 h-6 rounded-full p-1 duration-300 ${isActiveChecked ? "bg-pink-300" : "bg-gray-200"}`}>
-										<div
-											className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
-												isActiveChecked ? "translate-x-4" : ""
-											}`}
-										></div>
-									</div>
-									<span className="ml-3 text-sm font-medium">{isActiveChecked ? "활성화" : "비활성화"}</span>
-								</label>
+							{location.pathname.includes("/list") && (
+								<div>
+									<h3 className="text-lg font-semibold mb-3">상품 상태 옵션</h3>
+									<div className="flex justify-start gap-4 mb-6 bg-gray-50 p-4 rounded-lg">
+										<label className="flex items-center cursor-pointer">
+											<input
+												type="checkbox"
+												checked={isActiveChecked ?? false}
+												onChange={async () => {
+													const next = !isActiveChecked;
+													setIsActiveChecked(next);
+													const productId = selectedDetailItem.id;
+													await updateActiveStatus(next, productId);
+												}}
+												className="sr-only"
+											/>
+											<div
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isActiveChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
+											>
+												<div
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isActiveChecked ? "translate-x-4" : ""
+													}`}
+												></div>
+											</div>
+											<span className="ml-3 text-sm font-medium">{isActiveChecked ? "활성화" : "비활성화"}</span>
+										</label>
 
-								<label className="flex items-center cursor-pointer">
-									<input
-										type="checkbox"
-										checked={isActiveChecked ?? false}
-										onChange={async () => {
-											const next = !isSoldOutChecked;
-											setIsSoldOutChecked(next);
-											const productId = selectedDetailItem.productId || selectedDetailItem.id;
-											await updateSoldOutStatus(next, productId);
-										}}
-										className="sr-only"
-									/>
-									<div className={`w-10 h-6 rounded-full p-1 duration-300 ${isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"}`}>
-										<div
-											className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
-												isSoldOutChecked ? "translate-x-4" : ""
-											}`}
-										></div>
+										<label className="flex items-center cursor-pointer">
+											<input
+												type="checkbox"
+												checked={isActiveChecked ?? false}
+												onChange={async () => {
+													const next = !isSoldOutChecked;
+													setIsSoldOutChecked(next);
+													const productId = selectedDetailItem.id;
+													await updateSoldOutStatus(next, productId);
+												}}
+												className="sr-only"
+											/>
+											<div
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
+											>
+												<div
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isSoldOutChecked ? "translate-x-4" : ""
+													}`}
+												></div>
+											</div>
+											<span className="ml-3 text-sm font-medium">{isSoldOutChecked ? "품절" : "재고있음"}</span>
+										</label>
 									</div>
-									<span className="ml-3 text-sm font-medium">{isSoldOutChecked ? "품절" : "재고있음"}</span>
-								</label>
-							</div>
+								</div>
+							)}
 							<h3 className="text-lg font-semibold mb-3">옵션 정보</h3>
 							{selectedDetailItem.attributes && Object.keys(selectedDetailItem.attributes).length > 0 ? (
 								<div className="space-y-4">
