@@ -92,3 +92,42 @@ export const columns: Column[] = [
 		render: formatDateTime,
 	},
 ];
+
+export const pointColumn: Column[] = [
+	{
+		field: "user.userId",
+		label: "사용자ID",
+		visible: true,
+		render: (value) => (!value ? "-" : value),
+	},
+	{
+		field: "user.name",
+		label: "고객명",
+		visible: true,
+		render: (value) => (!value ? "-" : value),
+	},
+	{
+		field: "user.email",
+		label: "고객이메일",
+		visible: true,
+		render: (value) => (!value ? "-" : value),
+	},
+	{
+		field: "points",
+		label: "변동",
+		visible: true,
+		render: (value) => (!value ? "-" : value),
+	},
+	{
+		field: "description",
+		label: "변동사유",
+		visible: true,
+		render: (value) => (!value ? "-" : value),
+	},
+	{
+		field: "createdAt",
+		label: "변동일",
+		visible: true,
+		render: formatDateTime,
+	},
+];
