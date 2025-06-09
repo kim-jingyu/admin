@@ -10,12 +10,16 @@ import { toast } from "react-toastify";
 import ShortFieldViewer from "share/Editor/shortFieldViewer";
 import ShortWriteForm from "share/Editor/shortWriteForm";
 import { isEmptyOps } from "utils/helper";
+import { uploadCdnImg } from "utils/file";
 
 const CategoryTranslation = () => {
 	const { categoryId } = useParams();
 	const navigate = useNavigate();
 	const [categoryInfo, setCategoryInfo] = useState(null);
-	const [translatedInfo, setTranslatedInfo] = useState({ name: "" }); // , imageUrl: ""
+	const [translatedInfo, setTranslatedInfo] = useState({
+		name: "",
+		measurementImageUrl: ""
+	});
 	const [isTranslationExists, setIsTranslationExists] = useState(false);
 
 	useEffect(() => {
@@ -46,7 +50,7 @@ const CategoryTranslation = () => {
 			const response = await authClient.get(`/category-translations/${categoryId}/${DEFAULT_LOCALE}`);
 			setTranslatedInfo({
 				name: response.data.data.name || "",
-				// imageUrl: response.data.data.translatedImageUrl || "",
+				measurementImageUrl: response.data.data.measurementImageUrl || "",
 			});
 			setIsTranslationExists(true);
 		} catch (error) {
@@ -55,10 +59,32 @@ const CategoryTranslation = () => {
 		}
 	};
 
+	const uploadImage = async (file) => {
+		try {
+			return await uploadCdnImg(file, "category");
+		} catch (error) {
+			console.error("이미지 업로드 중 오류가 발생했습니다:", error);
+			toast.error("이미지 업로드에 실패했습니다.");
+			return null;
+		}
+	};
+
+	const handleMeasurementImageUpload = async (e) => {
+		const file = e.target.files[0];
+		if (file) {
+			const uploadedUrl = await uploadImage(file);
+			if (uploadedUrl) {
+				setTranslatedInfo(prev => ({
+					...prev,
+					measurementImageUrl: uploadedUrl
+				}));
+			}
+		}
+	};
+
 	// ✅ 데이터 저장 (POST or PUT 자동 선택)
 	const onSave = async () => {
 		if (isEmptyOps(translatedInfo.name)) {
-			// || isEmptyOps(translatedInfo.imageUrl)
 			toast.warn("모든 변수를 입력해주세요.");
 			return false;
 		}
@@ -67,7 +93,7 @@ const CategoryTranslation = () => {
 			categoryId: parseInt(categoryId),
 			locale: DEFAULT_LOCALE,
 			name: translatedInfo.name,
-			// imageUrl: translatedInfo.imageUrl,
+			measurementImageUrl: translatedInfo.measurementImageUrl,
 		};
 
 		try {
@@ -107,7 +133,16 @@ const CategoryTranslation = () => {
 								<Card>
 									<div className="p-2">
 										<ShortFieldViewer field="name" value={categoryInfo?.name} withPapago={true} />
-										{/* <ShortFieldViewer field="imageUrl" value={categoryInfo?.imageUrl} /> */}
+										{categoryInfo?.measurementImageUrl && (
+											<div className="mt-4">
+												<div className="text-sm font-medium text-gray-700 mb-2">치수 가이드 이미지</div>
+												<img
+													src={categoryInfo.measurementImageUrl}
+													alt="Measurement Guide"
+													className="w-64 h-64 object-cover rounded-lg shadow-sm"
+												/>
+											</div>
+										)}
 									</div>
 								</Card>
 							</div>
@@ -127,14 +162,29 @@ const CategoryTranslation = () => {
 											showFieldLabel={true}
 											showCopyButton={true}
 										/>
-										{/* <ShortWriteForm
-											field="imageUrl"
-											value={translatedInfo.imageUrl}
-											placeholder={categoryInfo?.imageUrl}
-											onDataChanged={onFormDataChanged}
-											showFieldLabel={true}
-											showCopyButton={true}
-										/> */}
+										<div className="mt-4">
+											<div className="text-sm font-medium text-gray-700 mb-2">치수 가이드 이미지</div>
+											{translatedInfo.measurementImageUrl && (
+												<div className="mb-2">
+													<img
+														src={translatedInfo.measurementImageUrl}
+														alt="Measurement Guide"
+														className="w-64 h-64 object-cover rounded-lg shadow-sm"
+													/>
+												</div>
+											)}
+											<input
+												type="file"
+												accept="image/*"
+												onChange={handleMeasurementImageUpload}
+												className="block w-full text-sm text-gray-500
+												file:mr-4 file:py-2 file:px-4
+												file:rounded-md file:border-0
+												file:text-sm file:font-semibold
+												file:bg-blue-50 file:text-blue-700
+												hover:file:bg-blue-100"
+											/>
+										</div>
 									</div>
 								</Card>
 							</div>
