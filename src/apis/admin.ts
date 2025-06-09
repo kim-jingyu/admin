@@ -161,4 +161,24 @@ export namespace AdminClient {
 		link.remove();
 		window.URL.revokeObjectURL(downloadUrl);
 	};
+
+	export const updateIsDisplayed = async (body: { isDisplayed: boolean }, productId: string | number) => {
+		try {
+			const ret = await authClient.patch(`/products/${productId}/display`, body);
+			const infos = ret.data.data.items;
+			return infos;
+		} catch (error) {
+			console.error("활성화 상태 변경 실패:", error);
+		}
+	};
+
+	export const updateIsSoldOut = async (body: { isSoldOut: boolean }, productId: string | number) => {
+		try {
+			const ret = await authClient.patch(`/products/${productId}/sold-out`, body);
+			const infos = ret.data.data.items;
+			return infos;
+		} catch (error) {
+			console.error("품절 상태 변경 실패:", error);
+		}
+	};
 }
