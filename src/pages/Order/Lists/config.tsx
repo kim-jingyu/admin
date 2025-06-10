@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { STORE_DOMAIN } from "common/config";
 import { getOrderItemStatusLabel } from "common/labels";
 import { Column } from "components/Table/Simple";
-import { formatDateTime, formatDollar } from "components/Table/Simple/presets";
+import { formatDateTime } from "components/Table/Simple/presets";
 import React from "react";
 import { Link } from "react-router-dom";
 import { mapOrderStatus } from "share/enum/order-status.enum";
