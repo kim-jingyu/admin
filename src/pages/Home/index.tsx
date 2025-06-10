@@ -8,7 +8,19 @@ const Home = () => {
         allProductsCount: number;
         onSaleProductsCount: number;
         paidOrdersCount: number;
+        deliveredOrdersCount: number;
+        canceledOrdersCount: number;
+        confirmedOrdersCount: number;
+        exchangedOrdersCount: number;
+        shippedOrdersCount: number;
+        returnedOrdersCount: number;
+        pendingOrdersCount: number;
         paidOrdersPrice: number;
+        pendingOrdersPrice: number;
+        shippedOrdersPrice: number;
+        returnedOrdersPrice: number;
+        canceledOrdersPrice: number;
+        exchangedOrdersPrice: number;
         commissionInfo: Array<{
             yearMonth: string;
             sellers: Record<string, number>;
@@ -29,6 +41,13 @@ const Home = () => {
         }
     };
 
+    const Card = ({ title, value }: { title: string; value: number | string }) => (
+        <div className="bg-white shadow rounded-lg p-6 text-center">
+            <h3 className="text-gray-500 text-sm">{title}</h3>
+            <p className="text-2xl font-bold text-black">{value ?? 0}</p>
+        </div>
+    );
+
     return (
         <div className="mx-auto max-w-screen-lg px-4 py-8">
             {dashboardData ? (
@@ -39,27 +58,33 @@ const Home = () => {
                         </h1>
                     </div>
 
+                    <h2 className="text-xl font-semibold text-gray-800 mb-2">📌 기본 정보</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8">
+                        <Card title="👥 등록된 Seller 수" value={dashboardData.sellerCount} />
+                        <Card title="📦 등록된 상품 수" value={dashboardData.allProductsCount} />
+                        <Card title="🛒 판매중인 상품 수" value={dashboardData.onSaleProductsCount} />
+                    </div>
+
+                    <h2 className="text-xl font-semibold text-gray-800 mb-2">📦 주문 건수</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8">
+                        <Card title="🕓 결제 대기 중" value={dashboardData.pendingOrdersCount} />
+                        <Card title="💳 결제 완료" value={dashboardData.paidOrdersCount} />
+                        <Card title="🚚 배송 중" value={dashboardData.shippedOrdersCount} />
+                        <Card title="✅ 배송 완료" value={dashboardData.deliveredOrdersCount} />
+                        <Card title="🏁 구매 확정" value={dashboardData.confirmedOrdersCount} />
+                        <Card title="🔁 교환 요청" value={dashboardData.exchangedOrdersCount} />
+                        <Card title="📥 반품 요청" value={dashboardData.returnedOrdersCount} />
+                        <Card title="❌ 주문 취소" value={dashboardData.canceledOrdersCount} />
+                    </div>
+
+                    <h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                        <div className="bg-white shadow rounded-lg p-6 text-center">
-                            <h3 className="text-gray-500 text-sm">등록된 Seller 수</h3>
-                            <p className="text-2xl font-bold text-black">{dashboardData.sellerCount ?? 0}</p>
-                        </div>
-                        <div className="bg-white shadow rounded-lg p-6 text-center">
-                            <h3 className="text-gray-500 text-sm">등록된 상품 수</h3>
-                            <p className="text-2xl font-bold text-black">{dashboardData.allProductsCount ?? 0}</p>
-                        </div>
-                        <div className="bg-white shadow rounded-lg p-6 text-center">
-                            <h3 className="text-gray-500 text-sm">판매중인 상품 수</h3>
-                            <p className="text-2xl font-bold text-black">{dashboardData.onSaleProductsCount ?? 0}</p>
-                        </div>
-                        <div className="bg-white shadow rounded-lg p-6 text-center">
-                            <h3 className="text-gray-500 text-sm">결제 건수</h3>
-                            <p className="text-2xl font-bold text-black">{dashboardData.paidOrdersCount ?? 0}</p>
-                        </div>
-                        <div className="bg-white shadow rounded-lg p-6 text-center col-span-1 sm:col-span-2 md:col-span-1">
-                            <h3 className="text-gray-500 text-sm">결제 금액</h3>
-                            <p className="text-2xl font-bold text-black">{(dashboardData.paidOrdersPrice ?? 0).toLocaleString()}원</p>
-                        </div>
+                        <Card title="💰 결제 금액" value={`${(dashboardData.paidOrdersPrice ?? 0).toLocaleString()}원`} />
+                        <Card title="💸 결제 대기 금액" value={`${(dashboardData.pendingOrdersPrice ?? 0).toLocaleString()}원`} />
+                        <Card title="📤 배송 중 금액" value={`${(dashboardData.shippedOrdersPrice ?? 0).toLocaleString()}원`} />
+                        <Card title="📥 반품 금액" value={`${(dashboardData.returnedOrdersPrice ?? 0).toLocaleString()}원`} />
+                        <Card title="🚫 취소 금액" value={`${(dashboardData.canceledOrdersPrice ?? 0).toLocaleString()}원`} />
+                        <Card title="🔁 교환 금액" value={`${(dashboardData.exchangedOrdersPrice ?? 0).toLocaleString()}원`} />
                     </div>
 
                     <div>
