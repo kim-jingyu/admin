@@ -1,3 +1,4 @@
+import { ProductStatusToKoEnum } from "common/enums";
 import { InputFormat } from "components/Form/Input";
 import { Column } from "components/Table/Simple";
 import { formatBoolean, formatDate, formatDateTime, formatDollar } from "components/Table/Simple/presets";
@@ -86,6 +87,9 @@ export const columns: Column[] = [
 		field: "status",
 		label: "상태",
 		visible: true,
+		render: (value, field, row) => {
+			return ProductStatusToKoEnum[value];
+		},
 	},
 	{
 		field: "quantity",
