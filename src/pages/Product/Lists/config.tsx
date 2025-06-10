@@ -1,6 +1,6 @@
 import { InputFormat } from "components/Form/Input";
 import { Column } from "components/Table/Simple";
-import { formatBoolean, formatDate, formatDateTime, formatDollar } from "components/Table/Simple/presets";
+import { formatBoolean, formatDate, formatDateTime, formatDollar, formatYen } from "components/Table/Simple/presets";
 import { ellipsisString } from "utils/strUtil";
 
 export const columns: Column[] = [
@@ -59,17 +59,17 @@ export const columns: Column[] = [
 		creatable: true,
 		editable: true,
 		format: InputFormat.NUMBER,
-		render: formatDollar,
+		render: formatYen,
 		align: "right",
 	},
 	{
 		field: "discountPrice",
-		label: "할인가",
+		label: "할인금액",
 		visible: true,
 		creatable: true,
 		editable: true,
 		format: InputFormat.NUMBER,
-		render: formatDollar,
+		render: formatYen,
 		align: "right",
 	},
 	{

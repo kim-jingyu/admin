@@ -284,11 +284,11 @@ const ProductTranslation = () => {
 							<div className="grid grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
 								<div>
 									<div className="text-sm text-gray-500">정상가</div>
-									<div className="text-lg font-semibold">{Number(productData?.price).toLocaleString()}원</div>
+									<div className="text-lg font-semibold">{Number(productData?.price).toLocaleString()}엔</div>
 								</div>
 								<div>
-									<div className="text-sm text-gray-500">할인가</div>
-									<div className="text-lg font-semibold text-red-600">{Number(productData?.discountPrice).toLocaleString()}원</div>
+									<div className="text-sm text-gray-500">할인금액</div>
+									<div className="text-lg font-semibold text-red-600">{Number(productData?.discountPrice).toLocaleString()}엔</div>
 								</div>
 								<div>
 									<div className="text-sm text-gray-500">재고</div>
