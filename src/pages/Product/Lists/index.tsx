@@ -14,6 +14,8 @@ import { useProductParams } from "contexts/ProductParamContext";
 import { useLocation } from "react-router-dom";
 import { ellipsisString } from "utils/strUtil";
 import Modal from "components/Modal";
+import { AdminClient } from "apis/admin";
+import { ProductStatusEnum } from "common/enums";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -25,6 +27,9 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
+	const [isActiveChecked, setIsActiveChecked] = useState(null);
+	const [isSoldOutChecked, setIsSoldOutChecked] = useState(null);
+	const [status, setStatus] = useState(null);
 	const location = useLocation();
 	const navigate = useNavigate();
 
@@ -165,12 +170,19 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setSelectedDetailItem(row);
 		setShowDetailModal(true);
 		try {
-			const res = await authClient.get(`/product-attributes/products/auto/${row.id}`);
-			const parsed = parseOptions(res.data.data);
+			const [productAttributes, product] = await Promise.all([
+				authClient.get(`/product-attributes/products/auto/${row.id}`),
+				authClient.get(`/products/${row.id}`),
+			]);
+			const parsed = parseOptions(productAttributes.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
+				id: row.id,
 				attributes: parsed,
 			});
+			setIsActiveChecked(product.data.data.isDisplayed);
+			setIsSoldOutChecked(product.data.data.isSoldOut);
+			setStatus(product.data.data.status);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
 			alert("상세 정보를 불러오는 데 실패했습니다.");
@@ -180,27 +192,27 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const columnInfosWithTask: Column[] = [
 		...(!location.pathname.includes("/all-version")
 			? [
-				{
-					field: "task",
-					label: "작업",
-					visible: true,
-					render: (_value: any, _field: string, row: any) => (
-						<IconButton
-							paddingClassName="px-2 py-1"
-							onButtonClicked={() =>
-								navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
-									state: {
-										from: location.pathname.includes("/approval") ? "approval" : "lists",
-									},
-								})
-							}
-						>
-							<div className="text-xs">상품번역</div>
-						</IconButton>
-					),
-					align: "center" as const,
-				},
-			]
+					{
+						field: "task",
+						label: "작업",
+						visible: true,
+						render: (_value: any, _field: string, row: any) => (
+							<IconButton
+								paddingClassName="px-2 py-1"
+								onButtonClicked={() =>
+									navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
+										state: {
+											from: location.pathname.includes("/approval") ? "approval" : "lists",
+										},
+									})
+								}
+							>
+								<div className="text-xs">상품번역</div>
+							</IconButton>
+						),
+						align: "center" as const,
+					},
+			  ]
 			: []),
 		// ...(location.pathname.includes("/lists") ?
 		{
@@ -247,6 +259,17 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		return result;
 	};
 
+	const updateActiveStatus = async (isDisplayed: boolean, productId: number) => {
+		return AdminClient.updateIsDisplayed({ isDisplayed }, productId);
+	};
+
+	const updateSoldOutStatus = async (isSoldOut: boolean, productId: number) => {
+		return AdminClient.updateIsSoldOut({ isSoldOut }, productId);
+	};
+	const updateStatus = async (status: ProductStatusEnum, productId: number) => {
+		return AdminClient.updateStatus({ status }, productId);
+	};
+
 	return (
 		<Card>
 			<div className="p-3">
@@ -268,6 +291,87 @@ export default function ProductLists({ disableStatusFilter = false }) {
 					<div className="p-4 space-y-6">
 						{/* 옵션 정보 섹션 */}
 						<div>
+							{location.pathname.includes("/list") && (
+								<div>
+									<h3 className="text-lg font-semibold mb-3">상품 상태 옵션</h3>
+									<div className="flex justify-start gap-4 mb-6 bg-gray-50 p-4 rounded-lg">
+										<label className="flex items-center cursor-pointer">
+											<input
+												type="checkbox"
+												checked={isActiveChecked ?? false}
+												onChange={async () => {
+													const next = !isActiveChecked;
+													setIsActiveChecked(next);
+													const productId = selectedDetailItem.id;
+													await updateActiveStatus(next, productId);
+												}}
+												className="sr-only"
+											/>
+											<div
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isActiveChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
+											>
+												<div
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isActiveChecked ? "translate-x-4" : ""
+													}`}
+												></div>
+											</div>
+											<span className="ml-3 text-sm font-medium">{isActiveChecked ? "활성화" : "비활성화"}</span>
+										</label>
+										<label className="flex items-center cursor-pointer">
+											<input
+												type="checkbox"
+												checked={isActiveChecked ?? false}
+												onChange={async () => {
+													const next = !isSoldOutChecked;
+													setIsSoldOutChecked(next);
+													const productId = selectedDetailItem.id;
+													await updateSoldOutStatus(next, productId);
+												}}
+												className="sr-only"
+											/>
+											<div
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
+											>
+												<div
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isSoldOutChecked ? "translate-x-4" : ""
+													}`}
+												></div>
+											</div>
+											<span className="ml-3 text-sm font-medium">{isSoldOutChecked ? "품절" : "재고있음"}</span>
+										</label>
+										<div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
+											{/* 드롭다운 */}
+											<select
+												className="ml-2 px-2 py-1 pr-8 border rounded appearance-none"
+												value={status}
+												onChange={async (e) => {
+													const nextStatus = e.target.value;
+													setStatus(nextStatus);
+												}}
+											>
+												<option value="ON_SALE">판매중</option>
+												<option value="SALE_STOPPED">판매중지</option>
+												<option value="SALE_ENDED">판매종료</option>
+											</select>
+											<button
+												className="px-3 py-1 bg-pink-400 text-white rounded hover:bg-pink-500 active:bg-pink-600 transition-colors shadow-sm"
+												onClick={async () => {
+													const productId = selectedDetailItem.id;
+													await updateStatus(ProductStatusEnum[status], productId);
+												}}
+											>
+												저장
+											</button>
+										</div>
+									</div>
+								</div>
+							)}
 							<h3 className="text-lg font-semibold mb-3">옵션 정보</h3>
 							{selectedDetailItem.attributes && Object.keys(selectedDetailItem.attributes).length > 0 ? (
 								<div className="space-y-4">
@@ -304,7 +408,10 @@ export default function ProductLists({ disableStatusFilter = false }) {
 											{value.measurements && value.measurements.length > 0 ? (
 												<div className="grid grid-cols-2 gap-2">
 													{value.measurements.map((measurement) => (
-														<div key={measurement.measurementValueId} className="bg-white p-2 rounded-md border border-gray-200">
+														<div
+															key={measurement.measurementValueId}
+															className="bg-white p-2 rounded-md border border-gray-200"
+														>
 															<p className="text-sm text-gray-600">{measurement.field.name}</p>
 															<p className="text-sm font-medium">{measurement.value}</p>
 														</div>
@@ -318,7 +425,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 								</div>
 							) : (
 								<p className="text-gray-500 text-sm">사이즈 측정 정보가 없습니다.</p>
-							)}
+							)}{" "}
 						</div>
 					</div>
 				</Modal>
