@@ -4,6 +4,7 @@ import { Cookies } from "react-cookie";
 import { toast } from "react-toastify";
 import { tryAssignDevAuthCookie } from "./common";
 import authClient from "./auth";
+import { ProductStatusEnum } from "common/enums";
 
 const cookies = new Cookies();
 
@@ -175,6 +176,16 @@ export namespace AdminClient {
 	export const updateIsSoldOut = async (body: { isSoldOut: boolean }, productId: string | number) => {
 		try {
 			const ret = await authClient.patch(`/products/${productId}/sold-out`, body);
+			const infos = ret.data.data.items;
+			return infos;
+		} catch (error) {
+			console.error("품절 상태 변경 실패:", error);
+		}
+	};
+
+	export const updateStatus = async (body: { status: ProductStatusEnum }, productId: string | number) => {
+		try {
+			const ret = await authClient.patch(`/products/${productId}/status`, body);
 			const infos = ret.data.data.items;
 			return infos;
 		} catch (error) {

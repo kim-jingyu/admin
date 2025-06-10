@@ -15,6 +15,7 @@ import { useLocation } from "react-router-dom";
 import { ellipsisString } from "utils/strUtil";
 import Modal from "components/Modal";
 import { AdminClient } from "apis/admin";
+import { ProductStatusEnum } from "common/enums";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -28,6 +29,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [isActiveChecked, setIsActiveChecked] = useState(null);
 	const [isSoldOutChecked, setIsSoldOutChecked] = useState(null);
+	const [status, setStatus] = useState(null);
 	const location = useLocation();
 	const navigate = useNavigate();
 
@@ -180,6 +182,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			});
 			setIsActiveChecked(product.data.data.isDisplayed);
 			setIsSoldOutChecked(product.data.data.isSoldOut);
+			setStatus(product.data.data.status);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
 			alert("상세 정보를 불러오는 데 실패했습니다.");
@@ -263,6 +266,9 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const updateSoldOutStatus = async (isSoldOut: boolean, productId: number) => {
 		return AdminClient.updateIsSoldOut({ isSoldOut }, productId);
 	};
+	const updateStatus = async (status: ProductStatusEnum, productId: number) => {
+		return AdminClient.updateStatus({ status }, productId);
+	};
 
 	return (
 		<Card>
@@ -314,7 +320,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 											</div>
 											<span className="ml-3 text-sm font-medium">{isActiveChecked ? "활성화" : "비활성화"}</span>
 										</label>
-
 										<label className="flex items-center cursor-pointer">
 											<input
 												type="checkbox"
@@ -340,6 +345,30 @@ export default function ProductLists({ disableStatusFilter = false }) {
 											</div>
 											<span className="ml-3 text-sm font-medium">{isSoldOutChecked ? "품절" : "재고있음"}</span>
 										</label>
+										<div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
+											{/* 드롭다운 */}
+											<select
+												className="ml-2 px-2 py-1 pr-8 border rounded appearance-none"
+												value={status}
+												onChange={async (e) => {
+													const nextStatus = e.target.value;
+													setStatus(nextStatus);
+												}}
+											>
+												<option value="ON_SALE">판매중</option>
+												<option value="SALE_STOPPED">판매중지</option>
+												<option value="SALE_ENDED">판매종료</option>
+											</select>
+											<button
+												className="px-3 py-1 bg-pink-400 text-white rounded hover:bg-pink-500 active:bg-pink-600 transition-colors shadow-sm"
+												onClick={async () => {
+													const productId = selectedDetailItem.id;
+													await updateStatus(ProductStatusEnum[status], productId);
+												}}
+											>
+												저장
+											</button>
+										</div>
 									</div>
 								</div>
 							)}
