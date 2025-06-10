@@ -15,8 +15,10 @@ const Home = () => {
         shippedOrdersCount: number;
         returnedOrdersCount: number;
         pendingOrdersCount: number;
+        deliveryFailedOrdersCount: number;
         paidOrdersPrice: number;
         pendingOrdersPrice: number;
+        deliveryFailedOrdersPrice: number;
         shippedOrdersPrice: number;
         returnedOrdersPrice: number;
         canceledOrdersPrice: number;
@@ -71,6 +73,7 @@ const Home = () => {
                         <Card title="💳 결제 완료" value={dashboardData.paidOrdersCount} />
                         <Card title="🚚 배송 중" value={dashboardData.shippedOrdersCount} />
                         <Card title="✅ 배송 완료" value={dashboardData.deliveredOrdersCount} />
+                        <Card title="🚫 배송 실패" value={dashboardData.deliveryFailedOrdersCount} />
                         <Card title="🏁 구매 확정" value={dashboardData.confirmedOrdersCount} />
                         <Card title="🔁 교환 요청" value={dashboardData.exchangedOrdersCount} />
                         <Card title="📥 반품 요청" value={dashboardData.returnedOrdersCount} />
@@ -82,8 +85,9 @@ const Home = () => {
                         <Card title="💰 결제 금액" value={`${(dashboardData.paidOrdersPrice ?? 0).toLocaleString()}원`} />
                         <Card title="💸 결제 대기 금액" value={`${(dashboardData.pendingOrdersPrice ?? 0).toLocaleString()}원`} />
                         <Card title="📤 배송 중 금액" value={`${(dashboardData.shippedOrdersPrice ?? 0).toLocaleString()}원`} />
+                        <Card title="🚫 배송 실패 금액" value={`${(dashboardData.deliveryFailedOrdersPrice ?? 0).toLocaleString()}원`} />
                         <Card title="📥 반품 금액" value={`${(dashboardData.returnedOrdersPrice ?? 0).toLocaleString()}원`} />
-                        <Card title="🚫 취소 금액" value={`${(dashboardData.canceledOrdersPrice ?? 0).toLocaleString()}원`} />
+                        <Card title="❌ 취소 금액" value={`${(dashboardData.canceledOrdersPrice ?? 0).toLocaleString()}원`} />
                         <Card title="🔁 교환 금액" value={`${(dashboardData.exchangedOrdersPrice ?? 0).toLocaleString()}원`} />
                     </div>
 
