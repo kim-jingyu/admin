@@ -11,6 +11,12 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { sellerListColumns } from "./config";
 
+interface FilterParams {
+	status?: string;
+	page: number;
+	limit: number;
+}
+
 const SellerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
@@ -24,21 +30,27 @@ const SellerList = () => {
 		{ name: "숨김 스토어", value: "BLIND" },
 	];
 
-	const fetchData = async () => {
-		try {
-			const params: Record<string, any> = {};
-			if (status) params.status = status;
-			const ret = await authClient.get(`/sellers`, { params });
-			return {
-				items: ret.data.data.items,
-				page: 1,
-				total: ret.data.data.total,
-			};
-		} catch (e) {
-			console.error("[fetchData] error", e);
-			return voidPagingTableData;
-		}
-	};
+	const fetchData = useCallback(
+		async (page: number, limit: number) => {
+			try {
+				const params: FilterParams = {
+					page,
+					limit,
+				};
+				if (status) params.status = status;
+				const ret = await authClient.get(`/sellers`, { params });
+				return {
+					items: ret.data.data.items,
+					page: ret.data.data.page,
+					total: ret.data.data.total,
+				};
+			} catch (e) {
+				console.error("[fetchData] error", e);
+				return voidPagingTableData;
+			}
+		},
+		[status],
+	);
 
 	const onDelete = async (data) => {
 		const ok = window.confirm("정말로 이 판매자를 삭제하시겠습니까?");
@@ -131,6 +143,7 @@ const SellerList = () => {
 					isCrudable={true}
 					isEditable={false}
 					onDelete={onDelete}
+					windowSize={30}
 				/>
 			</div>
 		</Card>
