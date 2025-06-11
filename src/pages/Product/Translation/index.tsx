@@ -42,7 +42,7 @@ const ProductTranslation = () => {
 
 	const fetchProductData = async () => {
 		try {
-			const response = await authClient.get(`/products/${productId}`);
+			const response = await authClient.get(`/products/productId/${productId}`);
 			const product = response.data.data;
 
 			setProductData(product);
@@ -190,9 +190,9 @@ const ProductTranslation = () => {
 			prevOptions.map((option) =>
 				option.optionId === optionId
 					? {
-						...option,
-						values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
-					}
+							...option,
+							values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
+					  }
 					: option,
 			),
 		);
@@ -261,11 +261,7 @@ const ProductTranslation = () => {
 							<div className="space-y-4">
 								<div className="flex items-center space-x-4">
 									{productData?.mainImage && (
-										<img
-											src={productData.mainImage}
-											alt="상품 이미지"
-											className="w-32 h-32 object-cover rounded-lg"
-										/>
+										<img src={productData.mainImage} alt="상품 이미지" className="w-32 h-32 object-cover rounded-lg" />
 									)}
 									<div className="flex-1">
 										<div className="grid grid-cols-2 gap-2 text-sm">
@@ -274,9 +270,13 @@ const ProductTranslation = () => {
 											<div className="text-gray-500">버전</div>
 											<div>{productData?.version}</div>
 											<div className="text-gray-500">판매자</div>
-											<div>{productData?.seller?.name} (ID: {productData?.seller?.sellerId})</div>
+											<div>
+												{productData?.seller?.name} (ID: {productData?.seller?.sellerId})
+											</div>
 											<div className="text-gray-500">카테고리</div>
-											<div>{productData?.category?.name} (ID: {productData?.category?.categoryId})</div>
+											<div>
+												{productData?.category?.name} (ID: {productData?.category?.categoryId})
+											</div>
 										</div>
 									</div>
 								</div>
@@ -300,13 +300,7 @@ const ProductTranslation = () => {
 							<div className="mt-4">
 								<div className="flex overflow-x-auto space-x-4 pb-4">
 									{productData.images.map((image, index: number) => (
-										<a
-											key={index}
-											href={image.url}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="flex-none"
-										>
+										<a key={index} href={image.url} target="_blank" rel="noopener noreferrer" className="flex-none">
 											<img
 												src={image.url}
 												alt={`상품 이미지 ${index + 1}`}
