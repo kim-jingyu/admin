@@ -172,7 +172,7 @@ const menus = [
 		title: "통계",
 		subMenus: [
 			{
-				title: "판매분석",
+				title: "매출통계",
 				to: "/statistics/sales",
 			},
 			{
