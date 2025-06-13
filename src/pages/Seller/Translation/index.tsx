@@ -59,7 +59,6 @@ const SellerTranslation = () => {
 	}, [translatedFields]);
 
 	const onSave = async () => {
-		console.log(translatedFields);
 		if (!translatedFields || translatedFields.some((field) => field.translatedValue === "" || isEmptyOps(field.translatedValue))) {
 			toast.warn("모든 변수를 입력해주세요.");
 			return false;
@@ -70,11 +69,9 @@ const SellerTranslation = () => {
 			name: translatedFields.find((item) => item.key === "name")?.translatedValue,
 			description: translatedFields.find((item) => item.key === "description")?.translatedValue,
 		};
-		console.log(data);
 		// put
 		try {
 			const ret = await authClient.put(`/seller-translations/sellers/${sellerId}`, data);
-			console.log(ret);
 			toast.success("저장이 완료되었습니다.");
 			return true;
 		} catch (e) {
@@ -85,7 +82,6 @@ const SellerTranslation = () => {
 	};
 	const onFormDataChanged = (data) => {
 		setTranslatedFields((prevFields) => {
-			console.log("@@@", prevFields);
 			if (!prevFields || prevFields.length === 0) {
 				return prevFields;
 			}
@@ -161,7 +157,8 @@ const SellerTranslation = () => {
 							<Button
 								onButtonClicked={() => {
 									navigate(-1);
-								}}>
+								}}
+							>
 								뒤로가기
 							</Button>
 						</div>
