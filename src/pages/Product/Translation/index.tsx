@@ -323,7 +323,7 @@ const ProductTranslation = () => {
 										<ShortFieldViewer key={field.key} value={field.original} field={field.key} withPapago={true} />
 									))}
 									<h2 className="font-semibold text-sm">contents</h2>
-									<QuillEditor uid="original" readOnly={true} initialContents={originalContents} />
+									<QuillEditor uid="original" readOnly={true} initialContents={originalContents} withPapago={true} />
 								</div>
 							</Card>
 						</div>
