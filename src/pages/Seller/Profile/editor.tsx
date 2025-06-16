@@ -24,7 +24,6 @@ const EditSellerProfile = () => {
 		bankAccount: "",
 		bankHolder: "",
 		status: "ACTIVE",
-		isActive: true,
 	});
 	const navigate = useNavigate();
 	const { sellerId } = useParams();
@@ -255,35 +254,12 @@ const EditSellerProfile = () => {
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 							>
 								<option value="">없음</option>
-								<option value="ACTIVE">ACTIVE</option>
-								<option value="REJECTED">REJECTED</option>
-								<option value="PENDING">PENDING</option>
-								<option value="BLIND">BLIND</option>
+								<option value="ACTIVE">활성화</option>
+								<option value="INACTIVE">비활성화</option>
+								<option value="REJECTED">승인거절</option>
+								<option value="PENDING">승인대기</option>
+								<option value="BLIND">숨김</option>
 							</select>
-						</div>
-						{/* 활성화 토글 (예쁜 박스) */}
-						<div className="flex items-center mt-6">
-							<div className="flex items-center rounded-lg bg-gray-50 px-4 py-3 shadow-inner">
-								<label htmlFor="isActive" className="block text-sm font-medium text-gray-700 mr-3">
-									활성화
-								</label>
-								<button
-									type="button"
-									onClick={() => setProfile({ ...profile, isActive: !profile.isActive })}
-									className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-										profile.isActive ? "bg-rose-600" : "bg-gray-300"
-									}`}
-									tabIndex={0}
-									aria-pressed={profile.isActive}
-								>
-									<span
-										className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-											profile.isActive ? "translate-x-6" : "translate-x-1"
-										}`}
-									/>
-								</button>
-								<span className="ml-3 text-sm font-medium text-gray-700">{profile.isActive ? "활성" : "비활성"}</span>
-							</div>
 						</div>
 					</div>
 
