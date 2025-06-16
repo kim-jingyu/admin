@@ -2,6 +2,8 @@ import React, { useEffect } from "react";
 import { useQuill } from "react-quilljs";
 import "quill/dist/quill.snow.css";
 import styles from "./QuillEditor.module.scss";
+import IconButton from "components/Form/Button/Icon";
+import papagoIcon from "assets/logo/papago.png";
 
 // Props 타입 정의
 interface QuillEditorProps {
@@ -10,6 +12,7 @@ interface QuillEditorProps {
 	initialContents?: any; // 초기 내용
 	readOnly?: boolean; // 읽기 전용 여부
 	placeholder?: string; // Placeholder 텍스트
+	withPapago?: boolean;
 }
 
 const QuillEditor: React.FC<QuillEditorProps> = ({
@@ -18,6 +21,7 @@ const QuillEditor: React.FC<QuillEditorProps> = ({
 	initialContents = [],
 	readOnly = false,
 	placeholder = "내용을 입력하세요...",
+	withPapago = false,
 }) => {
 	const { quill, quillRef } = useQuill({
 		modules: {
@@ -114,8 +118,30 @@ const QuillEditor: React.FC<QuillEditorProps> = ({
 				</div>
 			)}
 
-			{/* 에디터 */}
-			<div ref={quillRef} className={styles.editor} />
+			{/* 에디터 + 파파고 버튼을 감싸는 래퍼 */}
+			<div className="relative">
+				<div ref={quillRef} className={styles.editor} />
+				{withPapago && (
+					<div className="absolute top-[4px] right-[6px]">
+						<IconButton
+							paddingClassName="p-[2px]"
+							classNames="align-sub"
+							onButtonClicked={() => {
+								const text = quill ? quill.getText() : "";
+								window.open(
+									`https://papago.naver.com/?sk=ko&tk=ja&hn=0&st=${encodeURIComponent(text)}`,
+									"newWindow",
+									"width=600, height=800, toolbar=no, menubar=no, scrollbars=no, resizable=no, location=no, directories=no, status=no",
+								);
+							}}
+						>
+							<div className="size-6">
+								<img src={papagoIcon} alt="번역" className="w-6 h-6" />
+							</div>
+						</IconButton>
+					</div>
+				)}
+			</div>
 		</div>
 	);
 };
