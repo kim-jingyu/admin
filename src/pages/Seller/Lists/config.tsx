@@ -8,6 +8,7 @@ const statusLabelMap = {
 	REJECTED: "승인거절",
 	ACTIVE: "활성화된 스토어",
 	BLIND: "숨김 스토어",
+	INACTIVE: "비활성화된 스토어",
 };
 
 const getStatusLabel = (status) => {
@@ -38,15 +39,6 @@ export const sellerListColumns: Column[] = [
 		creatable: true,
 		editable: true,
 		render: (value, field, row) => (row.description ? ellipsisString(row.description, 10) : <span className="text-gray-400">No Data</span>),
-	},
-	{
-		field: "isActive",
-		label: "활성화",
-		visible: true,
-		creatable: false,
-		editable: false,
-		render: (value, field, row) =>
-			typeof row.isActive === "boolean" ? row.isActive ? "활성" : "비활성" : <span className="text-gray-400">No Data</span>,
 	},
 	{
 		field: "status",
@@ -224,7 +216,6 @@ export const managerListColumns: Column[] = [
 		render: formatDateTime,
 	},
 ];
-
 
 export const feeListColumns: Column[] = [
 	{
