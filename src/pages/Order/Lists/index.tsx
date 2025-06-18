@@ -9,6 +9,20 @@ import GeneralTaskList from "containers/Task/GeneralTaskList";
 import React, {useCallback, useEffect, useMemo, useState} from "react";
 import {columns} from "./config";
 import {OrderItemStatus, OrderItemStatuses} from "../../../common/enums";
+import {commonClient} from "../../../apis/common";
+import {toast} from "react-toastify";
+
+interface ShippingHistory {
+	orderItemId: number;
+	trackingNumber: string;
+	statusCode: string;
+	statusDesc: string;
+	deliveryCompanyCode: string;
+	deliveryCompanyName: string;
+	packingNo: string;
+	refOrderNo: string;
+	statusDate: Date;
+}
 
 const OrderListPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
@@ -16,6 +30,8 @@ const OrderListPage = () => {
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
 	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([]);
+	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
+	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -115,7 +131,7 @@ const OrderListPage = () => {
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
 		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
 		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED],
-		[OrderItemStatus.DELIVERED]: [OrderItemStatus.RETURN_REQUESTED, OrderItemStatus.EXCHANGE_REQUESTED],
+		[OrderItemStatus.DELIVERED]: [OrderItemStatus.RETURN_REQUESTED, OrderItemStatus.EXCHANGE_REQUESTED, OrderItemStatus.GET_SHIPPING_HISTORY],
 		[OrderItemStatus.CANCEL_REQUESTED]: [
 			OrderItemStatus.CANCELED_PENDING,
 			OrderItemStatus.CANCEL_CHANGE_REASON,
@@ -136,7 +152,7 @@ const OrderListPage = () => {
 		],
 		[OrderItemStatus.EXCHANGE_PICKUP_PENDING]: [OrderItemStatus.EXCHANGE_REDELIVERY],
 		[OrderItemStatus.PENDING]: [],
-		[OrderItemStatus.SHIPPED]: [],
+		[OrderItemStatus.SHIPPED]: [OrderItemStatus.GET_SHIPPING_HISTORY],
 		[OrderItemStatus.CONFIRMED]: [],
 		[OrderItemStatus.CANCELED]: [OrderItemStatus.CANCEL_WITHDRAW],
 		[OrderItemStatus.CANCEL_CHANGE_REASON]: [],
@@ -148,7 +164,8 @@ const OrderListPage = () => {
 		[OrderItemStatus.EXCHANGE_CHANGE_REASON]: [],
 		[OrderItemStatus.EXCHANGE_WITHDRAW]: [],
 		[OrderItemStatus.EXCHANGE_REDELIVERY]: [OrderItemStatus.EXCHANGE_WITHDRAW],
-		[OrderItemStatus.DELIVERY_FAILED]: []
+		[OrderItemStatus.DELIVERY_FAILED]: [],
+		[OrderItemStatus.GET_SHIPPING_HISTORY]: []
 	};
 
 	const getAvailableAdminActions = useCallback(
@@ -166,6 +183,20 @@ const OrderListPage = () => {
 		if (!input) return;
 		await patchAndAlert(url, { orderItemId, [key]: input }, "처리가 완료되었습니다.");
 	};
+
+	const retrieveShippingHistory = async (orderItemId: number) => {
+		try {
+			const response = await commonClient.get(`/shipping/${orderItemId}`);
+			const data = response.data.data;
+			if (response.status === 200) {
+				setShippingHistories(data);
+				setShowHistoryModal(true);
+			}
+		} catch (err) {
+			console.error("[DeliveryManagementPage] Failed to get shipping status history:", err);
+			toast.error(err.response.data.message);
+		}
+	}
 
 	const handleAdminAction = useCallback(
 		async (action: OrderItemStatus, orderItemId: number, status: string) => {
@@ -219,6 +250,11 @@ const OrderListPage = () => {
 						break;
 					}
 
+					case OrderItemStatus.GET_SHIPPING_HISTORY: {
+						await retrieveShippingHistory(orderItemId);
+						break;
+					}
+
 					case OrderItemStatus.CANCEL_CHANGE_REASON:
 						await promptAndPatch("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):", "/order-items/cancel/change-reason", orderItemId, "reason");
 						break;
@@ -244,7 +280,6 @@ const OrderListPage = () => {
 						break;
 				}
 
-				setShowDetailModal(false);
 				setRefreshKey(Date.now().toString());
 			} catch (err) {
 				console.error("[OrderListPage] Admin action failed:", err);
@@ -339,6 +374,25 @@ const OrderListPage = () => {
 						)}
 						<hr />
 						{renderAdminActionButtons(selectedDetailItem.status, selectedDetailItem.orderItemId)}
+					</div>
+				</Modal>
+			)}
+			{showHistoryModal && (
+				<Modal title="배송 내역 조회" onClose={() => setShowHistoryModal(false)}>
+					<div className="p-4 space-y-2 max-h-[400px] overflow-y-auto text-sm text-gray-700">
+						{shippingHistories.length === 0 ? (
+							<div>배송 내역이 없습니다.</div>
+						) : (
+							shippingHistories.map((history, index) => (
+								<div key={index} className="p-2 border rounded bg-gray-50">
+									<div><strong>배송 상태:</strong> {history.statusDesc} ({history.statusCode})</div>
+									<div><strong>배송 일자:</strong> {new Date(history.statusDate).toLocaleString()}</div>
+									<div><strong>택배사:</strong> {history.deliveryCompanyName} ({history.deliveryCompanyCode})</div>
+									<div><strong>운송장 번호:</strong> {history.trackingNumber}</div>
+									<div><strong>참조 주문번호:</strong> {history.refOrderNo}</div>
+								</div>
+							))
+						)}
 					</div>
 				</Modal>
 			)}

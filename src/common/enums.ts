@@ -58,6 +58,7 @@ export enum OrderItemStatus {
 	EXCHANGE_WITHDRAW = "EXCHANGE_WITHDRAW",
 	EXCHANGE_REDELIVERY = "EXCHANGE_REDELIVERY",
 	DELIVERY_FAILED = "DELIVERY_FAILED", // 배송 실패
+	GET_SHIPPING_HISTORY = "GET_SHIPPING_HISTORY", // 배송 내역 조회
 }
 
 export type OrderItemStatusType = {
@@ -90,6 +91,7 @@ export const OrderItemStatuses: OrderItemStatusType[] = [
 	{ code: OrderItemStatus.EXCHANGE_WITHDRAW, label: "교환 철회" },
 	{ code: OrderItemStatus.EXCHANGE_REDELIVERY, label: "재배송 입력" },
 	{ code: OrderItemStatus.DELIVERY_FAILED, label: "배송 실패" },
+	{ code: OrderItemStatus.GET_SHIPPING_HISTORY, label: "배송 내역 조회" },
 ];
 
 export enum OrderActionType {
