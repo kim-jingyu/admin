@@ -11,6 +11,7 @@ import { URI } from "common/path";
 import ProductTranslation from "pages/Product/Translation";
 import { ProductParamProvider } from "contexts/ProductParamContext";
 import { ApprovalProvider } from "contexts/ApprovalContextType";
+import RecommendProductList from "pages/Product/Lists/recommend";
 
 export default () => (
 	<Routes>
@@ -51,5 +52,6 @@ export default () => (
 				}
 			/>
 		</Route>
+		<Route path="/recommend" element={<RecommendProductList />}></Route>
 	</Routes>
 );
