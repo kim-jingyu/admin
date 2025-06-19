@@ -18,10 +18,15 @@ export const applySellerSelectable = (columnInfos: Column[], sellerInfos: any[])
 				...info,
 				label: "판매자",
 				render: (value) => {
-					if (_.isNil(value)) {
+					if (_.isNil(sellerInfos) || _.isNil(value)) {
 						return "";
 					}
-					return value.name || "";
+
+					const target = value;
+					const seller = sellerInfos.find((elm) => {
+						if (elm.sellerId === target.sellerId) return elm;
+					});
+					return seller?.name ?? value.name;
 				},
 				selectable: {
 					getOptions: () => {
