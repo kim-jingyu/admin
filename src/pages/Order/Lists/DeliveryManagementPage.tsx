@@ -7,6 +7,22 @@ import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
 import Button from "components/Form/Button";
 import { columns } from "./config";
+import {SHIPPING_COMPANIES} from "../../../common/constant";
+import {toast} from "react-toastify";
+import axios from "axios";
+import {commonClient} from "../../../apis/common";
+
+interface ShippingHistory {
+	orderItemId: number;
+	trackingNumber: string;
+	statusCode: string;
+	statusDesc: string;
+	deliveryCompanyCode: string;
+	deliveryCompanyName: string;
+	packingNo: string;
+	refOrderNo: string;
+	statusDate: Date;
+}
 
 const DeliveryManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
@@ -14,6 +30,8 @@ const DeliveryManagementPage = () => {
 	const [showModal, setShowModal] = useState(false);
 	const [trackingNumber, setTrackingNumber] = useState("");
 	const [shippingCompany, setShippingCompany] = useState("");
+	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
+	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -73,7 +91,6 @@ const DeliveryManagementPage = () => {
 			});
 			console.log("[DeliveryManagementPage] Tracking updated for orderItemId:", selectedItem.orderItemId);
 			alert("송장 정보가 수정되었습니다.");
-			setShowModal(false);
 			setRefreshKey(Date.now().toString());
 		} catch (err) {
 			console.error("[DeliveryManagementPage] Failed to update tracking:", err);
@@ -140,6 +157,20 @@ const DeliveryManagementPage = () => {
 		}
 	}, [selectedItem]);
 
+	const retrieveShippingHistory = async () => {
+		try {
+			const response = await commonClient.get(`/shipping/${selectedItem.orderItemId}`);
+			const data = response.data.data;
+			if (response.status === 200) {
+				setShippingHistories(data);
+				setShowHistoryModal(true);
+			}
+		} catch (err) {
+			console.error("[DeliveryManagementPage] Failed to get shipping status history:", err);
+			toast.error(err.response.data.message);
+		}
+	}
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -166,21 +197,40 @@ const DeliveryManagementPage = () => {
 						<div>상품명: {selectedItem.product?.name}</div>
 						<div className="space-y-2">
 							{["SHIPPED"].includes(selectedItem.status) && (
-								<input
-									className="w-full border p-2 rounded"
-									value={trackingNumber}
-									onChange={(e) => setTrackingNumber(e.target.value)}
-									placeholder="운송장 번호"
-								/>
+								<div>
+									<label>택배사</label>
+									<select
+										className="w-full border p-2 rounded"
+										value={shippingCompany}
+										onChange={(e) => setShippingCompany(e.target.value)}
+									>
+										<option value="" disabled>
+											택배사를 선택하세요
+										</option>
+										{SHIPPING_COMPANIES.map((c) => (
+											<option key={c} value={c}>
+												{c}
+											</option>
+										))}
+									</select>
+								</div>
 							)}
-
 							{["SHIPPED"].includes(selectedItem.status) && (
-								<input
-									className="w-full border p-2 rounded"
-									value={shippingCompany}
-									onChange={(e) => setShippingCompany(e.target.value)}
-									placeholder="택배사"
-								/>
+								<div>
+									<label>운송장 번호</label>
+									<input
+										type="text"
+										className="w-full border p-2 rounded"
+										value={trackingNumber}
+										onChange={(e) => setTrackingNumber(e.target.value)}
+										placeholder="운송장 번호 입력"
+									/>
+								</div>
+							)}
+						</div>
+						<div className="flex flex-wrap gap-2">
+							{["SHIPPED", "DELIVERED"].includes(selectedItem.status) && (
+								<Button onButtonClicked={retrieveShippingHistory}>배송 내역 조회</Button>
 							)}
 							{["SHIPPED"].includes(selectedItem.status) && (
 								<Button onButtonClicked={submitTrackingUpdate}>송장 수정</Button>
@@ -198,6 +248,25 @@ const DeliveryManagementPage = () => {
 								<Button onButtonClicked={requestManualReturn}>반품 요청 처리</Button>
 							)}
 						</div>
+					</div>
+				</Modal>
+			)}
+			{showHistoryModal && (
+				<Modal title="배송 내역 조회" onClose={() => setShowHistoryModal(false)}>
+					<div className="p-4 space-y-2 max-h-[400px] overflow-y-auto text-sm text-gray-700">
+						{shippingHistories.length === 0 ? (
+							<div>배송 내역이 없습니다.</div>
+						) : (
+							shippingHistories.map((history, index) => (
+								<div key={index} className="p-2 border rounded bg-gray-50">
+									<div><strong>배송 상태:</strong> {history.statusDesc} ({history.statusCode})</div>
+									<div><strong>배송 일자:</strong> {new Date(history.statusDate).toLocaleString()}</div>
+									<div><strong>택배사:</strong> {history.deliveryCompanyName} ({history.deliveryCompanyCode})</div>
+									<div><strong>운송장 번호:</strong> {history.trackingNumber}</div>
+									<div><strong>참조 주문번호:</strong> {history.refOrderNo}</div>
+								</div>
+							))
+						)}
 					</div>
 				</Modal>
 			)}
