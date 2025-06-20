@@ -167,9 +167,12 @@ export const recommendColumns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "statusKo",
+		field: "status",
 		label: "상품상태",
 		visible: true,
+		render: (value, field, row) => {
+			return ProductStatusToKoEnum[row.status];
+		},
 	},
 	{
 		field: "isDisplayed",
