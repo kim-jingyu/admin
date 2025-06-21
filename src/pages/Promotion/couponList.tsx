@@ -10,12 +10,14 @@ import { columns } from "./couponConfig";
 import { MinusIcon, PencilIcon, PlusIcon } from "@heroicons/react/20/solid";
 import Button from "components/Form/Button";
 import Modal from "components/Modal";
-import CouponModal from "./couponModal";
+import CouponModal from "./components/couponModal";
 
 const CouponListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [selectedCoupon, setSelectedCoupon] = useState(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [selectedCouponData, setSelectedCouponData] = useState(null);
+	const [mode, setMode] = useState<"create" | "edit">("create");
 	const fetchData = async (page, limit) => {
 		try {
 			const params = {
@@ -32,6 +34,18 @@ const CouponListPage = () => {
 			console.error("[fetchData] error", e);
 			return voidPagingTableData;
 		}
+	};
+
+	const handleOpenCreateModal = () => {
+		setMode("create");
+		setSelectedCouponData(null);
+		setIsModalOpen(true);
+	};
+
+	const handleOpenEditModal = () => {
+		if (!selectedCouponData) return;
+		setMode("edit");
+		setIsModalOpen(true);
 	};
 	/*
 	const isValidData = (data) => {
@@ -93,21 +107,21 @@ const CouponListPage = () => {
 				discountPercentage: data.discountPercentage !== undefined ? parseFloat(data.discountPercentage) : undefined,
 				minimumOrderAmount: data.minimumOrderAmount !== undefined ? parseFloat(data.minimumOrderAmount) : undefined,
 				maximumDiscountAmount: data.maximumDiscountAmount !== undefined ? parseFloat(data.maximumDiscountAmount) : undefined,
+				maxRedemptionsPerUser: data.perUserLimit !== undefined ? Number(data.perUserLimit) : undefined,
 				sellerId: data.sellerId !== undefined ? parseInt(data.sellerId, 10) : undefined,
 			};
-
-			console.log("test", formattedData);
 			//			if (!isValidData(formattedData)) {
 			//				return;
 			//			}
 			const ret = await authClient.post(`/coupons`, formattedData);
 			toast.success("쿠폰이 성공적으로 저장되었습니다");
 			setRefreshKey(_.uniqueId());
+			return true;
 		} catch (e) {
 			console.error("[onCreate] error", e);
 			toast.error("쿠폰 저장에 실패했습니다");
+			return false;
 		}
-		return true;
 	};
 
 	const onEdit = async (data) => {
@@ -115,6 +129,7 @@ const CouponListPage = () => {
 			if (_.isNil(data.couponId)) {
 				throw new Error("couponId is required");
 			}
+
 			const formattedData = {
 				...data,
 				discountAmount: data.discountAmount !== undefined ? parseFloat(data.discountAmount) : undefined,
@@ -123,6 +138,7 @@ const CouponListPage = () => {
 				maximumDiscountAmount: data.maximumDiscountAmount !== undefined ? parseFloat(data.maximumDiscountAmount) : undefined,
 				sellerId: data.sellerId !== undefined ? parseInt(data.sellerId, 10) : undefined,
 			};
+			console.log(formattedData);
 			// if (!isValidData(formattedData)) {
 			// 	return;
 			// }
@@ -164,7 +180,11 @@ const CouponListPage = () => {
 							type="radio"
 							name="couponId"
 							checked={selectedCoupon === row.couponId}
-							onChange={() => setSelectedCoupon(row.couponId)}
+							onChange={() => {
+								setSelectedCoupon(row.couponId);
+								console.log(row);
+								setSelectedCouponData(row);
+							}}
 							className="hidden" // 기본 라디오 버튼 숨기기
 						/>
 						<div
@@ -184,9 +204,6 @@ const CouponListPage = () => {
 		setIsModalOpen(false);
 		setRefreshKey(_.uniqueId());
 	};
-	const handleOpenModal = () => {
-		setIsModalOpen(true);
-	};
 
 	return (
 		<Card>
@@ -199,7 +216,7 @@ const CouponListPage = () => {
 						classNames="w-8 h-8 p-1 flex items-center justify-center rounded"
 						aria-label="추가"
 						type="button"
-						onButtonClicked={handleOpenModal}
+						onButtonClicked={handleOpenCreateModal}
 					>
 						<PlusIcon className="h-5 w-5" />
 					</Button>
@@ -211,7 +228,7 @@ const CouponListPage = () => {
 						classNames="w-8 h-8 p-1 flex items-center justify-center rounded"
 						aria-label="수정"
 						type="button"
-						onButtonClicked={handleOpenModal}
+						onButtonClicked={handleOpenEditModal}
 					>
 						<PencilIcon className="h-5 w-5" />
 					</Button>
@@ -228,11 +245,13 @@ const CouponListPage = () => {
 						<MinusIcon className="h-5 w-5" />
 					</Button>
 				</div>
-				<PagingTable refreshKey={refreshKey} fetchData={fetchData} columns={columnsWithCheckbox} />
-				{/* <Modal title="상품 선택" isOpen={isModalOpen} onClose={handleCloseModal} showFooter={false}>
-					<div className="overflow-x-auto"></div>
-				</Modal> */}
-				<CouponModal isOpen={isModalOpen} onClose={handleCloseModal} onSubmit={onCreate} />
+				<PagingTable refreshKey={refreshKey} fetchData={fetchData} columns={columnsWithCheckbox} windowSize={20} />
+				<CouponModal
+					isOpen={isModalOpen}
+					onClose={handleCloseModal}
+					onSubmit={mode === "create" ? onCreate : onEdit}
+					initialData={mode === "edit" ? selectedCouponData : undefined}
+				/>
 			</div>
 		</Card>
 	);
