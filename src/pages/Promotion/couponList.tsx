@@ -138,7 +138,6 @@ const CouponListPage = () => {
 				maximumDiscountAmount: data.maximumDiscountAmount !== undefined ? parseFloat(data.maximumDiscountAmount) : undefined,
 				sellerId: data.sellerId !== undefined ? parseInt(data.sellerId, 10) : undefined,
 			};
-			console.log(formattedData);
 			// if (!isValidData(formattedData)) {
 			// 	return;
 			// }
@@ -182,7 +181,6 @@ const CouponListPage = () => {
 							checked={selectedCoupon === row.couponId}
 							onChange={() => {
 								setSelectedCoupon(row.couponId);
-								console.log(row);
 								setSelectedCouponData(row);
 							}}
 							className="hidden" // 기본 라디오 버튼 숨기기
