@@ -119,7 +119,7 @@ const CouponModal = ({ isOpen, onClose, onSubmit, initialData }) => {
 					<label className="block font-medium mb-1">셀러 선택</label>
 
 					<select value={sellerId} onChange={(e) => setSellerId(e.target.value)} className="w-full px-3 py-2 border rounded">
-						<option value="">선택 안함</option>
+						<option value="">전체</option>
 						{sellers.map((seller) => (
 							<option key={seller.sellerId} value={seller.sellerId.toString()}>
 								{seller.name}
