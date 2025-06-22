@@ -161,7 +161,9 @@ const CouponListPage = () => {
 			toast.success("쿠폰이 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
-			console.error("[onDelete] error", e);
+			if (e.status === 409) {
+				return toast.warning(e.response.data.message);
+			}
 			toast.error("쿠폰 삭제에 실패했습니다");
 		}
 	};
