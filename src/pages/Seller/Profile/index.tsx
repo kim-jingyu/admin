@@ -154,15 +154,15 @@ const SellerProfile = () => {
 								<div className="space-y-4">
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">최소 주문 금액(엔)</label>
-										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.minimumOrderAmount)} 원</div>
+										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.minimumOrderAmount)} 엔</div>
 									</div>
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">배송비(엔)</label>
-										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.shippingFee)} 원</div>
+										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.shippingFee)} 엔</div>
 									</div>
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">무료 배송 기준(엔)</label>
-										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.freeShippingThreshold)} 원 이상</div>
+										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.freeShippingThreshold)} 엔 이상</div>
 									</div>
 								</div>
 								<div className="space-y-4">
