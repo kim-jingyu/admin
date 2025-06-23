@@ -16,6 +16,7 @@ import { ellipsisString } from "utils/strUtil";
 import Modal from "components/Modal";
 import { AdminClient } from "apis/admin";
 import { ProductStatusEnum } from "common/enums";
+import { STORE_DOMAIN } from "common/config";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -234,7 +235,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 					render: (value: any, field: string, row: any) => (
 						<div
 							className="cursor-pointer hover:text-blue-600"
-							onClick={() => window.open(`${process.env.REACT_APP_STORE_DOMAIN}/products/${row.productId}`, "_blank")}
+							onClick={() => window.open(`${STORE_DOMAIN}/product/${row.productId}`, "_blank")}
 						>
 							{ellipsisString(row.name, 14)}
 						</div>
