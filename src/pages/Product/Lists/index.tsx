@@ -172,7 +172,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setShowDetailModal(true);
 		try {
 			const [productAttributes, product] = await Promise.all([
-				authClient.get(`/product-attributes/products/auto/${row.id}`),
+				authClient.get(`/product-attributes/products/auto/${row.productId}`),
 				authClient.get(`/products/${row.id}`),
 			]);
 			const parsed = parseOptions(productAttributes.data.data);
