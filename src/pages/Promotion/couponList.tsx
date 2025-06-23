@@ -129,7 +129,6 @@ const CouponListPage = () => {
 			if (_.isNil(data.couponId)) {
 				throw new Error("couponId is required");
 			}
-
 			const formattedData = {
 				...data,
 				discountAmount: data.discountAmount !== undefined ? parseFloat(data.discountAmount) : undefined,
@@ -137,6 +136,7 @@ const CouponListPage = () => {
 				minimumOrderAmount: data.minimumOrderAmount !== undefined ? parseFloat(data.minimumOrderAmount) : undefined,
 				maximumDiscountAmount: data.maximumDiscountAmount !== undefined ? parseFloat(data.maximumDiscountAmount) : undefined,
 				sellerId: data.sellerId !== undefined ? parseInt(data.sellerId, 10) : undefined,
+				maxRedemptionsPerUser: data.perUserLimit !== undefined ? parseInt(data.perUserLimit) : undefined,
 			};
 			// if (!isValidData(formattedData)) {
 			// 	return;

@@ -1,6 +1,7 @@
 import { AdminClient } from "apis/admin";
 import Modal from "components/Modal";
 import React, { useEffect, useState } from "react";
+import { CouponStatus } from "share/enum/coupon-status.enum";
 
 // 에러 타입 정의
 interface FormErrors {
@@ -27,6 +28,8 @@ const CouponModal = ({ isOpen, onClose, onSubmit, initialData }) => {
 	const [errors, setErrors] = useState<FormErrors>({});
 	const [sellers, setSellers] = useState([]);
 	const [sellerId, setSellerId] = useState("");
+	const [couponStatus, setCouponStatus] = useState<CouponStatus>(CouponStatus.ACTIVE);
+
 	const resetForm = () => {
 		setDiscountType("amount");
 		setDiscountAmount(0);
@@ -62,6 +65,7 @@ const CouponModal = ({ isOpen, onClose, onSubmit, initialData }) => {
 			setMinimumOrderAmount(initialData.minimumOrderAmount?.toString() ?? "");
 			setStartDate(initialData.startDate?.slice(0, 10) ?? "");
 			setExpiryDate(initialData.expiryDate?.slice(0, 10) ?? "");
+			setCouponStatus(initialData.status ?? CouponStatus.ACTIVE);
 			if (initialData.seller) {
 				setSellerId(initialData.seller.sellerId);
 			}
@@ -106,6 +110,7 @@ const CouponModal = ({ isOpen, onClose, onSubmit, initialData }) => {
 			discountPercentage: discountType === "rate" ? Number(discountRate) : undefined,
 			maximumDiscountAmount: discountType === "rate" ? Number(maximumDiscountAmount) : undefined,
 			sellerId: sellerId ? Number(sellerId) : undefined,
+			status: couponStatus,
 		});
 		if (result) {
 			onClose();
@@ -262,6 +267,18 @@ const CouponModal = ({ isOpen, onClose, onSubmit, initialData }) => {
 							placeholder="0 이상"
 						/>
 						{errors.minimumOrderAmount && <div className="text-xs text-rose-500 mt-1">{errors.minimumOrderAmount}</div>}
+					</div>
+					<div>
+						<label className="block font-medium mb-1">상태</label>
+						<select
+							className="w-full px-3 py-2 border rounded"
+							value={couponStatus}
+							onChange={(e) => setCouponStatus(e.target.value as CouponStatus)}
+						>
+							<option value={CouponStatus.ACTIVE}>활성화</option>
+							<option value={CouponStatus.EXPIRED}>만료</option>
+							<option value={CouponStatus.USED}>사용됨</option>
+						</select>
 					</div>
 				</div>
 				<div>
