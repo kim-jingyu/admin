@@ -362,7 +362,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 											<button
 												className="px-3 py-1 bg-pink-400 text-white rounded hover:bg-pink-500 active:bg-pink-600 transition-colors shadow-sm"
 												onClick={async () => {
-													const productId = selectedDetailItem.id;
+													const productId = selectedDetailItem.productId;
 													await updateStatus(ProductStatusEnum[status], productId);
 												}}
 											>
