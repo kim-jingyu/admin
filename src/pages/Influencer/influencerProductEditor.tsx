@@ -59,11 +59,14 @@ const InfluencerProductEditor = () => {
 					});
 					// 상품 정보를 가져와서 판매자 ID 설정
 					authClient
-						.get(`/products/${data.product.productId}`)
+						.get(`/products/productId/${data.product.productId}`)
 						.then((productRes) => {
-							setSelectedSellerId(productRes.data.data.sellerId);
+							if (!productRes.data.data.seller) {
+								toast.error("판매자 정보를 불러오는데 실패했습니다. 운영자에게 문의해주세요.");
+							}
+							setSelectedSellerId(productRes.data.data.seller.sellerId);
 							// 해당 판매자의 상품 목록 가져오기
-							fetchProductsBySeller(productRes.data.data.sellerId);
+							fetchProductsBySeller(productRes.data.data.seller.sellerId);
 						})
 						.catch((err) => {
 							console.error(err);
