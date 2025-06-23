@@ -10,6 +10,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { influencerProductListColumns } from "./productConfig";
+import { STORE_DOMAIN } from "common/config";
 
 const InfluencerProductList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
@@ -62,6 +63,26 @@ const InfluencerProductList = () => {
 				</IconButton>
 			),
 		},
+		{
+			field: "link",
+			label: "이동",
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={() => {
+						window.open(
+							// process.env.REACT_APP_STORE_DOMAIN} STORE_DOMAIN
+							`${STORE_DOMAIN}/product/${row.product.productId}/influencer/${row.influencerProductId}`,
+							"_black",
+						);
+					}}
+				>
+					<div className="text-xs">이동</div>
+				</IconButton>
+			),
+		},
+
 		...influencerProductListColumns,
 	];
 

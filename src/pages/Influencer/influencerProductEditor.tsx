@@ -175,10 +175,10 @@ const InfluencerProductEditor = () => {
 			toast.warn("수수료율을 입력해 주세요.");
 			return false;
 		}
-		if (!product.description) {
-			toast.warn("설명을 입력해 주세요.");
-			return false;
-		}
+		// if (!product.description) {
+		// 	toast.warn("설명을 입력해 주세요.");
+		// 	return false;
+		// }
 		return true;
 	};
 
@@ -340,7 +340,7 @@ const InfluencerProductEditor = () => {
 							name="description"
 							value={product.description}
 							onChange={handleChange}
-							required
+							// required
 							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
 						/>
 					</div>
