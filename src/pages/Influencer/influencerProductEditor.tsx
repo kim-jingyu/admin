@@ -22,6 +22,8 @@ const InfluencerProductEditor = () => {
 		commissionRate: "",
 		description: "",
 		contents: null,
+		price: 0,
+		discountPrice: 0,
 	});
 
 	const [influencers, setInfluencers] = useState([]);
@@ -56,6 +58,8 @@ const InfluencerProductEditor = () => {
 						commissionRate: data.commissionRate,
 						description: data.description,
 						contents: data.contents,
+						price: data.product.price,
+						discountPrice: data.product.discountPrice,
 					});
 					// 상품 정보를 가져와서 판매자 ID 설정
 					authClient
@@ -323,6 +327,38 @@ const InfluencerProductEditor = () => {
 								type="number"
 								name="commissionRate"
 								value={product.commissionRate}
+								onChange={handleChange}
+								required
+								step="0.01"
+								min="0"
+								max="100"
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							/>
+						</div>
+
+						{/* 가격 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">가격 (%)</label>
+							<input
+								type="number"
+								name="price"
+								value={product.price}
+								onChange={handleChange}
+								required
+								step="0.01"
+								min="0"
+								max="100"
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							/>
+						</div>
+
+						{/* 할인가격 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">할인가격 (%)</label>
+							<input
+								type="number"
+								name="discountPrice"
+								value={product.discountPrice}
 								onChange={handleChange}
 								required
 								step="0.01"
