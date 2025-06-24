@@ -14,12 +14,16 @@ import { influencerListColumns } from "./config";
 const InfluencerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
-	const fetchData = async () => {
+	const fetchData = async (page: number, limit: number) => {
 		try {
-			const ret = await authClient.get(`/influencers`);
+			const params = {
+				page,
+				limit,
+			};
+			const ret = await authClient.get(`/influencers`, { params });
 			return {
 				items: ret.data.data.items,
-				page: 1,
+				page: ret.data.data.page || page,
 				total: ret.data.data.total,
 			};
 		} catch (e) {
