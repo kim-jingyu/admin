@@ -171,19 +171,16 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setSelectedDetailItem(row);
 		setShowDetailModal(true);
 		try {
-			const [productAttributes, product] = await Promise.all([
-				authClient.get(`/product-attributes/products/auto/${row.productId}`),
-				authClient.get(`/products/${row.id}`),
-			]);
+			const productAttributes = await authClient.get(`/product-attributes/products/${row.productId}`);
 			const parsed = parseOptions(productAttributes.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
 				id: row.id,
 				attributes: parsed,
 			});
-			setIsActiveChecked(product.data.data.isDisplayed);
-			setIsSoldOutChecked(product.data.data.isSoldOut);
-			setStatus(product.data.data.status);
+			setIsActiveChecked(parsed.isDisplayed);
+			setIsSoldOutChecked(parsed.isSoldOut);
+			setStatus(parsed.status);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
 			alert("상세 정보를 불러오는 데 실패했습니다.");
