@@ -6,16 +6,14 @@ import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import { URI } from "common/path";
 import _ from "lodash";
-import React, {useCallback, useState} from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { influencerProductListColumns } from "./productConfig";
 import { STORE_DOMAIN } from "common/config";
-import {ProductStatusEnum} from "../../common/enums";
 
 const InfluencerProductList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
-	const [productStates, setProductStates] = useState({});
 	const navigate = useNavigate();
 
 	const fetchData = async () => {
@@ -49,33 +47,6 @@ const InfluencerProductList = () => {
 		return true;
 	};
 
-	const updateProductState = useCallback((influencerProductId, field, value) => {
-		setProductStates((prev) => ({
-			...prev,
-			[influencerProductId]: {
-				...prev[influencerProductId],
-				[field]: value,
-			},
-		}));
-	}, []);
-
-	const getProductState = useCallback(
-		(influencerProductId, field, defaultValue = false) => {
-			return productStates[influencerProductId]?.[field] ?? defaultValue;
-		},
-		[productStates],
-	);
-
-	const updateActiveStatus = async (isActive: boolean, influencerProductId: number) => {
-		try {
-			return authClient.patch(`/influencer-products/${influencerProductId}/active`, { isActive });
-		} catch (error) {
-			console.error("Failed to update influencer product active status:", error);
-			updateProductState(influencerProductId, "isActiveChecked", !isActive);
-			toast.error("인플루언서 상품 활성화 상태 변경에 실패했습니다.");
-		}
-	};
-
 	const columnInfosWithTask = [
 		{
 			field: "task",
@@ -101,6 +72,7 @@ const InfluencerProductList = () => {
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						window.open(
+							// process.env.REACT_APP_STORE_DOMAIN} STORE_DOMAIN
 							`${STORE_DOMAIN}/product/${row.product.productId}/influencer/${row.influencerProductId}`,
 							"_black",
 						);
@@ -110,38 +82,7 @@ const InfluencerProductList = () => {
 				</IconButton>
 			),
 		},
-		{
-			field: "influencerProductActive",
-			label: "활성화상태",
-			visible: true,
-			align: "center" as const,
-			render: (value, field, row) => {
-				const isPending = row.product?.status === ProductStatusEnum.PENDING;
-				const isActiveChecked = getProductState(row.influencerProductId, "isActiveChecked", row.isActive || false);
-				return (
-					<button
-						type="button"
-						disabled={isPending}
-						onClick={() => {
-							const newValue = !isActiveChecked;
-							updateProductState(row.influencerProductId, "isActiveChecked", newValue);
-							updateActiveStatus(newValue, row.influencerProductId);
-						}}
-						className={`px-3 py-2 rounded-md font-semibold transition-colors
-                      ${
-							isPending
-								? "bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed"
-								: isActiveChecked
-									? "bg-pink-400 text-white"
-									: "bg-gray-200 text-gray-700"
-						}
-                   `}
-					>
-						{isPending ? "승인대기 중" : isActiveChecked ? "활성화" : "비활성화"}
-					</button>
-				);
-			},
-		},
+
 		...influencerProductListColumns,
 	];
 
