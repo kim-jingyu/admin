@@ -15,14 +15,15 @@ const InfluencerProductEditor = () => {
 	const [quillEditor, setQuillEditor] = useState(null);
 
 	const [product, setProduct] = useState({
-		influencerId: "",
-		productId: "",
+		influencerId: 0,
+		productId: 0,
 		startDate: "",
 		endDate: "",
 		commissionRate: "",
 		description: "",
 		contents: null,
 		price: 0,
+		discountAmount: 0,
 		discountPrice: 0,
 	});
 
@@ -59,7 +60,8 @@ const InfluencerProductEditor = () => {
 						description: data.description,
 						contents: data.contents,
 						price: data.product.price,
-						discountPrice: data.product.discountPrice,
+						discountAmount: data.product.discountAmount,
+						discountPrice: data.discountPrice,
 					});
 					// 상품 정보를 가져와서 판매자 ID 설정
 					authClient
@@ -141,7 +143,7 @@ const InfluencerProductEditor = () => {
 	const handleSellerChange = (e) => {
 		const sellerId = e.target.value;
 		setSelectedSellerId(sellerId);
-		setProduct({ ...product, productId: "" }); // 상품 선택 초기화
+		setProduct({ ...product, productId: 0 }); // 상품 선택 초기화
 		setProductSearchTerm(""); // 검색어 초기화
 		if (sellerId) {
 			fetchProductsBySeller(sellerId);
@@ -152,10 +154,24 @@ const InfluencerProductEditor = () => {
 
 	const handleChange = (e) => {
 		const { name, value } = e.target;
-		setProduct({
-			...product,
-			[name]: name === "productId" ? Number(value) : value,
-		});
+		const numericFields = ["productId", "influencerId", "discountPrice", "price", "discountAmount"];
+		const parsedValue = numericFields.includes(name) ? Number(value) : value;
+
+		if (name === "productId") {
+			const productId = Number(value);
+			const selected = products.find((p) => p.productId === productId);
+			setProduct((prev) => ({
+				...prev,
+				productId,
+				price: selected?.price ?? 0,
+				discountAmount: selected?.discountAmount ?? 0,
+			}));
+		} else {
+			setProduct({
+				...product,
+				[name]: parsedValue,
+			});
+		}
 	};
 
 	const validateProduct = () => {
@@ -292,6 +308,12 @@ const InfluencerProductEditor = () => {
 									))}
 								</select>
 							</div>
+							<p>
+								기존 상품의 가격: {product.price} (¥)
+							</p>
+							<p>
+								기존 상품의 할인될 가격: {product.discountAmount} (¥)
+							</p>
 						</div>
 
 						{/* 시작일 */}
@@ -336,34 +358,15 @@ const InfluencerProductEditor = () => {
 							/>
 						</div>
 
-						{/* 가격 */}
+						{/* 인플루언서 할인가격 */}
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">가격 (%)</label>
-							<input
-								type="number"
-								name="price"
-								value={product.price}
-								onChange={handleChange}
-								required
-								step="0.01"
-								min="0"
-								max="100"
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-							/>
-						</div>
-
-						{/* 할인가격 */}
-						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">할인가격 (%)</label>
+							<label className="block text-sm font-medium text-gray-700">할인가격</label>
 							<input
 								type="number"
 								name="discountPrice"
 								value={product.discountPrice}
 								onChange={handleChange}
 								required
-								step="0.01"
-								min="0"
-								max="100"
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 							/>
 						</div>
