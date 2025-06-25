@@ -120,6 +120,10 @@ const menus = [
 				title: "모든버전상품",
 				to: "/product/all-version",
 			},
+			{
+				title: "추천상품목록",
+				to: "/product/recommend",
+			},
 		],
 	},
 	{

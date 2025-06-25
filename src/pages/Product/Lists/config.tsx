@@ -64,7 +64,7 @@ export const columns: Column[] = [
 		align: "right",
 	},
 	{
-		field: "discountPrice",
+		field: "discountAmount",
 		label: "할인금액",
 		visible: true,
 		creatable: true,
@@ -135,5 +135,64 @@ export const columns: Column[] = [
 		field: "isLatest",
 		label: "최신여부",
 		visible: false,
+	},
+];
+
+export const recommendColumns: Column[] = [
+	{
+		field: "recommendProductId",
+		label: "추천상품ID",
+		visible: true,
+	},
+	{
+		field: "sellerName",
+		label: "판매자",
+		visible: true,
+	},
+	{
+		field: "productId",
+		label: "상품ID",
+		visible: true,
+	},
+	{
+		field: "name",
+		label: "상품명",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "categoryName",
+		label: "카테고리",
+		visible: true,
+	},
+	{
+		field: "status",
+		label: "상품상태",
+		visible: true,
+		render: (value, field, row) => {
+			return ProductStatusToKoEnum[row.status];
+		},
+	},
+	{
+		field: "isDisplayed",
+		label: "활성화여부",
+		visible: true,
+		render: (value, field, row) => {
+			return row.isDisplayed ? "활성화" : "비활성화";
+		},
+	},
+	{
+		field: "description",
+		label: "상품설명",
+		visible: true,
+		creatable: true,
+		editable: true,
+	},
+	{
+		field: "createdAt",
+		label: "추천날짜",
+		visible: true,
+		render: formatDateTime,
 	},
 ];

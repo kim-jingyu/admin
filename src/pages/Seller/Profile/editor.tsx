@@ -370,15 +370,6 @@ const EditSellerProfile = () => {
 						>
 							{isEditMode ? "저장" : "생성"}
 						</button>
-						{isEditMode && profile.status !== "ACTIVE" && (
-							<button
-								type="button"
-								onClick={() => handleCompleteInspect()}
-								className="px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-							>
-								검수 완료
-							</button>
-						)}
 					</div>
 				</form>
 			</div>

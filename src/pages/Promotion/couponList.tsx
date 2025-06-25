@@ -18,7 +18,8 @@ const CouponListPage = () => {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [selectedCouponData, setSelectedCouponData] = useState(null);
 	const [mode, setMode] = useState<"create" | "edit">("create");
-	const fetchData = async (page, limit) => {
+	const fetchData = async (page: number = 1, limit: number) => {
+
 		try {
 			const params = {
 				page,
@@ -27,7 +28,8 @@ const CouponListPage = () => {
 			const ret = await authClient.get(`/coupons`, { params });
 			return {
 				items: ret.data.data.items,
-				page,
+				page: ret.data.data.page || page || 1,
+
 				total: ret.data.data.total,
 			};
 		} catch (e) {

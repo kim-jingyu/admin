@@ -10,13 +10,17 @@ import authClient from "apis/auth";
 
 const ShopLists = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
-	const fetchData = async () => {
+	const fetchData = async (page: number = 1, limit: number) => {
 		try {
-			const ret = await authClient.get(`/shops`);
+			const params = {
+				page,
+				limit,
+			};
+			const ret = await authClient.get(`/shops`, { params });
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
-				page: 1,
+				page: ret.data.data.page || page || 1,
 				total: ret.data.data.total,
 			};
 		} catch (e) {

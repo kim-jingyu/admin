@@ -16,6 +16,7 @@ import { ellipsisString } from "utils/strUtil";
 import Modal from "components/Modal";
 import { AdminClient } from "apis/admin";
 import { ProductStatusEnum } from "common/enums";
+import { STORE_DOMAIN } from "common/config";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -100,7 +101,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		return filters;
 	}, [fetchStatus, disableStatusFilter]);
 
-	const fetchData = async (page: number, limit: number, additionalParams?: any) => {
+	const fetchData = async (page: number = 1, limit: number, additionalParams?: any) => {
 		try {
 			const response = await authClient.get(`/products`, {
 				params: { page, limit, ...additionalParams },
@@ -170,19 +171,16 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setSelectedDetailItem(row);
 		setShowDetailModal(true);
 		try {
-			const [productAttributes, product] = await Promise.all([
-				authClient.get(`/product-attributes/products/auto/${row.id}`),
-				authClient.get(`/products/${row.id}`),
-			]);
+			const productAttributes = await authClient.get(`/product-attributes/products/${row.productId}`);
 			const parsed = parseOptions(productAttributes.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
 				id: row.id,
 				attributes: parsed,
 			});
-			setIsActiveChecked(product.data.data.isDisplayed);
-			setIsSoldOutChecked(product.data.data.isSoldOut);
-			setStatus(product.data.data.status);
+			setIsActiveChecked(parsed.isDisplayed);
+			setIsSoldOutChecked(parsed.isSoldOut);
+			setStatus(parsed.status);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
 			alert("상세 정보를 불러오는 데 실패했습니다.");
@@ -192,27 +190,27 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const columnInfosWithTask: Column[] = [
 		...(!location.pathname.includes("/all-version")
 			? [
-					{
-						field: "task",
-						label: "작업",
-						visible: true,
-						render: (_value: any, _field: string, row: any) => (
-							<IconButton
-								paddingClassName="px-2 py-1"
-								onButtonClicked={() =>
-									navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
-										state: {
-											from: location.pathname.includes("/approval") ? "approval" : "lists",
-										},
-									})
-								}
-							>
-								<div className="text-xs">상품번역</div>
-							</IconButton>
-						),
-						align: "center" as const,
-					},
-			  ]
+				{
+					field: "task",
+					label: "작업",
+					visible: true,
+					render: (_value: any, _field: string, row: any) => (
+						<IconButton
+							paddingClassName="px-2 py-1"
+							onButtonClicked={() =>
+								navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
+									state: {
+										from: location.pathname.includes("/approval") ? "approval" : "lists",
+									},
+								})
+							}
+						>
+							<div className="text-xs">상품번역</div>
+						</IconButton>
+					),
+					align: "center" as const,
+				},
+			]
 			: []),
 		// ...(location.pathname.includes("/lists") ?
 		{
@@ -234,7 +232,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 					render: (value: any, field: string, row: any) => (
 						<div
 							className="cursor-pointer hover:text-blue-600"
-							onClick={() => window.open(`${process.env.REACT_APP_STORE_DOMAIN}/products/${row.productId}`, "_blank")}
+							onClick={() => window.open(`${STORE_DOMAIN}/product/${row.productId}`, "_blank")}
 						>
 							{ellipsisString(row.name, 14)}
 						</div>
@@ -308,14 +306,12 @@ export default function ProductLists({ disableStatusFilter = false }) {
 												className="sr-only"
 											/>
 											<div
-												className={`w-10 h-6 rounded-full p-1 duration-300 ${
-													isActiveChecked ? "bg-pink-300" : "bg-gray-200"
-												}`}
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${isActiveChecked ? "bg-pink-300" : "bg-gray-200"
+													}`}
 											>
 												<div
-													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
-														isActiveChecked ? "translate-x-4" : ""
-													}`}
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${isActiveChecked ? "translate-x-4" : ""
+														}`}
 												></div>
 											</div>
 											<span className="ml-3 text-sm font-medium">{isActiveChecked ? "활성화" : "비활성화"}</span>
@@ -333,14 +329,12 @@ export default function ProductLists({ disableStatusFilter = false }) {
 												className="sr-only"
 											/>
 											<div
-												className={`w-10 h-6 rounded-full p-1 duration-300 ${
-													isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
-												}`}
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
+													}`}
 											>
 												<div
-													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
-														isSoldOutChecked ? "translate-x-4" : ""
-													}`}
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${isSoldOutChecked ? "translate-x-4" : ""
+														}`}
 												></div>
 											</div>
 											<span className="ml-3 text-sm font-medium">{isSoldOutChecked ? "품절" : "재고있음"}</span>
@@ -362,7 +356,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 											<button
 												className="px-3 py-1 bg-pink-400 text-white rounded hover:bg-pink-500 active:bg-pink-600 transition-colors shadow-sm"
 												onClick={async () => {
-													const productId = selectedDetailItem.id;
+													const productId = selectedDetailItem.productId;
 													await updateStatus(ProductStatusEnum[status], productId);
 												}}
 											>
