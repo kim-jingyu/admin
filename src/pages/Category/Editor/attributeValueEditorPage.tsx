@@ -14,6 +14,8 @@ const AttributeValueEditorPage = () => {
 	const [attributeValue, setAttributeValue] = useState({
 		value: "",
 		typeId: 0,
+		group: "",
+		sortOrder: 1,
 		translations: [{ locale: "ja", value: "" }],
 	});
 
@@ -28,6 +30,8 @@ const AttributeValueEditorPage = () => {
 					setAttributeValue({
 						value: data.value,
 						typeId: data.attributeType?.id || 0,
+						group: data.group || "",
+						sortOrder: data.sortOrder || 1,
 						translations: data.translations?.map((t: any) => ({ locale: t.locale, value: t.value })) || [{ locale: "ja", value: "" }],
 					});
 				})
@@ -53,7 +57,7 @@ const AttributeValueEditorPage = () => {
 		const { name, value } = e.target;
 		setAttributeValue({
 			...attributeValue,
-			[name]: name === "id" ? parseInt(value) : value,
+			[name]: name === "id" || name === "sortOrder" ? parseInt(value) : value,
 		});
 	};
 
@@ -77,6 +81,8 @@ const AttributeValueEditorPage = () => {
 		const payload = {
 			...attributeValue,
 			attributeTypeId: Number(attributeValue.typeId),
+			group: attributeValue.group,
+			sortOrder: Number(attributeValue.sortOrder),
 			translations: attributeValue.translations.filter((t) => t.value),
 		};
 
@@ -156,6 +162,31 @@ const AttributeValueEditorPage = () => {
 									</option>
 								))}
 							</select>
+						</div>
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">그룹</label>
+							<input
+								type="text"
+								name="group"
+								value={attributeValue.group}
+								onChange={handleChange}
+								placeholder="예: shoes, clothes"
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+							/>
+						</div>
+					</div>
+
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">정렬 순서</label>
+							<input
+								type="number"
+								name="sortOrder"
+								value={attributeValue.sortOrder}
+								onChange={handleChange}
+								min="1"
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+							/>
 						</div>
 					</div>
 
