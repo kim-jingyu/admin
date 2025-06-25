@@ -154,14 +154,16 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	};
 
 	const onDelete = async (data: any) => {
-		if (!window.confirm("정말로 이 상품을 삭제하시겠습니까?")) return false;
 		try {
-			const response = await authClient.delete(`/products/${data.productId}`);
+			console.log(data);
+			const response = await authClient.delete(`/products/${data.id}`);
 			toast.success("상품이 성공적으로 삭제되었습니다");
 			setRefreshKey(Date.now().toString());
 			return response.data.success;
 		} catch (error) {
-			console.error("[onDelete] error", error);
+			if (error.status === 400) {
+				return toast.warning(`${error.response.data.message}`);
+			}
 			toast.error("상품 삭제에 실패했습니다");
 			return false;
 		}
@@ -190,29 +192,28 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const columnInfosWithTask: Column[] = [
 		...(!location.pathname.includes("/all-version")
 			? [
-				{
-					field: "task",
-					label: "작업",
-					visible: true,
-					render: (_value: any, _field: string, row: any) => (
-						<IconButton
-							paddingClassName="px-2 py-1"
-							onButtonClicked={() =>
-								navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
-									state: {
-										from: location.pathname.includes("/approval") ? "approval" : "lists",
-									},
-								})
-							}
-						>
-							<div className="text-xs">상품번역</div>
-						</IconButton>
-					),
-					align: "center" as const,
-				},
-			]
+					{
+						field: "task",
+						label: "작업",
+						visible: true,
+						render: (_value: any, _field: string, row: any) => (
+							<IconButton
+								paddingClassName="px-2 py-1"
+								onButtonClicked={() =>
+									navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
+										state: {
+											from: location.pathname.includes("/approval") ? "approval" : "lists",
+										},
+									})
+								}
+							>
+								<div className="text-xs">상품번역</div>
+							</IconButton>
+						),
+						align: "center" as const,
+					},
+			  ]
 			: []),
-		// ...(location.pathname.includes("/lists") ?
 		{
 			field: "options",
 			label: "상품상세",
@@ -224,7 +225,32 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			),
 			align: "center" as const,
 		},
-		// : [],
+		...(location.pathname.includes("/lists") || location.pathname.includes("/approval")
+			? [
+					{
+						field: "delete",
+						label: "상품삭제",
+						visible: true,
+						render: (_value: any, _field: string, row: any) => (
+							<IconButton
+								paddingClassName="px-2 py-1"
+								onButtonClicked={async () => {
+									const confirmed = window.confirm(
+										"상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.",
+									);
+									if (confirmed) {
+										await onDelete(row); // 실제 삭제 함수 호출
+									}
+								}}
+							>
+								<div className="text-xs">상품삭제</div>
+							</IconButton>
+						),
+						align: "center" as const,
+					},
+			  ]
+			: []),
+
 		...columns.map((info) => {
 			if (info.field === "name") {
 				return {
@@ -306,12 +332,14 @@ export default function ProductLists({ disableStatusFilter = false }) {
 												className="sr-only"
 											/>
 											<div
-												className={`w-10 h-6 rounded-full p-1 duration-300 ${isActiveChecked ? "bg-pink-300" : "bg-gray-200"
-													}`}
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isActiveChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
 											>
 												<div
-													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${isActiveChecked ? "translate-x-4" : ""
-														}`}
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isActiveChecked ? "translate-x-4" : ""
+													}`}
 												></div>
 											</div>
 											<span className="ml-3 text-sm font-medium">{isActiveChecked ? "활성화" : "비활성화"}</span>
@@ -329,12 +357,14 @@ export default function ProductLists({ disableStatusFilter = false }) {
 												className="sr-only"
 											/>
 											<div
-												className={`w-10 h-6 rounded-full p-1 duration-300 ${isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
-													}`}
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
 											>
 												<div
-													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${isSoldOutChecked ? "translate-x-4" : ""
-														}`}
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isSoldOutChecked ? "translate-x-4" : ""
+													}`}
 												></div>
 											</div>
 											<span className="ml-3 text-sm font-medium">{isSoldOutChecked ? "품절" : "재고있음"}</span>
