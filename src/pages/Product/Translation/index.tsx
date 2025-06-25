@@ -190,9 +190,9 @@ const ProductTranslation = () => {
 			prevOptions.map((option) =>
 				option.optionId === optionId
 					? {
-							...option,
-							values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
-					  }
+						...option,
+						values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
+					}
 					: option,
 			),
 		);
@@ -288,7 +288,7 @@ const ProductTranslation = () => {
 								</div>
 								<div>
 									<div className="text-sm text-gray-500">할인금액</div>
-									<div className="text-lg font-semibold text-red-600">{Number(productData?.discountPrice).toLocaleString()}엔</div>
+									<div className="text-lg font-semibold text-red-600">{Number(productData?.discountAmount).toLocaleString()}엔</div>
 								</div>
 								<div>
 									<div className="text-sm text-gray-500">재고</div>

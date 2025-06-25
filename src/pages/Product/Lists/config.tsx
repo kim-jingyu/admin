@@ -64,7 +64,7 @@ export const columns: Column[] = [
 		align: "right",
 	},
 	{
-		field: "discountPrice",
+		field: "discountAmount",
 		label: "할인금액",
 		visible: true,
 		creatable: true,
