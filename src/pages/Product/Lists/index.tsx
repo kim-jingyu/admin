@@ -155,7 +155,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 
 	const onDelete = async (data: any) => {
 		try {
-			console.log(data);
 			const response = await authClient.delete(`/products/${data.id}`);
 			toast.success("상품이 성공적으로 삭제되었습니다");
 			setRefreshKey(Date.now().toString());
