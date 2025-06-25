@@ -314,6 +314,9 @@ const InfluencerProductEditor = () => {
 							<p>
 								기존 상품의 할인될 가격: {product.discountAmount} (¥)
 							</p>
+							<p>
+								판매가: {product.price - product.discountAmount} (¥)
+							</p>
 						</div>
 
 						{/* 시작일 */}
@@ -360,7 +363,7 @@ const InfluencerProductEditor = () => {
 
 						{/* 인플루언서 할인가격 */}
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">할인가격</label>
+							<label className="block text-sm font-medium text-gray-700">할인가격 (¥)</label>
 							<input
 								type="number"
 								name="discountPrice"
