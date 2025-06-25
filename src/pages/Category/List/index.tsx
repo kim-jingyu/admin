@@ -23,7 +23,7 @@ const CategoryList = () => {
 
 	const WINDOW_SIZE = 20;
 
-	const fetchData = async (page: number, limit: number) => {
+	const fetchData = async (page: number = 1, limit: number) => {
 		try {
 			const params = {
 				page,
@@ -33,7 +33,7 @@ const CategoryList = () => {
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
-				page: ret.data.data.page ?? 1,
+				page: ret.data.data.page || page || 1,
 				total: ret.data.data.total,
 			};
 		} catch (e) {

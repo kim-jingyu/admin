@@ -11,7 +11,7 @@ import { columns } from "./couponConfig";
 const CouponListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 
-	const fetchData = async (page, limit) => {
+	const fetchData = async (page: number = 1, limit: number) => {
 		try {
 			const params = {
 				page,
@@ -21,7 +21,7 @@ const CouponListPage = () => {
 			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
-				page: 1,
+				page: ret.data.data.page || page || 1,
 				total: ret.data.data.total,
 			};
 		} catch (e) {

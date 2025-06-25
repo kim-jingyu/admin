@@ -16,12 +16,16 @@ const InfluencerProductList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
 
-	const fetchData = async () => {
+	const fetchData = async (page: number = 1, limit: number) => {
 		try {
-			const ret = await authClient.get(`/influencer-products`);
+			const params = {
+				page,
+				limit,
+			};
+			const ret = await authClient.get(`/influencer-products`, { params });
 			return {
 				items: ret.data.data.items,
-				page: 1,
+				page: ret.data.data.page || page || 1,
 				total: ret.data.data.total,
 			};
 		} catch (e) {
