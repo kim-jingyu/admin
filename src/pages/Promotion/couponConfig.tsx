@@ -1,5 +1,6 @@
 import { Column } from "components/Table/Simple";
 import { formatBoolean, formatDateTime } from "components/Table/Simple/presets";
+import { CouponStatusToKo } from "share/enum/coupon-status.enum";
 
 // maxRedemptionsPerUser: null;
 // maximumDiscountAmount: null;
@@ -22,6 +23,9 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
+		render: (value, field, row) => {
+			return CouponStatusToKo[value];
+		},
 	},
 	{
 		field: "discountAmount",
@@ -29,6 +33,9 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return value ?? "-";
+		},
 	},
 	{
 		field: "discountPercentage",
@@ -36,6 +43,9 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return value ?? "-";
+		},
 	},
 	{
 		field: "maxRedemptionsPerUser",
@@ -43,6 +53,9 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return value ?? "제한없음";
+		},
 	},
 	{
 		field: "maximumDiscountAmount",
@@ -50,6 +63,9 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+		render: (value, field, row) => {
+			return value ?? "-";
+		},
 	},
 	{
 		field: "minimumOrderAmount",
@@ -57,6 +73,16 @@ export const columns: Column[] = [
 		visible: true,
 		creatable: true,
 		editable: true,
+	},
+	{
+		field: "seller.name",
+		label: "대상",
+		visible: true,
+		creatable: true,
+		editable: true,
+		render: (value, field, row) => {
+			return value ?? "전체";
+		},
 	},
 	{
 		field: "startDate",
