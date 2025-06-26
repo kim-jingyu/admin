@@ -224,32 +224,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 			),
 			align: "center" as const,
 		},
-		...(location.pathname.includes("/lists") || location.pathname.includes("/approval")
-			? [
-					{
-						field: "delete",
-						label: "상품삭제",
-						visible: true,
-						render: (_value: any, _field: string, row: any) => (
-							<IconButton
-								paddingClassName="px-2 py-1"
-								onButtonClicked={async () => {
-									const confirmed = window.confirm(
-										"상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.",
-									);
-									if (confirmed) {
-										await onDelete(row); // 실제 삭제 함수 호출
-									}
-								}}
-							>
-								<div className="text-xs">상품삭제</div>
-							</IconButton>
-						),
-						align: "center" as const,
-					},
-			  ]
-			: []),
-
 		...columns.map((info) => {
 			if (info.field === "name") {
 				return {
