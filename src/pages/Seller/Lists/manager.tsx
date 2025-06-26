@@ -127,7 +127,7 @@ const ManagerList = () => {
 						<Select
 							upperLabel="판매자"
 							items={[
-								{ name: "모든 판매자", value: "" },
+								{ name: "모든 셀러", value: "" },
 								...sellerInfos.map((seller: any) => ({
 									name: seller.name,
 									value: seller.sellerId,

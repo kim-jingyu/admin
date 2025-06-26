@@ -16,7 +16,7 @@ const FILTERS = [
 		field: "measurementFieldId",
 		fetchItems: async () => {
 			try {
-				const response = await authClient.get("/measurements/fields");
+				const response = await authClient.get("/measurements/fields?limit=1000&page=1");
 				return [
 					{ name: "모든 필드", value: "" },
 					...response.data.items.map((field: any) => ({
@@ -35,7 +35,7 @@ const FILTERS = [
 		field: "categoryId",
 		fetchItems: async () => {
 			try {
-				const response = await authClient.get("/categories");
+				const response = await authClient.get("/categories?limit=1000&page=1");
 				return [
 					{ name: "모든 카테고리", value: "" },
 					...response.data.data.items.map((category: any) => ({

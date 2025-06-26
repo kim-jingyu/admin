@@ -55,7 +55,7 @@ const OrderItemSettlement = () => {
 
 	const FILTERS = useMemo(() => {
 		const sellerOptions = [
-			{ name: "선택사항없음", value: "" },
+			{ name: "모든 셀러", value: "" },
 			...sellerInfos.map((seller) => ({
 				name: seller.name,
 				value: seller.sellerId,

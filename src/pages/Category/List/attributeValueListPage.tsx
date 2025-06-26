@@ -15,7 +15,7 @@ const AttributeValueListPage = () => {
 
 	const fetchAttributeTypes = useCallback(async () => {
 		try {
-			const response = await authClient.get("/attributes/types");
+			const response = await authClient.get("/attributes/types?limit=1000&page=1");
 			return [
 				{ name: "모든 속성", value: "" },
 				...response.data.data.items.map((attributeType: any) => ({

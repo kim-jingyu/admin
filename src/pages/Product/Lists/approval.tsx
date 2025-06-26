@@ -16,7 +16,7 @@ const FILTERS = [
 		field: "sellerId",
 		fetchItems: async () => {
 			try {
-				const response = await authClient.get("/sellers");
+				const response = await authClient.get("/sellers?limit=1000&page=1");
 				return [
 					{ name: "모든 셀러", value: "" },
 					...response.data.data.items.map((seller: any) => ({
@@ -35,7 +35,7 @@ const FILTERS = [
 		field: "categoryId",
 		fetchItems: async () => {
 			try {
-				const response = await authClient.get("/categories");
+				const response = await authClient.get("/categories?limit=1000&page=1");
 				return [
 					{ name: "모든 카테고리", value: "" },
 					...response.data.data.items.map((category: any) => ({
