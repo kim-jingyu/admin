@@ -153,21 +153,6 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		}
 	};
 
-	const onDelete = async (data: any) => {
-		try {
-			const response = await authClient.delete(`/products/${data.id}`);
-			toast.success("상품이 성공적으로 삭제되었습니다");
-			setRefreshKey(Date.now().toString());
-			return response.data.success;
-		} catch (error) {
-			if (error.status === 400) {
-				return toast.warning(`${error.response.data.message}`);
-			}
-			toast.error("상품 삭제에 실패했습니다");
-			return false;
-		}
-	};
-
 	const openDetailModal = useCallback(async (row: any) => {
 		setSelectedDetailItem(row);
 		setShowDetailModal(true);
