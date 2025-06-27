@@ -190,9 +190,9 @@ const ProductTranslation = () => {
 			prevOptions.map((option) =>
 				option.optionId === optionId
 					? {
-						...option,
-						values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
-					}
+							...option,
+							values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
+					  }
 					: option,
 			),
 		);
@@ -248,6 +248,22 @@ const ProductTranslation = () => {
 			navigate(-1);
 		} catch (error) {
 			toast.error("검수 반려 처리 중 오류가 발생했습니다.");
+		}
+	};
+
+	const onDelete = async (data: any) => {
+		try {
+			console.log(data);
+			const response = await authClient.delete(`/products/${data.id}`);
+			toast.success("상품이 성공적으로 삭제되었습니다");
+			navigate(-1);
+			return response.data.success;
+		} catch (error) {
+			if (error.status === 400) {
+				return toast.warning(`${error.response.data.message}`);
+			}
+			toast.error("상품 삭제에 실패했습니다");
+			return false;
 		}
 	};
 
@@ -399,6 +415,18 @@ const ProductTranslation = () => {
 					{/* 저장 버튼 */}
 					<div className="flex justify-end space-x-2">
 						<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
+						<Button
+							onButtonClicked={async () => {
+								const confirmed = window.confirm(
+									"상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.",
+								);
+								if (confirmed) {
+									await onDelete(productData); // 실제 삭제 함수 호출
+								}
+							}}
+						>
+							상품삭제
+						</Button>
 						<Button onButtonClicked={handleSave}>저장</Button>
 						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
 						{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
