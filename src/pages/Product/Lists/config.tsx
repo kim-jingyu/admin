@@ -9,6 +9,9 @@ export const columns: Column[] = [
 		field: "productId",
 		label: "상품ID",
 		visible: true,
+		render: (value, field, row) => {
+			return `${row.id}  (${row.productId}) `;
+		},
 	},
 	{
 		field: "seller",
