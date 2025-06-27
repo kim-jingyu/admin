@@ -57,7 +57,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 				field: "sellerId",
 				fetchItems: async () => {
 					try {
-						const response = await authClient.get("/seller?limit=1000&page=1");
+						const response = await authClient.get("/sellers?limit=1000&page=1");
 						return [
 							{ name: "모든 셀러", value: "" },
 							...response.data.data.items.map((seller: any) => ({
