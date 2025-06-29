@@ -61,7 +61,7 @@ export const columns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "order.payment_method",
+		field: "order.paymentMethod",
 		label: "결제 방법",
 		visible: true,
 		render: (value) => (value === "CREDIT_CARD" ? "신용카드" : value || "미지정"),
@@ -74,7 +74,7 @@ export const columns: Column[] = [
 		align: "right",
 	},
 	{
-		field: "shippingFee",
+		field: "order.shippingFee",
 		label: "배송비",
 		visible: true,
 		render: (value) => formatCurrency(Number(value) || 0, "ja"), // shippingGroup.shippingFee 사용
