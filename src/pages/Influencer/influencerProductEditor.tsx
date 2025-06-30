@@ -51,7 +51,6 @@ const InfluencerProductEditor = () => {
 				.get(`/influencer-products/${influencerProductId}`)
 				.then((res) => {
 					const data = res.data.data;
-					console.log(data);
 					setProduct({
 						influencerId: data.influencer.influencerId,
 						productId: data.product.productId,
@@ -94,8 +93,6 @@ const InfluencerProductEditor = () => {
 				const endpoint = influencerSearchTerm ? `/influencers/search?query=${influencerSearchTerm}` : "/influencers";
 				const response = await authClient.get(endpoint);
 				setInfluencers(response.data.data.items);
-				console.log(response.data.data.items);
-				console.log("인플루언서:", influencers);
 			} catch (err) {
 				console.error(err);
 				// toast.error("인플루언서 검색에 실패했습니다.");
