@@ -102,6 +102,7 @@ const InfluencerProductList = () => {
 					isCrudable={true}
 					isEditable={false}
 					onDelete={onDelete}
+					windowSize={100}
 				/>
 			</div>
 		</Card>
