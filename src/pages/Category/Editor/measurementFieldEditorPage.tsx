@@ -72,8 +72,9 @@ const MeasurementFieldEditorPage = () => {
 
 		const payload = {
 			...measurementField,
+			name: measurementField.name.trim(),
 			categoryId: measurementField.categoryId,
-			translations: measurementField.translations.filter((t) => t.name),
+			translations: measurementField.translations.map((t) => ({ ...t, name: t.name.trim(), locale: t.locale })).filter((t) => t.name !== ""),
 		};
 
 		try {
