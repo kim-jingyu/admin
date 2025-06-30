@@ -90,7 +90,7 @@ const SellerShippingEditor = () => {
 							<input
 								type="number"
 								name="minimumOrderAmount"
-								value={shippingPolicy.minimumOrderAmount}
+								value={Math.trunc(shippingPolicy.minimumOrderAmount)}
 								onChange={handleChange}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 								min="0"
@@ -101,7 +101,7 @@ const SellerShippingEditor = () => {
 							<input
 								type="number"
 								name="shippingFee"
-								value={shippingPolicy.shippingFee}
+								value={Math.trunc(shippingPolicy.shippingFee)}
 								onChange={handleChange}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 								min="0"
@@ -115,7 +115,7 @@ const SellerShippingEditor = () => {
 							<input
 								type="number"
 								name="freeShippingThreshold"
-								value={shippingPolicy.freeShippingThreshold}
+								value={Math.trunc(shippingPolicy.freeShippingThreshold)}
 								onChange={handleChange}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 								min="0"
@@ -140,7 +140,7 @@ const SellerShippingEditor = () => {
 							<input
 								type="number"
 								name="returnPeriod"
-								value={shippingPolicy.returnPeriod}
+								value={Math.trunc(shippingPolicy.returnPeriod)}
 								onChange={handleChange}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 								min="0"

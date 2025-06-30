@@ -201,7 +201,6 @@ const ProductTranslation = () => {
 	const handleReviewComplete = async () => {
 		const nameField = translatedFields.find((field) => field.key === "name");
 		const descriptionField = translatedFields.find((field) => field.key === "description");
-
 		if (nameField?.translatedValue === "") {
 			toast.warn("name 상품 번역을 해주세요.");
 			return;
@@ -211,20 +210,33 @@ const ProductTranslation = () => {
 			toast.warn("description상품 번역을 해주세요.");
 			return;
 		}
-		const isOriginalContentEmpty =
-			Array.isArray(originalContents?.ops) &&
-			originalContents.ops.every((op) => {
+
+		const getOpsArray = (contents) => {
+			if (Array.isArray(contents)) return contents;
+			if (contents?.ops && Array.isArray(contents.ops)) return contents.ops;
+			return [];
+		};
+		const isOriginalContentEmpty = (() => {
+			const ops = getOpsArray(originalContents);
+			return ops.every((op) => {
 				if (!op.insert) return true;
-				return typeof op.insert === "string" ? op.insert.trim() === "" : false;
+				if (typeof op.insert === "string") {
+					return op.insert.trim() === "" || op.insert === "\n";
+				}
+				if (typeof op.insert === "object" && op.insert !== null) {
+					return Object.keys(op.insert).length === 0;
+				}
+				return false;
 			});
+		})();
 
 		const translatedContentText = quillEditor
 			?.getContents()
 			?.ops?.map((op) => op.insert)
 			.join("")
 			.trim();
-		const isTranslatedContentEmpty = !translatedContentText;
 
+		const isTranslatedContentEmpty = !translatedContentText;
 		if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
 			toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
 			return;
@@ -234,9 +246,24 @@ const ProductTranslation = () => {
 			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
 			return;
 		}
-
+		const payload = {
+			productId: parseInt(productId, 10),
+			locale: DEFAULT_LOCALE,
+			name: translatedFields.find((field) => field.key === "name")?.translatedValue,
+			description: translatedFields.find((field) => field.key === "description")?.translatedValue,
+			contents: quillEditor?.getContents()?.ops,
+			options: translatedOptions.map((option) => ({
+				optionId: option.optionId,
+				name: option.translatedName,
+				values: option.values.map((value) => ({
+					valueId: value.valueId,
+					value: value.translatedValue,
+				})),
+			})),
+		};
 		try {
-			await Promise.all([authClient.post(`/products/${productId}/approve`), handleSave()]);
+			await authClient.post(`/products/${productId}/approve`);
+			await authClient.post(`/product-translations`, payload);
 			toast.success("검수가 완료되었습니다.");
 			navigate(-1);
 		} catch (error) {
