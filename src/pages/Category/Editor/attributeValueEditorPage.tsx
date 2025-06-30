@@ -80,10 +80,15 @@ const AttributeValueEditorPage = () => {
 
 		const payload = {
 			...attributeValue,
+			value: attributeValue.value.trim(),
 			attributeTypeId: Number(attributeValue.typeId),
-			group: attributeValue.group,
 			sortOrder: Number(attributeValue.sortOrder),
-			translations: attributeValue.translations.filter((t) => t.value),
+			translations: attributeValue.translations
+				.map((t) => ({
+					...t,
+					value: t.value.trim(),
+				}))
+				.filter((t) => t.value),
 		};
 
 		try {
@@ -154,7 +159,8 @@ const AttributeValueEditorPage = () => {
 								value={attributeValue.typeId}
 								onChange={handleChange}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-								required>
+								required
+							>
 								<option value={0}>속성 유형 선택</option>
 								{attributeTypes.map((type: any) => (
 									<option key={type.id} value={parseInt(type.id)}>
@@ -195,19 +201,22 @@ const AttributeValueEditorPage = () => {
 							<button
 								type="button"
 								onClick={handleDelete}
-								className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+								className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+							>
 								삭제
 							</button>
 						)}
 						<button
 							type="button"
 							onClick={() => navigate(URI.ATTRIBUTE_VALUE_LIST)}
-							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+						>
 							취소
 						</button>
 						<button
 							type="submit"
-							className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+							className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+						>
 							저장
 						</button>
 					</div>

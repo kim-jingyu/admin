@@ -15,7 +15,7 @@ const InfluencerProductEditor = () => {
 	const [quillEditor, setQuillEditor] = useState(null);
 
 	const [product, setProduct] = useState({
-		influencerId: 0,
+		influencerId: "",
 		productId: 0,
 		startDate: "",
 		endDate: "",
@@ -154,7 +154,7 @@ const InfluencerProductEditor = () => {
 
 	const handleChange = (e) => {
 		const { name, value } = e.target;
-		const numericFields = ["productId", "influencerId", "discountPrice", "price", "discountAmount"];
+		const numericFields = ["productId", "discountPrice", "price", "discountAmount"]; // influencerId 제외
 		const parsedValue = numericFields.includes(name) ? Number(value) : value;
 
 		if (name === "productId") {
@@ -245,18 +245,20 @@ const InfluencerProductEditor = () => {
 							/>
 							<select
 								name="influencerId"
-								value={product.influencerId}
+								value={String(product.influencerId)}
 								onChange={handleChange}
 								required
 								disabled={isEditMode}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
 							>
 								<option value="">선택해주세요</option>
-								{influencers.map((influencer) => (
-									<option key={influencer.influencerId} value={influencer.influencerId}>
-										{influencer.name}
-									</option>
-								))}
+								{influencers.map((influencer) => {
+									return (
+										<option key={String(influencer.influencerId)} value={String(influencer.influencerId)}>
+											{influencer.name}
+										</option>
+									);
+								})}
 							</select>
 						</div>
 					</div>
@@ -361,7 +363,7 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="discountPrice"
-								value={Math.trunc(product.discountPrice)}
+								value={isNaN(product.discountPrice) ? 0 : Math.trunc(product.discountPrice)}
 								onChange={handleChange}
 								required
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
