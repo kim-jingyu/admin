@@ -190,9 +190,9 @@ const ProductTranslation = () => {
 			prevOptions.map((option) =>
 				option.optionId === optionId
 					? {
-						...option,
-						values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
-					}
+							...option,
+							values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
+					  }
 					: option,
 			),
 		);
@@ -266,7 +266,7 @@ const ProductTranslation = () => {
 									<div className="flex-1">
 										<div className="grid grid-cols-2 gap-2 text-sm">
 											<div className="text-gray-500">상품 ID</div>
-											<div>{productData?.id}</div>
+											<div>{`${productData?.id} (${productData?.productId})`}</div>
 											<div className="text-gray-500">버전</div>
 											<div>{productData?.version}</div>
 											<div className="text-gray-500">판매자</div>
