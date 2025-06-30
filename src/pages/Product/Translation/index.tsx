@@ -211,10 +211,13 @@ const ProductTranslation = () => {
 			toast.warn("description상품 번역을 해주세요.");
 			return;
 		}
-		const isOriginalContentEmpty = originalContents.every((op) => {
-			if (!op.insert) return true;
-			return typeof op.insert === "string" ? op.insert.trim() === "" : false;
-		});
+		const isOriginalContentEmpty =
+			Array.isArray(originalContents?.ops) &&
+			originalContents.ops.every((op) => {
+				if (!op.insert) return true;
+				return typeof op.insert === "string" ? op.insert.trim() === "" : false;
+			});
+
 		const translatedContentText = quillEditor
 			?.getContents()
 			?.ops?.map((op) => op.insert)
