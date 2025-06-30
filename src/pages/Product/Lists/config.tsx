@@ -9,6 +9,9 @@ export const columns: Column[] = [
 		field: "productId",
 		label: "상품ID",
 		visible: true,
+		render: (value, field, row) => {
+			return `${row.id}  (${row.productId}) `;
+		},
 	},
 	{
 		field: "seller",
@@ -47,7 +50,7 @@ export const columns: Column[] = [
 		},
 	},
 	{
-		field: "isActive",
+		field: "isDisplayed",
 		label: "활성화",
 		visible: true,
 		render: formatBoolean,
@@ -55,7 +58,7 @@ export const columns: Column[] = [
 	},
 	{
 		field: "price",
-		label: "가격",
+		label: "상품가",
 		visible: true,
 		creatable: true,
 		editable: true,

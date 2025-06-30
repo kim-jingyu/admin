@@ -73,7 +73,7 @@ const BannerTranslationPage = () => {
 
 		try {
 			if (isTranslationExists) {
-				await authClient.put(`/banner-translations/${bannerId}`, data);
+				await authClient.put(`/banner-translations/${bannerId}/ja`, data);
 				toast.success("번역 데이터가 성공적으로 업데이트되었습니다.");
 			} else {
 				await authClient.post(`/banner-translations`, data);

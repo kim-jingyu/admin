@@ -308,15 +308,9 @@ const InfluencerProductEditor = () => {
 									))}
 								</select>
 							</div>
-							<p>
-								기존 상품의 가격: {product.price} (¥)
-							</p>
-							<p>
-								기존 상품의 할인될 가격: {product.discountAmount} (¥)
-							</p>
-							<p>
-								판매가: {product.price - product.discountAmount} (¥)
-							</p>
+							<p>기존 상품의 가격: {Math.trunc(product.price)} (¥)</p>
+							<p>기존 상품의 할인될 가격: {Math.trunc(product.discountAmount)} (¥)</p>
+							<p>판매가: {Math.trunc(product.price - product.discountAmount)} (¥)</p>
 						</div>
 
 						{/* 시작일 */}
@@ -367,7 +361,7 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="discountPrice"
-								value={product.discountPrice}
+								value={Math.trunc(product.discountPrice)}
 								onChange={handleChange}
 								required
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"

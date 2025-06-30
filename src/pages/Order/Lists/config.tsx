@@ -40,7 +40,7 @@ export const columns: Column[] = [
 			const url = STORE_DOMAIN + "/product/" + value;
 			return (
 				<Link to={url} target="_blank" className="inline-block text-rose-600 px-6 py-2 rounded transition">
-					{value}
+					{`${row.product.id} (${row.product.productId})`}
 				</Link>
 			);
 		},
@@ -61,7 +61,7 @@ export const columns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "order.payment_method",
+		field: "order.paymentMethod",
 		label: "결제 방법",
 		visible: true,
 		render: (value) => (value === "CREDIT_CARD" ? "신용카드" : value || "미지정"),
@@ -74,7 +74,7 @@ export const columns: Column[] = [
 		align: "right",
 	},
 	{
-		field: "shippingFee",
+		field: "order.shippingFee",
 		label: "배송비",
 		visible: true,
 		render: (value) => formatCurrency(Number(value) || 0, "ja"), // shippingGroup.shippingFee 사용
@@ -121,12 +121,6 @@ export const columns: Column[] = [
 		// render: (value) => value || "없음",
 	},
 	{
-		field: "createdAt",
-		label: "주문일",
-		visible: true,
-		render: formatDateTime,
-	},
-	{
 		field: "deliveredAt",
 		label: "배송완료일",
 		visible: true,
@@ -139,11 +133,18 @@ export const columns: Column[] = [
 		render: formatDateTime,
 	},
 	{
+		field: "createdAt",
+		label: "주문일",
+		visible: true,
+		render: formatDateTime,
+	},
+	{
 		field: "updatedAt",
 		label: "수정일",
 		visible: true,
 		render: formatDateTime,
 	},
+
 	{
 		field: "order",
 		label: "주문",
