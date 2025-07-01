@@ -172,14 +172,17 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setShowDetailModal(true);
 		try {
 			const productAttributes = await authClient.get(`/product-attributes/products/${row.productId}`);
+			console.log(productAttributes.data.data);
 			const parsed = parseOptions(productAttributes.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
 				id: row.id,
 				attributes: parsed,
 			});
-			setIsActiveChecked(parsed.isDisplayed);
-			setIsSoldOutChecked(parsed.isSoldOut);
+			console.log("parse", parsed);
+			setIsActiveChecked(productAttributes.data.data[0].product.isDisplayed);
+			setIsSoldOutChecked(productAttributes.data.data[0].product.isSoldOut);
+			console.log(productAttributes.data.data[0].product.isDisplayed, productAttributes.data.data[0].product.isSoldOut);
 			setStatus(parsed.status);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
@@ -190,27 +193,27 @@ export default function ProductLists({ disableStatusFilter = false }) {
 	const columnInfosWithTask: Column[] = [
 		...(!location.pathname.includes("/all-version")
 			? [
-				{
-					field: "task",
-					label: "작업",
-					visible: true,
-					render: (_value: any, _field: string, row: any) => (
-						<IconButton
-							paddingClassName="px-2 py-1"
-							onButtonClicked={() =>
-								navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
-									state: {
-										from: location.pathname.includes("/approval") ? "approval" : "lists",
-									},
-								})
-							}
-						>
-							<div className="text-xs">상품번역</div>
-						</IconButton>
-					),
-					align: "center" as const,
-				},
-			]
+					{
+						field: "task",
+						label: "작업",
+						visible: true,
+						render: (_value: any, _field: string, row: any) => (
+							<IconButton
+								paddingClassName="px-2 py-1"
+								onButtonClicked={() =>
+									navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
+										state: {
+											from: location.pathname.includes("/approval") ? "approval" : "lists",
+										},
+									})
+								}
+							>
+								<div className="text-xs">상품번역</div>
+							</IconButton>
+						),
+						align: "center" as const,
+					},
+			  ]
 			: []),
 		// ...(location.pathname.includes("/lists") ?
 		{
@@ -306,12 +309,14 @@ export default function ProductLists({ disableStatusFilter = false }) {
 												className="sr-only"
 											/>
 											<div
-												className={`w-10 h-6 rounded-full p-1 duration-300 ${isActiveChecked ? "bg-pink-300" : "bg-gray-200"
-													}`}
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isActiveChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
 											>
 												<div
-													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${isActiveChecked ? "translate-x-4" : ""
-														}`}
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isActiveChecked ? "translate-x-4" : ""
+													}`}
 												></div>
 											</div>
 											<span className="ml-3 text-sm font-medium">{isActiveChecked ? "활성화" : "비활성화"}</span>
@@ -329,12 +334,14 @@ export default function ProductLists({ disableStatusFilter = false }) {
 												className="sr-only"
 											/>
 											<div
-												className={`w-10 h-6 rounded-full p-1 duration-300 ${isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
-													}`}
+												className={`w-10 h-6 rounded-full p-1 duration-300 ${
+													isSoldOutChecked ? "bg-pink-300" : "bg-gray-200"
+												}`}
 											>
 												<div
-													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${isSoldOutChecked ? "translate-x-4" : ""
-														}`}
+													className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ${
+														isSoldOutChecked ? "translate-x-4" : ""
+													}`}
 												></div>
 											</div>
 											<span className="ml-3 text-sm font-medium">{isSoldOutChecked ? "품절" : "재고있음"}</span>
