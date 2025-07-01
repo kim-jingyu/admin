@@ -94,7 +94,12 @@ export const columns: Column[] = [
 	},
 	{
 		field: "recipientName",
-		label: "수령인",
+		label: "수령인(가타카나)",
+		visible: true,
+	},
+	{
+		field: "recipientHuriName",
+		label: "수령인(후리가나)",
 		visible: true,
 	},
 	{
