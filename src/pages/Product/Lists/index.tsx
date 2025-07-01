@@ -164,8 +164,8 @@ export default function ProductLists({ disableStatusFilter = false }) {
 				id: row.id,
 				attributes: parsed,
 			});
-			setIsActiveChecked(parsed.isDisplayed);
-			setIsSoldOutChecked(parsed.isSoldOut);
+			setIsActiveChecked(productAttributes.data.data[0].product.isDisplayed);
+			setIsSoldOutChecked(productAttributes.data.data[0].product.isSoldOut);
 			setStatus(parsed.status);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
