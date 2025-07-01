@@ -86,10 +86,18 @@ const OrderItemSettlement = () => {
 		];
 	}, [sellerInfos, categoryInfos, additionalParams, handleFilterChange]);
 
+	const sentence = `※ 본 페이지에 표시되는 정산 금액은 모두 엔화(JPY) 기준으로 계산됩니다. 실제 정산 시점에는 적용 환율, 환전 수수료 등으로 인해 일부 금액이 달라질 수 있습니다. 따라서 현재 표시된 금액은 참고용 예상 정산 금액으로 확인해주시기 바랍니다.`;
+
+	const formatted = sentence
+		.split(".")
+		.filter((s) => s.trim() !== "")
+		.map((s, i) => <React.Fragment key={i}>{s.trim()}.<br /></React.Fragment>);
+
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>상품 정산 목록</PageTitle>
+				<p className="text-sm text-gray-500 mb-4">{formatted}</p>
 				<p className="text-sm text-gray-500">(상품명 or 주문번호로 검색할 수 있습니다.)</p>
 				<GeneralTaskList
 					columns={orderItemSettlementColumns}
