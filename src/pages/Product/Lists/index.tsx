@@ -172,17 +172,14 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		setShowDetailModal(true);
 		try {
 			const productAttributes = await authClient.get(`/product-attributes/products/${row.productId}`);
-			console.log(productAttributes.data.data);
 			const parsed = parseOptions(productAttributes.data.data);
 			setSelectedDetailItem({
 				productId: row.productId,
 				id: row.id,
 				attributes: parsed,
 			});
-			console.log("parse", parsed);
 			setIsActiveChecked(productAttributes.data.data[0].product.isDisplayed);
 			setIsSoldOutChecked(productAttributes.data.data[0].product.isSoldOut);
-			console.log(productAttributes.data.data[0].product.isDisplayed, productAttributes.data.data[0].product.isSoldOut);
 			setStatus(parsed.status);
 		} catch (err) {
 			console.error("[OrderListPage] Failed to fetch actions:", err);
