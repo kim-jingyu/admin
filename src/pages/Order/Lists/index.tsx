@@ -137,7 +137,8 @@ const OrderListPage = () => {
 			OrderItemStatus.CANCEL_CHANGE_REASON,
 			OrderItemStatus.CANCEL_WITHDRAW,
 		],
-		[OrderItemStatus.CANCELED_PENDING]: [OrderItemStatus.CANCELED],
+		[OrderItemStatus.CANCELED_PENDING]: [],
+		// [OrderItemStatus.CANCELED_PENDING]: [OrderItemStatus.CANCELED],
 		[OrderItemStatus.RETURN_REQUESTED]: [
 			OrderItemStatus.RETURN_PICKUP_PENDING,
 			OrderItemStatus.RETURN_CHANGE_REASON,
