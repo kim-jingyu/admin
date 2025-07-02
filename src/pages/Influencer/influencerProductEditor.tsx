@@ -154,7 +154,7 @@ const InfluencerProductEditor = () => {
 
 	const handleChange = (e) => {
 		const { name, value } = e.target;
-		const numericFields = ["productId", "discountPrice", "price", "discountAmount"]; // influencerId 제외
+		const numericFields = ["productId", "discountPrice", "price", "discountAmount", "commissionRate"]; // influencerId 제외
 		const parsedValue = numericFields.includes(name) ? Number(value) : value;
 
 		if (name === "productId") {
@@ -209,6 +209,7 @@ const InfluencerProductEditor = () => {
 		const submitData = {
 			...product,
 			commissionRate: parseFloat(product.commissionRate),
+			discountPrice: Number(product.discountPrice),
 			contents: quillEditor?.getContents()?.ops,
 		};
 
