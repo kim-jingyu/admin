@@ -23,7 +23,6 @@ const UserLists = () => {
 			};
 
 			const ret = await authClient.get(`/users`, { params });
-			console.log("[fetchData] ret", ret);
 			return {
 				items: ret.data.data.items,
 				page: ret.data.data.page,
@@ -94,6 +93,7 @@ const UserLists = () => {
 					// onCreate={onCreate}
 					onEdit={onEdit}
 					onDelete={onDelete}
+					windowSize={50}
 				/>
 			</div>
 		</Card>
