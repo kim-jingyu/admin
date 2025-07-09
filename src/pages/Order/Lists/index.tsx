@@ -187,7 +187,7 @@ const OrderListPage = () => {
 
 	const retrieveShippingHistory = async (orderItemId: number) => {
 		try {
-			const response = await commonClient.get(`/shipping/${orderItemId}`);
+			const response = await authClient.get(`/shipping/${orderItemId}`);
 			const data = response.data.data;
 			if (response.status === 200) {
 				setShippingHistories(data);
