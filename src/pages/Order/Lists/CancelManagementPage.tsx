@@ -220,9 +220,9 @@ const CancelManagementPage = () => {
 					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundApprove}>
 						환불 요청 처리
 					</button>
-					{/*<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundComplete}>*/}
-					{/*	환불 완료 처리*/}
-					{/*</button>*/}
+					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundComplete}>
+						환불 완료 처리
+					</button>
 					<button className="bg-green-500 text-white px-4 py-2 rounded" onClick={handleOpenChangeReason}>
 						취소 사유 변경 처리
 					</button>
