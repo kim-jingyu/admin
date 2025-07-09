@@ -7,7 +7,7 @@ import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
 import Button from "components/Form/Button";
 import { columns } from "./config";
-import {SHIPPING_COMPANIES} from "../../../common/constant";
+import { ShippingCompany, ShippingCompanyType} from "../../../common/constant";
 import {toast} from "react-toastify";
 import axios from "axios";
 import {commonClient} from "../../../apis/common";
@@ -30,6 +30,7 @@ const DeliveryManagementPage = () => {
 	const [showModal, setShowModal] = useState(false);
 	const [trackingNumber, setTrackingNumber] = useState("");
 	const [shippingCompany, setShippingCompany] = useState("");
+	const [shippingCompanyType, setShippingCompanyType] = useState("");
 	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
 	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
 
@@ -88,6 +89,7 @@ const DeliveryManagementPage = () => {
 				orderItemId: selectedItem.orderItemId,
 				trackingNumber,
 				shippingCompany,
+				shippingCompanyType,
 			});
 			console.log("[DeliveryManagementPage] Tracking updated for orderItemId:", selectedItem.orderItemId);
 			alert("송장 정보가 수정되었습니다.");
@@ -96,7 +98,7 @@ const DeliveryManagementPage = () => {
 			console.error("[DeliveryManagementPage] Failed to update tracking:", err);
 			alert("송장 수정 실패");
 		}
-	}, [selectedItem, trackingNumber, shippingCompany]);
+	}, [selectedItem, trackingNumber, shippingCompany, shippingCompanyType]);
 
 	const forceChangeStatus = useCallback(
 		async (toStatus: "SHIPPED" | "DELIVERED") => {
@@ -201,13 +203,27 @@ const DeliveryManagementPage = () => {
 									<label>택배사</label>
 									<select
 										className="w-full border p-2 rounded"
+										value={shippingCompanyType}
+										onChange={(e) => setShippingCompanyType(e.target.value)}
+									>
+										<option value="" disabled>
+											택배사 타입을 선택하세요
+										</option>
+										{Object.values(ShippingCompanyType).map((c) => (
+											<option key={c} value={c}>
+												{c}
+											</option>
+										))}
+									</select>
+									<select
+										className="w-full border p-2 rounded"
 										value={shippingCompany}
 										onChange={(e) => setShippingCompany(e.target.value)}
 									>
 										<option value="" disabled>
 											택배사를 선택하세요
 										</option>
-										{SHIPPING_COMPANIES.map((c) => (
+										{Object.values(ShippingCompany).map((c) => (
 											<option key={c} value={c}>
 												{c}
 											</option>

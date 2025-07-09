@@ -241,12 +241,14 @@ const OrderListPage = () => {
 
 					case OrderItemStatus.EXCHANGE_REDELIVERY: {
 						const trackingNumber = prompt("운송장 번호를 입력하세요:");
+						const shippingCompanyType = prompt("택배사 유형을 입력하세요:");
 						const shippingCompany = prompt("택배사를 입력하세요:");
 						if (!trackingNumber || !shippingCompany) return;
 						await patchAndAlert("/order-items/exchange/reship", {
 							orderItemId,
 							trackingNumber,
 							shippingCompany,
+							shippingCompanyType,
 						}, "재배송 입력이 완료되었습니다.");
 						break;
 					}
