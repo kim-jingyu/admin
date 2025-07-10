@@ -1,8 +1,9 @@
 export const DEFAULT_LOCALE = "ja";
 
 export enum ShippingCompanyType {
-	TRACX_LOGIS = 'tracxlogis',
-	SHIP_NERGY = 'shipnergy',
+	TRACXLOGIS = 'TRACXLOGIS',
+	SHIPNERGY = 'SHIPNERGY',
+	EMS = 'EMS',
 }
 
 export enum ShippingCompany {

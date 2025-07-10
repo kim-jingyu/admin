@@ -192,6 +192,7 @@ const OrderListPage = () => {
 			if (response.status === 200) {
 				setShippingHistories(data);
 				setShowHistoryModal(true);
+				setRefreshKey(Date.now().toString());
 			}
 		} catch (err) {
 			console.error("[DeliveryManagementPage] Failed to get shipping status history:", err);

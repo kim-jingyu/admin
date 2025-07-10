@@ -29,8 +29,8 @@ const DeliveryManagementPage = () => {
 	const [selectedItem, setSelectedItem] = useState<any | null>(null);
 	const [showModal, setShowModal] = useState(false);
 	const [trackingNumber, setTrackingNumber] = useState("");
-	const [shippingCompany, setShippingCompany] = useState("");
-	const [shippingCompanyType, setShippingCompanyType] = useState("");
+	const [shippingCompanyType, setShippingCompanyType] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
+	const [shippingCompany, setShippingCompany] = useState<ShippingCompany>(ShippingCompany.JP_POST);
 	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
 	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
 
@@ -161,11 +161,12 @@ const DeliveryManagementPage = () => {
 
 	const retrieveShippingHistory = async () => {
 		try {
-			const response = await commonClient.get(`/shipping/${selectedItem.orderItemId}`);
+			const response = await authClient.get(`/shipping/${selectedItem.orderItemId}`);
 			const data = response.data.data;
 			if (response.status === 200) {
 				setShippingHistories(data);
 				setShowHistoryModal(true);
+				setRefreshKey(Date.now().toString());
 			}
 		} catch (err) {
 			console.error("[DeliveryManagementPage] Failed to get shipping status history:", err);
@@ -200,35 +201,34 @@ const DeliveryManagementPage = () => {
 						<div className="space-y-2">
 							{["SHIPPED"].includes(selectedItem.status) && (
 								<div>
-									<label>택배사</label>
-									<select
-										className="w-full border p-2 rounded"
-										value={shippingCompanyType}
-										onChange={(e) => setShippingCompanyType(e.target.value)}
-									>
-										<option value="" disabled>
-											택배사 타입을 선택하세요
-										</option>
-										{Object.values(ShippingCompanyType).map((c) => (
-											<option key={c} value={c}>
-												{c}
-											</option>
-										))}
-									</select>
-									<select
-										className="w-full border p-2 rounded"
-										value={shippingCompany}
-										onChange={(e) => setShippingCompany(e.target.value)}
-									>
-										<option value="" disabled>
-											택배사를 선택하세요
-										</option>
-										{Object.values(ShippingCompany).map((c) => (
-											<option key={c} value={c}>
-												{c}
-											</option>
-										))}
-									</select>
+									<div>
+										<label>택배사 유형</label>
+										<select
+											className="w-full border p-2 rounded"
+											value={shippingCompanyType}
+											onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+										>
+											{Object.values(ShippingCompanyType).map((c) => (
+												<option key={c} value={c}>
+													{c}
+												</option>
+											))}
+										</select>
+									</div>
+									<div>
+										<label>택배사</label>
+										<select
+											className="w-full border p-2 rounded"
+											value={shippingCompany}
+											onChange={(e) => setShippingCompany(e.target.value as ShippingCompany)}
+										>
+											{Object.values(ShippingCompany).map((c) => (
+												<option key={c} value={c}>
+													{c}
+												</option>
+											))}
+										</select>
+									</div>
 								</div>
 							)}
 							{["SHIPPED"].includes(selectedItem.status) && (
