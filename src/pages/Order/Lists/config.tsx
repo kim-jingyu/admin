@@ -94,7 +94,7 @@ export const columns: Column[] = [
 	},
 	{
 		field: "recipientName",
-		label: "수령인(가타카나)",
+		label: "수령인(한자)",
 		visible: true,
 	},
 	{
@@ -114,6 +114,18 @@ export const columns: Column[] = [
 		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
 	},
 	{
+		field: "shippingAddressZipCode",
+		label: "배송지 우편번호",
+		visible: true,
+		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
+	},
+	{
+		field: "shippingCompanyType",
+		label: "배송사 유형",
+		visible: true,
+		// render: (value) => value || "없음",
+	},
+		{
 		field: "shippingCompany",
 		label: "배송사",
 		visible: true,
