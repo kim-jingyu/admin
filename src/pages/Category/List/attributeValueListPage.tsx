@@ -7,11 +7,12 @@ import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import _ from "lodash";
 import React, { useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { columns } from "./attributeValueConfig";
 
 const AttributeValueListPage = () => {
 	const navigate = useNavigate();
+	const location = useLocation();
 
 	const fetchAttributeTypes = useCallback(async () => {
 		try {
@@ -37,7 +38,20 @@ const AttributeValueListPage = () => {
 				fetchItems: fetchAttributeTypes,
 			},
 		],
-		[fetchAttributeTypes]
+		[fetchAttributeTypes],
+	);
+
+	// 현재 페이지의 URL 정보를 포함한 네비게이션 함수
+	const handleNavigateToEditor = useCallback(
+		(id?: string) => {
+			const currentPath = location.pathname + location.search;
+			const targetPath = id ? `${URI.ATTRIBUTE_VALUE_EDITOR}/${id}` : URI.ATTRIBUTE_VALUE_EDITOR;
+
+			navigate(targetPath, {
+				state: { from: currentPath },
+			});
+		},
+		[navigate, location],
 	);
 
 	const columnInfosWithTask = useMemo(
@@ -47,30 +61,25 @@ const AttributeValueListPage = () => {
 				label: "작업",
 				visible: true,
 				render: (value: any, field: string, row: any) => (
-					<IconButton
-						paddingClassName="px-2 py-1"
-						onButtonClicked={() => {
-							navigate(`${URI.ATTRIBUTE_VALUE_EDITOR}/${row.id}`);
-						}}
-					>
+					<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => handleNavigateToEditor(row.id)}>
 						<div className="text-xs">수정</div>
 					</IconButton>
 				),
 			},
 			...columns.map((info) => ({ ...info })),
 		],
-		[navigate]
+		[handleNavigateToEditor],
 	);
 
 	const tableActions = useMemo(
 		() => (
 			<div className="flex justify-end space-x-2">
 				<div>
-					<Button onButtonClicked={() => navigate(`${URI.ATTRIBUTE_VALUE_EDITOR}`)}>생성</Button>
+					<Button onButtonClicked={() => handleNavigateToEditor()}>생성</Button>
 				</div>
 			</div>
 		),
-		[navigate]
+		[handleNavigateToEditor],
 	);
 
 	return (
