@@ -7,13 +7,14 @@ import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import _ from "lodash";
 import React, { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { columns } from "./measurementFieldConfig";
 
 const MeasurementFieldListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
+	const location = useLocation();
 
 	// useEffect(() => {
 	// 	AdminClient.getCategoryInfos().then((infos) => {
@@ -48,6 +49,19 @@ const MeasurementFieldListPage = () => {
 		[fetchCategories],
 	);
 
+	// 현재 페이지의 URL 정보를 포함한 네비게이션 함수
+	const handleNavigateToEditor = useCallback(
+		(id?: string) => {
+			const currentPath = location.pathname + location.search;
+			const targetPath = id ? `${URI.MEASUREMENT_FIELD_EDITOR}/${id}` : URI.MEASUREMENT_FIELD_EDITOR;
+
+			navigate(targetPath, {
+				state: { from: currentPath },
+			});
+		},
+		[navigate, location],
+	);
+
 	const columnInfosWithTask = useMemo(
 		() => [
 			{
@@ -55,30 +69,25 @@ const MeasurementFieldListPage = () => {
 				label: "작업",
 				visible: true,
 				render: (value: any, field: string, row: any) => (
-					<IconButton
-						paddingClassName="px-2 py-1"
-						onButtonClicked={() => {
-							navigate(`${URI.MEASUREMENT_FIELD_EDITOR}/${row.measurementFieldId}`);
-						}}
-					>
+					<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => handleNavigateToEditor(row.measurementFieldId)}>
 						<div className="text-xs">수정</div>
 					</IconButton>
 				),
 			},
 			...columns.map((info) => ({ ...info })),
 		],
-		[navigate, columns],
+		[handleNavigateToEditor, columns],
 	);
 
 	const tableActions = useMemo(
 		() => (
 			<div className="flex justify-end space-x-2">
 				<div>
-					<Button onButtonClicked={() => navigate(`${URI.MEASUREMENT_FIELD_EDITOR}`)}>생성</Button>
+					<Button onButtonClicked={() => handleNavigateToEditor()}>생성</Button>
 				</div>
 			</div>
 		),
-		[navigate],
+		[handleNavigateToEditor],
 	);
 
 	const customFetchData = useCallback((items: any[]) => {
