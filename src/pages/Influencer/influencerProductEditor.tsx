@@ -155,10 +155,17 @@ const InfluencerProductEditor = () => {
 	const handleChange = (e) => {
 		const { name, value } = e.target;
 		const numericFields = ["productId", "discountPrice", "price", "discountAmount", "commissionRate"]; // influencerId 제외
-		const parsedValue = numericFields.includes(name) ? Number(value) : value;
+
+		let processedValue = value;
+		if (numericFields.includes(name) && value !== "") {
+			// 앞의 0 제거 (예: 00123 -> 123)
+			processedValue = value.replace(/^0+/, '') || '0';
+		}
+
+		const parsedValue = numericFields.includes(name) ? Number(processedValue) : processedValue;
 
 		if (name === "productId") {
-			const productId = Number(value);
+			const productId = Number(processedValue);
 			const selected = products.find((p) => p.productId === productId);
 			setProduct((prev) => ({
 				...prev,
@@ -179,7 +186,7 @@ const InfluencerProductEditor = () => {
 			toast.warn("인플루언서를 선택해 주세요.");
 			return false;
 		}
-		if (!product.productId) {
+		if (product.productId === null || product.productId === undefined || product.productId === 0) {
 			toast.warn("상품을 선택해 주세요.");
 			return false;
 		}
@@ -191,8 +198,20 @@ const InfluencerProductEditor = () => {
 			toast.warn("종료일을 입력해 주세요.");
 			return false;
 		}
-		if (!product.commissionRate) {
+		if (new Date(product.startDate) >= new Date(product.endDate)) {
+			toast.warn("종료일은 시작일보다 늦어야 합니다.");
+			return false;
+		}
+		if (product.commissionRate === "" || product.commissionRate === null || product.commissionRate === undefined) {
 			toast.warn("수수료율을 입력해 주세요.");
+			return false;
+		}
+		if (!product.discountPrice && product.discountPrice !== 0) {
+			toast.warn("할인가격을 입력해 주세요.");
+			return false;
+		}
+		if (product.discountPrice < 0) {
+			toast.warn("할인가격은 0 이상이어야 합니다.");
 			return false;
 		}
 		// if (!product.description) {
@@ -348,7 +367,7 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="commissionRate"
-								value={product.commissionRate}
+								value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, '') || '0' : product.commissionRate}
 								onChange={handleChange}
 								required
 								step="0.01"
@@ -364,7 +383,7 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="discountPrice"
-								value={isNaN(product.discountPrice) ? 0 : Math.trunc(product.discountPrice)}
+								value={product.discountPrice ? String(Math.trunc(product.discountPrice)).replace(/^0+/, '') || '0' : 0}
 								onChange={handleChange}
 								required
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
