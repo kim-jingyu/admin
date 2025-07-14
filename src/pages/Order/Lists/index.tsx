@@ -11,6 +11,7 @@ import {columns} from "./config";
 import {OrderItemStatus, OrderItemStatuses} from "../../../common/enums";
 import {commonClient} from "../../../apis/common";
 import {toast} from "react-toastify";
+import { ShippingCompanyType } from "common/constant";
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -32,6 +33,10 @@ const OrderListPage = () => {
 	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([]);
 	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
 	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
+	const [shippingCompanyType, setShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
+	const [showDownloadModal, setShowDownloadModal] = useState(false);
+	const [triggerDownload, setTriggerDownload] = useState(false);
+	const [shouldDownloadExcel, setShouldDownloadExcel] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -68,6 +73,14 @@ const OrderListPage = () => {
 		],
 		[memoizedSellerFilterOptions]
 	);
+
+	const downloadUrl = useMemo(() => {
+		const params = new URLSearchParams();
+		if (shippingCompanyType) {
+			params.set("shippingCompanyType", shippingCompanyType);
+		}
+		return `/order-items/excel?${params.toString()}`;
+	}, [shippingCompanyType])
 
 	// Fetch sellers
 	useEffect(() => {
@@ -317,6 +330,8 @@ const OrderListPage = () => {
 		[getAvailableAdminActions, handleAdminAction]
 	);
 
+	const openDownloadModal = () => setShowDownloadModal(true);
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -326,11 +341,14 @@ const OrderListPage = () => {
 					fetchDataUrl="/order-items"
 					filters={FILTERS}
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
-					excelDownloadUrl="/order-items/excel"
+					excelDownloadUrl={downloadUrl}
 					excelFileName="admin-orders.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 					isStickyFirstCol={true}
+					openDownloadModal={() => setShowDownloadModal(true)}
+					triggerDownload={triggerDownload}
+					onDownloadHandled={() => setTriggerDownload(false)}
 				/>
 			</div>
 
@@ -397,6 +415,37 @@ const OrderListPage = () => {
 								</div>
 							))
 						)}
+					</div>
+				</Modal>
+			)}
+			{showDownloadModal && (
+				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
+					<div className="p-4 space-y-4">
+					<label className="block">
+						<span className="text-sm font-medium text-gray-700">Shipping Company Type</span>
+						<select
+						className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
+						value={shippingCompanyType}
+						onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+						>
+						<option value="">선택하세요</option>
+						{Object.values(ShippingCompanyType).map((type) => (
+							<option key={type} value={type}>
+							{type}
+							</option>
+						))}
+						</select>
+					</label>
+					<button
+						className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
+						disabled={!shippingCompanyType}
+						onClick={() => {
+							setShowDownloadModal(false);
+							setTriggerDownload(true);
+						}}
+					>
+						확인
+					</button>
 					</div>
 				</Modal>
 			)}

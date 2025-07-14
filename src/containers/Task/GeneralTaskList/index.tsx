@@ -39,6 +39,9 @@ interface GeneralTaskListProps {
 	showSearchInput?: boolean;
 	additionalParams?: Record<string, any>;
 	customFetchPagingData?: (page: number, limit: number, params: any) => Promise<PagingTableData>;
+	openDownloadModal?: () => void;
+	triggerDownload?: boolean;
+  	onDownloadHandled?: () => void;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -61,6 +64,9 @@ export default function GeneralTaskList({
 	showSearchInput = true,
 	customFetchPagingData,
 	additionalParams = {},
+	openDownloadModal,
+	triggerDownload = false,
+	onDownloadHandled,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({});
@@ -187,6 +193,13 @@ export default function GeneralTaskList({
 	useEffect(() => {
 		initialize();
 	}, [initialize]);
+
+	useEffect(() => {
+		if (triggerDownload) {
+			handleExcelDownload();
+			onDownloadHandled?.();
+		}
+	}, [triggerDownload]);
 
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
@@ -341,6 +354,7 @@ export default function GeneralTaskList({
 		try {
 			const ret = await authClient.get(url, {
 				params,
+				timeout: 0,
 				responseType: "blob",
 				headers: {
 					Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -439,7 +453,7 @@ export default function GeneralTaskList({
 					<div className="flex space-x-2">
 						{children}
 						{excelDownloadUrl && (
-							<IconButton onButtonClicked={handleExcelDownload}>
+							<IconButton onButtonClicked={openDownloadModal}>
 								<img src={excelIcon} alt="excel" className="size-5" />
 							</IconButton>
 						)}
