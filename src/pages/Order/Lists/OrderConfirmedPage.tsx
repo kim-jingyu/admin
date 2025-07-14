@@ -78,7 +78,7 @@ const OrderConfirmedPage = () => {
 					fetchDataUrl="/order-items?status=CONFIRMED"
 					filters={FILTERS}
 					excelDownloadUrl="/order-items/excel?status=CONFIRMED"
-					excelFileName="shipping-completed.xlsx"
+					excelFileName="order-confirmed.xlsx"
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
 					windowSize={20}
 					isStickyFirstCol={false}

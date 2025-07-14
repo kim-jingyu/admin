@@ -3,12 +3,13 @@ import { URI } from "common/path";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 
 const AttributeValueEditorPage = () => {
 	const { id } = useParams();
 	const navigate = useNavigate();
+	const location = useLocation();
 	const isEditMode = !!id;
 
 	const [attributeValue, setAttributeValue] = useState({
@@ -20,6 +21,34 @@ const AttributeValueEditorPage = () => {
 	});
 
 	const [attributeTypes, setAttributeTypes] = useState([]);
+
+	// 이전 페이지의 쿼리 파라미터를 보존하기 위한 함수
+	const getReturnPath = () => {
+		// state에서 이전 페이지 정보가 있는지 확인
+		const fromState = location.state?.from;
+		if (fromState) {
+			return fromState;
+		}
+
+		// Referrer에서 쿼리 파라미터 추출
+		const referrer = document.referrer;
+		if (referrer && referrer.includes("/attribute-value-list")) {
+			try {
+				const url = new URL(referrer);
+				const searchParams = url.search;
+				return `${URI.ATTRIBUTE_VALUE_LIST}${searchParams}`;
+			} catch (e) {
+				console.error("Failed to parse referrer URL:", e);
+			}
+		}
+
+		return URI.ATTRIBUTE_VALUE_LIST;
+	};
+
+	const handleNavigateBack = () => {
+		const returnPath = getReturnPath();
+		navigate(returnPath);
+	};
 
 	useEffect(() => {
 		if (isEditMode) {
@@ -99,7 +128,7 @@ const AttributeValueEditorPage = () => {
 				await authClient.post(`/attributes/values`, payload);
 				toast.success("속성 값이 생성되었습니다.");
 			}
-			navigate(URI.ATTRIBUTE_VALUE_LIST);
+			handleNavigateBack();
 		} catch (err) {
 			console.error(err);
 			toast.error(isEditMode ? "속성 값 수정 실패" : "속성 값 생성 실패");
@@ -115,7 +144,7 @@ const AttributeValueEditorPage = () => {
 		try {
 			await authClient.delete(`/attributes/values/${id}`);
 			toast.success("속성 값이 삭제되었습니다.");
-			navigate(URI.ATTRIBUTE_VALUE_LIST);
+			handleNavigateBack();
 		} catch (err) {
 			console.error(err);
 			toast.error("속성 값 삭제 실패");
@@ -208,7 +237,7 @@ const AttributeValueEditorPage = () => {
 						)}
 						<button
 							type="button"
-							onClick={() => navigate(URI.ATTRIBUTE_VALUE_LIST)}
+							onClick={handleNavigateBack}
 							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
 						>
 							취소

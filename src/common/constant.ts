@@ -1,3 +1,13 @@
 export const DEFAULT_LOCALE = "ja";
 
-export const SHIPPING_COMPANIES = ["tracxlogis", "shipnergy"];
+export enum ShippingCompanyType {
+	TRACXLOGIS = 'TRACXLOGIS',
+	SHIPNERGY = 'SHIPNERGY',
+	EMS = 'EMS',
+}
+
+export enum ShippingCompany {
+	JP_POST = 'JP Post',
+	SAGAWA = 'Sagawa',
+	NEKOPOS = 'Nekopos',
+}

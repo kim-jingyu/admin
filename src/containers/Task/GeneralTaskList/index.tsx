@@ -88,6 +88,31 @@ export default function GeneralTaskList({
 
 	const memoizedAddParams = useMemo(() => additionalParams, [JSON.stringify(additionalParams)]);
 
+	// URL에서 필터 상태 복원
+	const restoreFiltersFromUrl = useCallback(() => {
+		const params = new URLSearchParams(location.search);
+		const restoredFilters: Record<string, any> = {};
+
+		filters.forEach((filter) => {
+			const value = params.get(filter.field);
+			if (value !== null) {
+				restoredFilters[filter.field] = value;
+			}
+		});
+
+		// 날짜 범위 복원
+		const searchAtField = params.get("searchAtField");
+		const searchAtStart = params.get("searchAtStart");
+		const searchAtEnd = params.get("searchAtEnd");
+
+		if (searchAtField && searchAtStart && searchAtEnd) {
+			setDateRangeField(searchAtField);
+			setDateRange([searchAtStart, searchAtEnd]);
+		}
+
+		return restoredFilters;
+	}, [filters, location.search]);
+
 	const initialize = useCallback(async () => {
 		if (!filters || filters.length === 0) {
 			setIsReady(true);
@@ -110,13 +135,45 @@ export default function GeneralTaskList({
 			}
 
 			const results = await Promise.all(fetchPromises);
+			const restoredFilters = restoreFiltersFromUrl();
 
 			const newSelections: Record<string, any> = {};
 			results.forEach(({ field, items }) => {
+				// URL에서 복원된 값이 있는지 확인
+				const restoredValue = restoredFilters[field];
+				let selectedItem = items[0] || { name: "선택 없음", value: "" };
+
+				if (restoredValue !== undefined) {
+					const foundItem = items.find((item) => String(item.value) === String(restoredValue));
+					if (foundItem) {
+						selectedItem = foundItem;
+					}
+				}
+
 				newSelections[field] = {
 					items,
-					selected: items[0] || { name: "선택 없음", value: "" },
+					selected: selectedItem,
 				};
+			});
+
+			// 정적 필터 아이템들도 복원
+			filters.forEach((filter) => {
+				if (filter.items && !newSelections[filter.field]) {
+					const restoredValue = restoredFilters[filter.field];
+					let selectedItem = filter.items[0] || { name: "선택 없음", value: "" };
+
+					if (restoredValue !== undefined) {
+						const foundItem = filter.items.find((item) => String(item.value) === String(restoredValue));
+						if (foundItem) {
+							selectedItem = foundItem;
+						}
+					}
+
+					newSelections[filter.field] = {
+						items: filter.items,
+						selected: selectedItem,
+					};
+				}
 			});
 
 			setFilterSelections(newSelections);
@@ -125,7 +182,7 @@ export default function GeneralTaskList({
 		} finally {
 			setIsReady(true);
 		}
-	}, [filters]);
+	}, [filters, restoreFiltersFromUrl]);
 
 	useEffect(() => {
 		initialize();
@@ -169,6 +226,28 @@ export default function GeneralTaskList({
 		[fetchDataUrl, customFetchPagingData, customFetchData, location.pathname, isReady, filterParams, memoizedAddParams],
 	);
 
+	// URL 쿼리 파라미터 업데이트
+	const updateUrlParams = useCallback(
+		(params: Record<string, any>) => {
+			const newSearchParams = new URLSearchParams();
+
+			// 검색 텍스트
+			if (params.searchText) {
+				newSearchParams.set("search_text", params.searchText);
+			}
+
+			// 필터 파라미터들
+			Object.entries(params).forEach(([key, value]) => {
+				if (key !== "searchText" && value !== null && value !== undefined && value !== "") {
+					newSearchParams.set(key, String(value));
+				}
+			});
+
+			setSearchParams(newSearchParams);
+		},
+		[setSearchParams],
+	);
+
 	// Update filterParams only when necessary
 	useEffect(() => {
 		if (!isReady) return;
@@ -191,21 +270,18 @@ export default function GeneralTaskList({
 		// Only update filterParams if it has changed
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
+				updateUrlParams(params);
 				return params;
 			}
 			return prev;
 		});
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady]);
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, updateUrlParams]);
 
 	// Reset isFirstFetch when additionalParams changes
 	useEffect(() => {
 		if (!isReady) return;
 		setIsFirstFetch(true);
 	}, [additionalParams, isReady]);
-
-	useEffect(() => {
-		setSearchParams(searchText ? { search_text: searchText } : {});
-	}, [searchText, setSearchParams]);
 
 	const handleFilterChange = useCallback(
 		(field: string) => (item: any) => {
@@ -371,6 +447,7 @@ export default function GeneralTaskList({
 				</div>
 			</div>
 			<PagingTable
+				key={`paging-table-${JSON.stringify(filterParams)}`}
 				fetchData={fetchData}
 				columns={columns}
 				rowInfo={createRowInfo()}

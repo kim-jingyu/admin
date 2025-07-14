@@ -7,7 +7,7 @@ import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
 import Button from "components/Form/Button";
 import { columns } from "./config";
-import {SHIPPING_COMPANIES} from "../../../common/constant";
+import { ShippingCompany, ShippingCompanyType} from "../../../common/constant";
 import {toast} from "react-toastify";
 import axios from "axios";
 import {commonClient} from "../../../apis/common";
@@ -29,7 +29,8 @@ const DeliveryManagementPage = () => {
 	const [selectedItem, setSelectedItem] = useState<any | null>(null);
 	const [showModal, setShowModal] = useState(false);
 	const [trackingNumber, setTrackingNumber] = useState("");
-	const [shippingCompany, setShippingCompany] = useState("");
+	const [shippingCompanyType, setShippingCompanyType] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
+	const [shippingCompany, setShippingCompany] = useState<ShippingCompany>(ShippingCompany.JP_POST);
 	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
 	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
 
@@ -88,6 +89,7 @@ const DeliveryManagementPage = () => {
 				orderItemId: selectedItem.orderItemId,
 				trackingNumber,
 				shippingCompany,
+				shippingCompanyType,
 			});
 			console.log("[DeliveryManagementPage] Tracking updated for orderItemId:", selectedItem.orderItemId);
 			alert("송장 정보가 수정되었습니다.");
@@ -96,7 +98,7 @@ const DeliveryManagementPage = () => {
 			console.error("[DeliveryManagementPage] Failed to update tracking:", err);
 			alert("송장 수정 실패");
 		}
-	}, [selectedItem, trackingNumber, shippingCompany]);
+	}, [selectedItem, trackingNumber, shippingCompany, shippingCompanyType]);
 
 	const forceChangeStatus = useCallback(
 		async (toStatus: "SHIPPED" | "DELIVERED") => {
@@ -159,11 +161,12 @@ const DeliveryManagementPage = () => {
 
 	const retrieveShippingHistory = async () => {
 		try {
-			const response = await commonClient.get(`/shipping/${selectedItem.orderItemId}`);
+			const response = await authClient.get(`/shipping/${selectedItem.orderItemId}`);
 			const data = response.data.data;
 			if (response.status === 200) {
 				setShippingHistories(data);
 				setShowHistoryModal(true);
+				setRefreshKey(Date.now().toString());
 			}
 		} catch (err) {
 			console.error("[DeliveryManagementPage] Failed to get shipping status history:", err);
@@ -198,21 +201,34 @@ const DeliveryManagementPage = () => {
 						<div className="space-y-2">
 							{["SHIPPED"].includes(selectedItem.status) && (
 								<div>
-									<label>택배사</label>
-									<select
-										className="w-full border p-2 rounded"
-										value={shippingCompany}
-										onChange={(e) => setShippingCompany(e.target.value)}
-									>
-										<option value="" disabled>
-											택배사를 선택하세요
-										</option>
-										{SHIPPING_COMPANIES.map((c) => (
-											<option key={c} value={c}>
-												{c}
-											</option>
-										))}
-									</select>
+									<div>
+										<label>택배사 유형</label>
+										<select
+											className="w-full border p-2 rounded"
+											value={shippingCompanyType}
+											onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+										>
+											{Object.values(ShippingCompanyType).map((c) => (
+												<option key={c} value={c}>
+													{c}
+												</option>
+											))}
+										</select>
+									</div>
+									<div>
+										<label>택배사</label>
+										<select
+											className="w-full border p-2 rounded"
+											value={shippingCompany}
+											onChange={(e) => setShippingCompany(e.target.value as ShippingCompany)}
+										>
+											{Object.values(ShippingCompany).map((c) => (
+												<option key={c} value={c}>
+													{c}
+												</option>
+											))}
+										</select>
+									</div>
 								</div>
 							)}
 							{["SHIPPED"].includes(selectedItem.status) && (
