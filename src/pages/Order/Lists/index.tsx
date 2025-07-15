@@ -328,8 +328,6 @@ const OrderListPage = () => {
 		[getAvailableAdminActions, handleAdminAction]
 	);
 
-	const openDownloadModal = () => setShowDownloadModal(true);
-
 	return (
 		<Card>
 			<div className="p-4">
