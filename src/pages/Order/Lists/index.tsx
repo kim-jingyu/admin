@@ -36,7 +36,6 @@ const OrderListPage = () => {
 	const [shippingCompanyType, setShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 	const [triggerDownload, setTriggerDownload] = useState(false);
-	const [shouldDownloadExcel, setShouldDownloadExcel] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
