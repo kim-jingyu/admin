@@ -36,9 +36,13 @@ const InfluencerProductEditor = () => {
 	const [productSearchTerm, setProductSearchTerm] = useState("");
 
 	useEffect(() => {
+		const params: Record<string, any> = {
+			page: 1,
+			limit: 1000,
+		};
 		// 판매자 목록 가져오기
 		authClient
-			.get("/sellers")
+			.get("/sellers", { params })
 			.then((res) => setSellers(res.data.data.items))
 			.catch((err) => {
 				console.error(err);
