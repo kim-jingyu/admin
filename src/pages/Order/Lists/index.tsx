@@ -420,7 +420,7 @@ const OrderListPage = () => {
 				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
 					<div className="p-4 space-y-4">
 					<label className="block">
-						<span className="text-sm font-medium text-gray-700">Shipping Company Type</span>
+						<span className="text-sm font-medium text-gray-700">배송사 타입</span>
 						<select
 						className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
 						value={shippingCompanyType}
