@@ -41,7 +41,7 @@ interface GeneralTaskListProps {
 	customFetchPagingData?: (page: number, limit: number, params: any) => Promise<PagingTableData>;
 	openDownloadModal?: () => void;
 	triggerDownload?: boolean;
-  	onDownloadHandled?: () => void;
+	onDownloadHandled?: () => void;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -213,6 +213,7 @@ export default function GeneralTaskList({
 				page,
 				limit,
 				...filterParams,
+				...memoizedAddParams,
 				...(location.pathname === "/product/all-version" ? (isFirstFetch ? memoizedAddParams : {}) : memoizedAddParams),
 			};
 
@@ -278,6 +279,7 @@ export default function GeneralTaskList({
 					searchAtStart: dateRange[0],
 					searchAtEnd: dateRange[1],
 				}),
+			...memoizedAddParams,
 		};
 
 		// Only update filterParams if it has changed
@@ -288,7 +290,7 @@ export default function GeneralTaskList({
 			}
 			return prev;
 		});
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, updateUrlParams]);
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, updateUrlParams, memoizedAddParams]);
 
 	// Reset isFirstFetch when additionalParams changes
 	useEffect(() => {
