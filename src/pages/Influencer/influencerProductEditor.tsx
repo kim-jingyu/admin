@@ -29,8 +29,10 @@ const InfluencerProductEditor = () => {
 
 	const [influencers, setInfluencers] = useState([]);
 	const [influencerSearchTerm, setInfluencerSearchTerm] = useState("");
-
+	const [sellerSearchTerm, setSellerSearchTerm] = useState("");
+	const [search, setSearch] = useState(true);
 	const [sellers, setSellers] = useState([]);
+	const [searchSellers, setSearchSellers] = useState([]);
 	const [selectedSellerId, setSelectedSellerId] = useState("");
 	const [products, setProducts] = useState([]);
 	const [productSearchTerm, setProductSearchTerm] = useState("");
@@ -43,7 +45,9 @@ const InfluencerProductEditor = () => {
 		// 판매자 목록 가져오기
 		authClient
 			.get("/sellers", { params })
-			.then((res) => setSellers(res.data.data.items))
+			.then((res) => {
+				setSellers(res.data.data.items);
+			})
 			.catch((err) => {
 				console.error(err);
 				toast.error("판매자 목록을 불러오는데 실패했습니다.");
@@ -110,6 +114,26 @@ const InfluencerProductEditor = () => {
 		return () => clearTimeout(debounceTimer);
 	}, [influencerSearchTerm]);
 
+	// 셀러 검색
+	useEffect(() => {
+		const searchSellers = async () => {
+			if (search) {
+				try {
+					const endpoint = sellerSearchTerm ? `/sellers?searchText=${sellerSearchTerm}` : "/sellers";
+					const response = await authClient.get(endpoint);
+					setSearchSellers(response.data.data.items);
+				} catch (err) {
+					console.error(err);
+				}
+			}
+			setSearch(true);
+		};
+		const debounceTimer = setTimeout(() => {
+			searchSellers();
+		}, 300); // 300ms 디바운스
+		return () => clearTimeout(debounceTimer);
+	}, [sellerSearchTerm]);
+
 	// 상품 검색
 	useEffect(() => {
 		const searchProducts = async () => {
@@ -163,7 +187,7 @@ const InfluencerProductEditor = () => {
 		let processedValue = value;
 		if (numericFields.includes(name) && value !== "") {
 			// 앞의 0 제거 (예: 00123 -> 123)
-			processedValue = value.replace(/^0+/, '') || '0';
+			processedValue = value.replace(/^0+/, "") || "0";
 		}
 
 		const parsedValue = numericFields.includes(name) ? Number(processedValue) : processedValue;
@@ -290,6 +314,38 @@ const InfluencerProductEditor = () => {
 						{/* 판매자 선택 */}
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">판매자</label>
+							<div className="relative">
+								<input
+									type="text"
+									placeholder="판매자 이름으로 검색"
+									value={sellerSearchTerm}
+									onChange={(e) => {
+										setSellerSearchTerm(e.target.value);
+									}}
+									disabled={isEditMode}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
+								/>
+								{sellerSearchTerm && sellers.length > 0 && (
+									<ul className="absolute z-10 w-full bg-white border border-gray-300 rounded-md shadow mt-1 max-h-60 overflow-y-auto">
+										{searchSellers.map((seller) => (
+											<li
+												key={seller.sellerId}
+												onClick={() => {
+													setSearch(false);
+													setSelectedSellerId(seller.sellerId);
+													setSellerSearchTerm(seller.name);
+													//	setSellers([]);
+													setSearchSellers([]);
+													setProduct({ ...product, productId: 0 });
+												}}
+												className="px-3 py-2 hover:bg-rose-100 cursor-pointer"
+											>
+												{seller.name} (ID: {seller.sellerId})
+											</li>
+										))}
+									</ul>
+								)}
+							</div>
 							<select
 								value={selectedSellerId}
 								onChange={handleSellerChange}
@@ -371,7 +427,7 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="commissionRate"
-								value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, '') || '0' : product.commissionRate}
+								value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, "") || "0" : product.commissionRate}
 								onChange={handleChange}
 								required
 								step="0.01"
@@ -387,7 +443,7 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="discountPrice"
-								value={product.discountPrice ? String(Math.trunc(product.discountPrice)).replace(/^0+/, '') || '0' : 0}
+								value={product.discountPrice ? String(Math.trunc(product.discountPrice)).replace(/^0+/, "") || "0" : 0}
 								onChange={handleChange}
 								required
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
