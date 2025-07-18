@@ -182,7 +182,7 @@ export const SellerSearchSelect = ({ onSellerChange, selectedSeller, upperLabel 
 				</div>
 
 				{isOpen && (
-					<div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+					<div className="absolute z-[9999] w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
 						{loading ? (
 							<div className="flex items-center justify-center py-3">
 								<div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
