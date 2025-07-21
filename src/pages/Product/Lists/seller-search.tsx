@@ -74,11 +74,11 @@ export const SellerSearchSelect = ({ onSellerChange, selectedSeller, upperLabel 
 	};
 
 	// 셀러 데이터 fetch (실제 API 호출 시뮬레이션)
-	const fetchSellers = async (searchText) => {
+	const fetchSellers = async (searchText: string) => {
 		setLoading(true);
 		try {
 			// 실제 API 호출
-			const response = await authClient.get(`/sellers?searchText=${searchText}&limit=1000`);
+			const response = await authClient.get(`/sellers/search?searchText=${searchText}&limit=1000`);
 			const filtered = response.data.data.items.filter(
 				(seller) =>
 					seller.name.toLowerCase().includes(searchText.toLowerCase()) || seller.email.toLowerCase().includes(searchText.toLowerCase()),
