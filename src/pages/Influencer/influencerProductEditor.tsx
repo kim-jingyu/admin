@@ -44,7 +44,7 @@ const InfluencerProductEditor = () => {
 		};
 		// 판매자 목록 가져오기
 		authClient
-			.get("/sellers", { params })
+			.get("/sellers/search", { params })
 			.then((res) => {
 				setSellers(res.data.data.items);
 			})
@@ -119,7 +119,7 @@ const InfluencerProductEditor = () => {
 		const searchSellers = async () => {
 			if (search) {
 				try {
-					const endpoint = sellerSearchTerm ? `/sellers?searchText=${sellerSearchTerm}` : "/sellers";
+					const endpoint = sellerSearchTerm ? `/sellers/search?searchText=${sellerSearchTerm}` : "/sellers";
 					const response = await authClient.get(endpoint);
 					setSearchSellers(response.data.data.items);
 				} catch (err) {
