@@ -2,6 +2,8 @@
 import React, { createContext, useContext, useState } from "react";
 
 export type ProductParams = {
+	yearMonth?: string;
+	categoryId?: number;
 	status?: string;
 	statusList?: string;
 	isLatest?: boolean;
@@ -16,7 +18,7 @@ type ProductParamContextType = {
 
 const ProductParamContext = createContext<ProductParamContextType | undefined>(undefined);
 
-export const ProductParamProvider = ({ children, value: initialValue }: { children: React.ReactNode; value: ProductParams }) => {
+export const ProductParamProvider = ({ children, value: initialValue }: { children: React.ReactNode; value?: ProductParams }) => {
 	const [productParams, setProductParams] = useState<ProductParams>(initialValue);
 
 	return <ProductParamContext.Provider value={{ productParams, setProductParams }}>{children}</ProductParamContext.Provider>;
