@@ -1,12 +1,11 @@
-import { AdminClient } from "apis/admin";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
 import { settlementColumns } from "./config";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
+import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
+import { useProductParams } from "contexts/ProductParamContext";
 
 interface FilterParams {
 	sellerId?: number;
@@ -16,76 +15,53 @@ interface FilterParams {
 }
 
 const SettlementHistory = () => {
-	const [sellerInfos, setSellerInfos] = useState([]);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
-	const [additionalParams, setAdditionalParams] = useState<Record<string, any>>({});
+	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
 	const handleFilterChange = useCallback((params: Record<string, any>) => {
 		setAdditionalParams((prev) => ({ ...prev, ...params }));
 		setRefreshKey(Date.now().toString());
 	}, []);
-
-	useEffect(() => {
-		AdminClient.getSellerInfos()
-			.then((infos) => {
-				setSellerInfos(infos);
-			})
-			.catch((error) => {
-				console.error("[getSellerInfos] error", error);
-				toast.error("판매자 정보를 불러오는데 실패했습니다.");
-			});
-	}, []);
+	const [selectedSeller, setSelectedSeller] = useState<any>(null);
 
 	const FILTERS = useMemo(() => {
-		const sellerOptions = [
-			{ name: "선택사항없음", value: "" },
-			...sellerInfos.map((seller) => ({
-				name: seller.name,
-				value: seller.sellerId,
-			})),
-		];
-
 		return [
-			{
-				label: "판매자",
-				field: "sellerId",
-				items: sellerOptions,
-				onChange: (value: string) => handleFilterChange({ sellerId: value }),
-				value: additionalParams.sellerId ?? "",
-			},
 			{
 				label: "연/월",
 				field: "yearMonth",
 				type: "yearMonth",
 				placeholder: "연-월 선택 (예: 2025-05)",
-				value: additionalParams.yearMonth ?? "",
+				value: additionalParams?.yearMonth ?? "",
 				onChange: (value: string) => handleFilterChange({ yearMonth: value }),
 			},
 		];
-	}, [sellerInfos, additionalParams, handleFilterChange]);
-
-	useEffect(() => {
-		AdminClient.getSellerInfos()
-			.then((infos) => {
-				setSellerInfos(infos);
-			})
-			.catch((error) => {
-				console.error("[getSellerInfos] error", error);
-				toast.error("판매자 정보를 불러오는데 실패했습니다.");
-			});
-	}, []);
+	}, [additionalParams, handleFilterChange]);
 
 	const sentence = `※ 본 페이지에 표시되는 정산 금액은 모두 엔화(JPY) 기준으로 계산됩니다. 실제 정산 시점에는 적용 환율, 환전 수수료 등으로 인해 일부 금액이 달라질 수 있습니다. 따라서 현재 표시된 금액은 참고용 예상 정산 금액으로 확인해주시기 바랍니다.`;
 
 	const formatted = sentence
 		.split(".")
 		.filter((s) => s.trim() !== "")
-		.map((s, i) => <React.Fragment key={i}>{s.trim()}.<br /></React.Fragment>);
+		.map((s, i) => (
+			<React.Fragment key={i}>
+				{s.trim()}.<br />
+			</React.Fragment>
+		));
 
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>월별 정산 목록</PageTitle>
 				<p className="text-sm text-gray-500 mb-4">{formatted}</p>
+				<SellerSearchSelect
+					selectedSeller={selectedSeller}
+					onSellerChange={(seller) => {
+						setSelectedSeller(seller);
+						setAdditionalParams((prev) => ({
+							...prev,
+							sellerId: seller ? seller.sellerId : null,
+						}));
+					}}
+				/>
 				<GeneralTaskList
 					columns={settlementColumns}
 					fetchDataUrl="/settlements"
