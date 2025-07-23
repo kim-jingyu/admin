@@ -136,8 +136,13 @@ const PointHistory = () => {
 		setPointToRevoke("")
 	}
 
-	const sentenceOnList = '• 사용자 ID, 고객명, 이메일 검색 가능';
+	const sentenceOnList = '• 검색창에서 사용자 ID, 고객명, 이메일 검색이 가능합니다. • 체크박스를 선택할 경우, 사용자에 대한 포인트 관리를 할 수 있습니다.';
 	const sentenceOnManagement = '※ 포인트를 변경하는 사유는 사용자에게 노출되므로 주의하여 작성바랍니다.';
+
+	const formattedOnList = sentenceOnList
+		.split(".")
+		.filter((s) => s.trim() !== "")
+		.map((s, i) => <React.Fragment key={i}>{s.trim()}.<br /></React.Fragment>);
 
 	const isCustomInput = selectedItem?.name === '직접 입력';
 
@@ -145,7 +150,7 @@ const PointHistory = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>포인트 내역 목록</PageTitle>
-				<p style={{ color: "gray", fontSize: "13px" }}>{sentenceOnList}</p>
+				<p style={{ color: "gray", fontSize: "13px" }}>{formattedOnList}</p>
 
 				<GeneralTaskList
 					columns={columnsWithCheckbox}
