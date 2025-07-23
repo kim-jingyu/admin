@@ -82,6 +82,8 @@ const PointHistory = () => {
 			if (response.status === HttpStatusCode.Ok) {
 				toast.info('포인트가 적립되었습니다.')
 				setRefreshKey(Date.now().toString());
+				setDescription("");
+				setSelectedItem(null);
 				modalClose();
 			}
 		} catch (error) {
@@ -98,6 +100,8 @@ const PointHistory = () => {
 			if (response.status === HttpStatusCode.Ok) {
 				toast.info('포인트가 소멸되었습니다.')
 				setRefreshKey(Date.now().toString());
+				setDescription("");
+				setSelectedItem(null);
 				modalClose();
 			}
 		} catch (error) {
