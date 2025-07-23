@@ -8,12 +8,28 @@ import ReturnManagementPage from "pages/Order/Lists/ReturnManagementPage";
 import DeliveryManagementPage from "pages/Order/Lists/DeliveryManagementPage";
 import OrderConfirmedPage from "pages/Order/Lists/OrderConfirmedPage";
 import PaymentManagementPage from "pages/Order/Lists/PaymentManagementPage";
+import { ProductParamProvider } from "contexts/ProductParamContext";
 
 export default () => (
 	<Routes>
-		<Route path="/lists" element={<OrderLists />}></Route>
+		<Route
+			path="/lists"
+			element={
+				<ProductParamProvider>
+					<OrderLists />
+				</ProductParamProvider>
+			}
+		/>
 		<Route path="/delivery" element={<DeliveryManagementPage />}></Route>
-		<Route path="/confirm" element={<OrderConfirmedPage />}></Route>
+
+		<Route
+			path="/confirm"
+			element={
+				<ProductParamProvider>
+					<OrderConfirmedPage />
+				</ProductParamProvider>
+			}
+		></Route>
 		<Route path="/cancel" element={<CancelManagementPage />}></Route>
 		<Route path="/return" element={<ReturnManagementPage />}></Route>
 		<Route path="/exchange" element={<ExchangeManagementPage />}></Route>

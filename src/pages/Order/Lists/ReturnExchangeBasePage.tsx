@@ -11,6 +11,7 @@ import GeneralTaskList from "containers/Task/GeneralTaskList";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { randomString } from "utils/math";
 import { columns } from "./config";
+import { ShippingCompanyType } from "common/constant";
 
 interface ReturnExchangeBasePageProps {
 	actionType: string;
@@ -57,6 +58,9 @@ export default function ReturnExchangeBasePage({
 	const [withdrawReason, setWithdrawReason] = useState("");
 	const [orderIds, setOrderIds] = useState<number[]>([]);
 	const [selectedOrderIds, setSelectedOrderIds] = useState<number[]>([]);
+	const [shippingCompanyType, setShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
+	const [showDownloadModal, setShowDownloadModal] = useState(false);
+	const [triggerDownload, setTriggerDownload] = useState(false);
 
 	const memoizedSellerFilterOptions = useMemo(() => sellerFilterOptions, [sellerFilterOptions]);
 
@@ -267,6 +271,14 @@ export default function ReturnExchangeBasePage({
 		}
 	}, [actionType, selectedIds, withdrawReason]);
 
+	const downloadUrl = useMemo(() => {
+			const params = new URLSearchParams();
+			if (shippingCompanyType) {
+				params.set("shippingCompanyType", shippingCompanyType);
+			}
+			return `/order-items/return/excel?${params.toString()}`;
+		}, [shippingCompanyType])
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -305,9 +317,12 @@ export default function ReturnExchangeBasePage({
 					fetchDataUrl={fetchDataUrl}
 					filters={FILTERS}
 					rangePickerOptions={rangePickerOptions}
-					excelDownloadUrl={excelDownloadUrl}
+					excelDownloadUrl={downloadUrl}
 					excelFileName={`${title}.xlsx`}
 					randomKeyExternal={refreshKey}
+					openDownloadModal={() => setShowDownloadModal(true)}
+					triggerDownload={triggerDownload}
+					onDownloadHandled={() => setTriggerDownload(false)}
 				/>
 			</div>
 
@@ -413,6 +428,37 @@ export default function ReturnExchangeBasePage({
 							onChange={(e) => setWithdrawReason(e.target.value)}
 						/>
 						<Button onButtonClicked={submitWithdraw}>철회 처리</Button>
+					</div>
+				</Modal>
+			)}
+			{showDownloadModal && (
+				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
+					<div className="p-4 space-y-4">
+					<label className="block">
+						<span className="text-sm font-medium text-gray-700">배송사 타입</span>
+						<select
+						className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
+						value={shippingCompanyType}
+						onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+						>
+						<option value="">선택하세요</option>
+						{Object.values(ShippingCompanyType).map((type) => (
+							<option key={type} value={type}>
+							{type}
+							</option>
+						))}
+						</select>
+					</label>
+					<button
+						className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
+						disabled={!shippingCompanyType}
+						onClick={() => {
+							setShowDownloadModal(false);
+							setTriggerDownload(true);
+						}}
+					>
+						확인
+					</button>
 					</div>
 				</Modal>
 			)}

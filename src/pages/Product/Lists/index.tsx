@@ -17,6 +17,7 @@ import Modal from "components/Modal";
 import { AdminClient } from "apis/admin";
 import { ProductStatusEnum } from "common/enums";
 import { STORE_DOMAIN } from "common/config";
+import { SellerSearchSelect } from "./seller-search";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -24,13 +25,15 @@ const RANGE_PICKER_OPTIONS = [
 ];
 
 export default function ProductLists({ disableStatusFilter = false }) {
-	const additionalParams = useProductParams();
+	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [isActiveChecked, setIsActiveChecked] = useState(null);
 	const [isSoldOutChecked, setIsSoldOutChecked] = useState(null);
 	const [status, setStatus] = useState(null);
+	const [selectedSeller, setSelectedSeller] = useState<any>(null);
+
 	const location = useLocation();
 	const navigate = useNavigate();
 
@@ -52,6 +55,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 
 	const FILTERS = useMemo(() => {
 		const filters = [
+			/*
 			{
 				label: "셀러",
 				field: "sellerId",
@@ -71,6 +75,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 					}
 				},
 			},
+			*/
 			{
 				label: "카테고리",
 				field: "categoryId",
@@ -256,6 +261,17 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		<Card>
 			<div className="p-3">
 				<PageTitle>상품목록</PageTitle>
+				<SellerSearchSelect
+					selectedSeller={selectedSeller}
+					onSellerChange={(seller) => {
+						setSelectedSeller(seller);
+						setAdditionalParams((prev) => ({
+							...prev,
+							sellerId: seller ? seller.sellerId : null,
+						}));
+					}}
+				/>
+
 				<GeneralTaskList
 					additionalParams={additionalParams}
 					columns={columnInfosWithTask}

@@ -1,16 +1,19 @@
 import authClient from "apis/auth";
-import {getOrderActionReasonLabel, getOrderActionStatusLabel} from "common/labels";
+import { getOrderActionReasonLabel, getOrderActionStatusLabel } from "common/labels";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
-import {formatDateTime} from "components/Table/Simple/presets";
+import { formatDateTime } from "components/Table/Simple/presets";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
-import React, {useCallback, useEffect, useMemo, useState} from "react";
-import {columns} from "./config";
-import {OrderItemStatus, OrderItemStatuses} from "../../../common/enums";
-import {commonClient} from "../../../apis/common";
-import {toast} from "react-toastify";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { columns } from "./config";
+import { OrderItemStatus, OrderItemStatuses } from "../../../common/enums";
+import { commonClient } from "../../../apis/common";
+import { toast } from "react-toastify";
+import { ShippingCompanyType } from "common/constant";
+import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
+import { useProductParams } from "contexts/ProductParamContext";
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -32,16 +35,19 @@ const OrderListPage = () => {
 	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([]);
 	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
 	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
+	const [shippingCompanyType, setShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
+	const [showDownloadModal, setShowDownloadModal] = useState(false);
+	const [triggerDownload, setTriggerDownload] = useState(false);
+	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
+	const [selectedSeller, setSelectedSeller] = useState<any | null>(null);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
 			{ label: "모든 날짜", field: "" },
 			{ label: "주문일", field: "created_at" },
 		],
-		[]
+		[],
 	);
-
-	const memoizedSellerFilterOptions = useMemo(() => sellerFilterOptions, [sellerFilterOptions]);
 
 	const FILTERS = useMemo(
 		() => [
@@ -60,37 +66,17 @@ const OrderListPage = () => {
 					{ name: "교환 완료", value: "EXCHANGED" },
 				],
 			},
-			{
-				label: "판매자",
-				field: "sellerId",
-				items: memoizedSellerFilterOptions,
-			},
 		],
-		[memoizedSellerFilterOptions]
+		[],
 	);
 
-	// Fetch sellers
-	useEffect(() => {
-		const fetchSellers = async () => {
-			try {
-				const res = await authClient.get("/sellers");
-				const sellers = res.data?.data?.items || [];
-				const options = [
-					{ name: "전체 판매자", value: "" },
-					...sellers.map((seller: any) => ({
-						name: seller.name,
-						value: seller.sellerId.toString(),
-					})),
-				];
-				console.log("[OrderListPage] Fetched sellerFilterOptions:", options);
-				setSellerFilterOptions(options);
-			} catch (error) {
-				console.error("[OrderListPage] Failed to fetch sellers:", error);
-			}
-		};
-
-		fetchSellers();
-	}, []);
+	const downloadUrl = useMemo(() => {
+		const params = new URLSearchParams();
+		if (shippingCompanyType) {
+			params.set("shippingCompanyType", shippingCompanyType);
+		}
+		return `/order-items/excel?${params.toString()}`;
+	}, [shippingCompanyType]);
 
 	// Memoize columnInfosWithTask
 
@@ -125,20 +111,15 @@ const OrderListPage = () => {
 			},
 			...columns,
 		],
-		[openDetailModal]
+		[openDetailModal],
 	);
 
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
 		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
 		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED],
 		[OrderItemStatus.DELIVERED]: [OrderItemStatus.RETURN_REQUESTED, OrderItemStatus.EXCHANGE_REQUESTED, OrderItemStatus.GET_SHIPPING_HISTORY],
-		[OrderItemStatus.CANCEL_REQUESTED]: [
-			OrderItemStatus.CANCELED_PENDING,
-			OrderItemStatus.CANCEL_CHANGE_REASON,
-			OrderItemStatus.CANCEL_WITHDRAW,
-		],
-		[OrderItemStatus.CANCELED_PENDING]: [],
-		// [OrderItemStatus.CANCELED_PENDING]: [OrderItemStatus.CANCELED],
+		[OrderItemStatus.CANCEL_REQUESTED]: [OrderItemStatus.CANCELED_PENDING, OrderItemStatus.CANCEL_CHANGE_REASON, OrderItemStatus.CANCEL_WITHDRAW],
+		[OrderItemStatus.CANCELED_PENDING]: [OrderItemStatus.CANCELED],
 		[OrderItemStatus.RETURN_REQUESTED]: [
 			OrderItemStatus.RETURN_PICKUP_PENDING,
 			OrderItemStatus.RETURN_CHANGE_REASON,
@@ -166,13 +147,10 @@ const OrderListPage = () => {
 		[OrderItemStatus.EXCHANGE_WITHDRAW]: [],
 		[OrderItemStatus.EXCHANGE_REDELIVERY]: [OrderItemStatus.EXCHANGE_WITHDRAW],
 		[OrderItemStatus.DELIVERY_FAILED]: [],
-		[OrderItemStatus.GET_SHIPPING_HISTORY]: []
+		[OrderItemStatus.GET_SHIPPING_HISTORY]: [],
 	};
 
-	const getAvailableAdminActions = useCallback(
-		(status: OrderItemStatus): OrderItemStatus[] => statusActionMap[status] ?? [],
-		[statusActionMap]
-	);
+	const getAvailableAdminActions = useCallback((status: OrderItemStatus): OrderItemStatus[] => statusActionMap[status] ?? [], [statusActionMap]);
 
 	const patchAndAlert = async (url: string, data: any, message: string) => {
 		await authClient.patch(url, data);
@@ -198,100 +176,116 @@ const OrderListPage = () => {
 			console.error("[DeliveryManagementPage] Failed to get shipping status history:", err);
 			toast.error(err.response.data.message);
 		}
-	}
+	};
 
-	const handleAdminAction = useCallback(
-		async (action: OrderItemStatus, orderItemId: number, status: string) => {
-			try {
-				switch (action) {
-					case OrderItemStatus.CANCEL_REQUESTED:
-						await patchAndAlert("/order-items/cancel/request", { orderItemId }, "취소 요청 상태로 변경되었습니다.");
-						break;
+	const handleAdminAction = useCallback(async (action: OrderItemStatus, orderItemId: number, status: string) => {
+		try {
+			switch (action) {
+				case OrderItemStatus.CANCEL_REQUESTED:
+					await patchAndAlert("/order-items/cancel/request", { orderItemId }, "취소 요청 상태로 변경되었습니다.");
+					break;
 
-					case OrderItemStatus.CANCELED_PENDING:
-						await patchAndAlert("/order-items/cancel/refund-approve", { orderItemIds: [orderItemId] }, "취소 승인 요청이 처리되었습니다.");
-						break;
+				case OrderItemStatus.CANCELED_PENDING:
+					await patchAndAlert("/order-items/cancel/refund-approve", { orderItemIds: [orderItemId] }, "취소 승인 요청이 처리되었습니다.");
+					break;
 
-					case OrderItemStatus.CANCELED:
-						await patchAndAlert("/order-items/cancel/refund-complete", { orderItemIds: [orderItemId] }, "취소 완료되었습니다.");
-						break;
+				case OrderItemStatus.CANCELED:
+					await patchAndAlert("/order-items/cancel/refund-complete", { orderItemIds: [orderItemId] }, "취소 완료되었습니다.");
+					break;
 
-					case OrderItemStatus.RETURN_REQUESTED:
-						await patchAndAlert("/order-items/return/request", { orderItemId }, "반품 요청 상태로 변경되었습니다.");
-						break;
+				case OrderItemStatus.RETURN_REQUESTED:
+					await patchAndAlert("/order-items/return/request", { orderItemId }, "반품 요청 상태로 변경되었습니다.");
+					break;
 
-					case OrderItemStatus.RETURN_PICKUP_PENDING:
-						await patchAndAlert("/order-items/return/request-pickup", { orderItemIds: [orderItemId] }, "반품 수거 요청이 처리되었습니다.");
-						break;
+				case OrderItemStatus.RETURN_PICKUP_PENDING:
+					await patchAndAlert("/order-items/return/request-pickup", { orderItemIds: [orderItemId] }, "반품 수거 요청이 처리되었습니다.");
+					break;
 
-					case OrderItemStatus.RETURNED_PENDING:
-						await patchAndAlert("/order-items/return/request-refund", { orderItemIds: [orderItemId] }, "반품 승인 요청이 처리되었습니다.");
-						break;
+				case OrderItemStatus.RETURNED_PENDING:
+					await patchAndAlert("/order-items/return/request-refund", { orderItemIds: [orderItemId] }, "반품 승인 요청이 처리되었습니다.");
+					break;
 
-					case OrderItemStatus.RETURNED:
-						await patchAndAlert("/order-items/return/complete", { orderItemIds: [orderItemId] }, "반품 완료되었습니다.");
-						break;
+				case OrderItemStatus.RETURNED:
+					await patchAndAlert("/order-items/return/complete", { orderItemIds: [orderItemId] }, "반품 완료되었습니다.");
+					break;
 
-					case OrderItemStatus.EXCHANGE_REQUESTED:
-						await patchAndAlert("/order-items/exchange/request", { orderItemId }, "교환 요청 상태로 변경되었습니다.");
-						break;
+				case OrderItemStatus.EXCHANGE_REQUESTED:
+					await patchAndAlert("/order-items/exchange/request", { orderItemId }, "교환 요청 상태로 변경되었습니다.");
+					break;
 
-					case OrderItemStatus.EXCHANGE_PICKUP_PENDING:
-						await patchAndAlert("/order-items/exchange/request-pickup", { orderItemIds: [orderItemId] }, "교환 수거 요청이 처리되었습니다.");
-						break;
+				case OrderItemStatus.EXCHANGE_PICKUP_PENDING:
+					await patchAndAlert("/order-items/exchange/request-pickup", { orderItemIds: [orderItemId] }, "교환 수거 요청이 처리되었습니다.");
+					break;
 
-					case OrderItemStatus.EXCHANGE_REDELIVERY: {
-						const trackingNumber = prompt("운송장 번호를 입력하세요:");
-						const shippingCompanyType = prompt("택배사 유형을 입력하세요:");
-						const shippingCompany = prompt("택배사를 입력하세요:");
-						if (!trackingNumber || !shippingCompany) return;
-						await patchAndAlert("/order-items/exchange/reship", {
+				case OrderItemStatus.EXCHANGE_REDELIVERY: {
+					const trackingNumber = prompt("운송장 번호를 입력하세요:");
+					const shippingCompanyType = prompt("택배사 유형을 입력하세요:");
+					const shippingCompany = prompt("택배사를 입력하세요:");
+					if (!trackingNumber || !shippingCompany) return;
+					await patchAndAlert(
+						"/order-items/exchange/reship",
+						{
 							orderItemId,
 							trackingNumber,
 							shippingCompany,
 							shippingCompanyType,
-						}, "재배송 입력이 완료되었습니다.");
-						break;
-					}
-
-					case OrderItemStatus.GET_SHIPPING_HISTORY: {
-						await retrieveShippingHistory(orderItemId);
-						break;
-					}
-
-					case OrderItemStatus.CANCEL_CHANGE_REASON:
-						await promptAndPatch("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):", "/order-items/cancel/change-reason", orderItemId, "reason");
-						break;
-
-					case OrderItemStatus.RETURN_CHANGE_REASON:
-						await promptAndPatch("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):", "/order-items/return/change-reason", orderItemId, "reason");
-						break;
-
-					case OrderItemStatus.EXCHANGE_CHANGE_REASON:
-						await promptAndPatch("변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):", "/order-items/exchange/change-reason", orderItemId, "reason");
-						break;
-
-					case OrderItemStatus.CANCEL_WITHDRAW:
-						await promptAndPatch("철회 사유를 입력하세요:", "/order-items/cancel/withdraw", orderItemId, "reason");
-						break;
-
-					case OrderItemStatus.RETURN_WITHDRAW:
-						await promptAndPatch("철회 사유를 입력하세요:", "/order-items/return/withdraw", orderItemId, "reason");
-						break;
-
-					case OrderItemStatus.EXCHANGE_WITHDRAW:
-						await promptAndPatch("철회 사유를 입력하세요:", "/order-items/exchange/withdraw", orderItemId, "reason");
-						break;
+						},
+						"재배송 입력이 완료되었습니다.",
+					);
+					break;
 				}
 
-				setRefreshKey(Date.now().toString());
-			} catch (err) {
-				console.error("[OrderListPage] Admin action failed:", err);
-				alert("처리에 실패했습니다.");
+				case OrderItemStatus.GET_SHIPPING_HISTORY: {
+					await retrieveShippingHistory(orderItemId);
+					break;
+				}
+
+				case OrderItemStatus.CANCEL_CHANGE_REASON:
+					await promptAndPatch(
+						"변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):",
+						"/order-items/cancel/change-reason",
+						orderItemId,
+						"reason",
+					);
+					break;
+
+				case OrderItemStatus.RETURN_CHANGE_REASON:
+					await promptAndPatch(
+						"변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):",
+						"/order-items/return/change-reason",
+						orderItemId,
+						"reason",
+					);
+					break;
+
+				case OrderItemStatus.EXCHANGE_CHANGE_REASON:
+					await promptAndPatch(
+						"변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):",
+						"/order-items/exchange/change-reason",
+						orderItemId,
+						"reason",
+					);
+					break;
+
+				case OrderItemStatus.CANCEL_WITHDRAW:
+					await promptAndPatch("철회 사유를 입력하세요:", "/order-items/cancel/withdraw", orderItemId, "reason");
+					break;
+
+				case OrderItemStatus.RETURN_WITHDRAW:
+					await promptAndPatch("철회 사유를 입력하세요:", "/order-items/return/withdraw", orderItemId, "reason");
+					break;
+
+				case OrderItemStatus.EXCHANGE_WITHDRAW:
+					await promptAndPatch("철회 사유를 입력하세요:", "/order-items/exchange/withdraw", orderItemId, "reason");
+					break;
 			}
-		},
-		[]
-	);
+
+			setRefreshKey(Date.now().toString());
+		} catch (err) {
+			console.error("[OrderListPage] Admin action failed:", err);
+			alert("처리에 실패했습니다.");
+		}
+	}, []);
 
 	const renderAdminActionButtons = useCallback(
 		(status: OrderItemStatus, orderItemId: number) => {
@@ -305,32 +299,63 @@ const OrderListPage = () => {
 					{actions.map((action) => (
 						<button
 							key={action}
-							className={`px-3 py-1 rounded text-white ${ action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"
-								}`}
-							onClick={() => handleAdminAction(action, orderItemId, status)}>
+							className={`px-3 py-1 rounded text-white ${
+								action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"
+							}`}
+							onClick={() => handleAdminAction(action, orderItemId, status)}
+						>
 							{OrderItemStatuses.find((item) => item.code === action)?.label}
 						</button>
 					))}
 				</div>
 			);
 		},
-		[getAvailableAdminActions, handleAdminAction]
+		[getAvailableAdminActions, handleAdminAction],
 	);
 
 	return (
 		<Card>
 			<div className="p-4">
 				<PageTitle>전체 주문 목록</PageTitle>
+				<SellerSearchSelect
+					selectedSeller={selectedSeller}
+					onSellerChange={(seller) => {
+						if (seller) {
+							const mapped = {
+								...seller,
+								value: seller.sellerId,
+								name: seller.name,
+							};
+							setSelectedSeller(mapped);
+							setAdditionalParams((prev) => ({
+								...prev,
+								sellerId: mapped.value,
+							}));
+						} else {
+							setSelectedSeller(null);
+							setAdditionalParams((prev) => ({
+								...prev,
+								sellerId: null,
+							}));
+						}
+						setRefreshKey(Date.now().toString());
+					}}
+				/>
+
 				<GeneralTaskList
+					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
 					fetchDataUrl="/order-items"
 					filters={FILTERS}
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
-					excelDownloadUrl="/order-items/excel"
+					excelDownloadUrl={downloadUrl}
 					excelFileName="admin-orders.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 					isStickyFirstCol={true}
+					openDownloadModal={() => setShowDownloadModal(true)}
+					triggerDownload={triggerDownload}
+					onDownloadHandled={() => setTriggerDownload(false)}
 				/>
 			</div>
 
@@ -389,14 +414,55 @@ const OrderListPage = () => {
 						) : (
 							shippingHistories.map((history, index) => (
 								<div key={index} className="p-2 border rounded bg-gray-50">
-									<div><strong>배송 상태:</strong> {history.statusDesc} ({history.statusCode})</div>
-									<div><strong>배송 일자:</strong> {new Date(history.statusDate).toLocaleString()}</div>
-									<div><strong>택배사:</strong> {history.deliveryCompanyName} ({history.deliveryCompanyCode})</div>
-									<div><strong>운송장 번호:</strong> {history.trackingNumber}</div>
-									<div><strong>참조 주문번호:</strong> {history.refOrderNo}</div>
+									<div>
+										<strong>배송 상태:</strong> {history.statusDesc} ({history.statusCode})
+									</div>
+									<div>
+										<strong>배송 일자:</strong> {new Date(history.statusDate).toLocaleString()}
+									</div>
+									<div>
+										<strong>택배사:</strong> {history.deliveryCompanyName} ({history.deliveryCompanyCode})
+									</div>
+									<div>
+										<strong>운송장 번호:</strong> {history.trackingNumber}
+									</div>
+									<div>
+										<strong>참조 주문번호:</strong> {history.refOrderNo}
+									</div>
 								</div>
 							))
 						)}
+					</div>
+				</Modal>
+			)}
+			{showDownloadModal && (
+				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
+					<div className="p-4 space-y-4">
+						<label className="block">
+							<span className="text-sm font-medium text-gray-700">배송사 타입</span>
+							<select
+								className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyType}
+								onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+							>
+								<option value="">선택하세요</option>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option key={type} value={type}>
+										{type}
+									</option>
+								))}
+							</select>
+						</label>
+						<button
+							className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
+							disabled={!shippingCompanyType}
+							onClick={() => {
+								setShowDownloadModal(false);
+								setTriggerDownload(true);
+							}}
+						>
+							확인
+						</button>
 					</div>
 				</Modal>
 			)}

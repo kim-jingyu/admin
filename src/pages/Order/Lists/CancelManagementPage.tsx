@@ -11,6 +11,7 @@ import { columns } from "./config";
 import Button from "components/Form/Button";
 import { randomString } from "utils/math";
 import Checkbox from "components/Form/Checkbox";
+import { ShippingCompanyType } from "common/constant";
 
 const CancelManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
@@ -27,6 +28,9 @@ const CancelManagementPage = () => {
 	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([
 		{ name: "전체 판매자", value: "" },
 	]);
+	const [shippingCompanyType, setShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
+	const [showDownloadModal, setShowDownloadModal] = useState(false);
+	const [triggerDownload, setTriggerDownload] = useState(false);
 
 	// Memoize RANGE_PICKER_OPTIONS
 	const RANGE_PICKER_OPTIONS = useMemo(
@@ -210,6 +214,14 @@ const CancelManagementPage = () => {
 		}
 	}, [selectedIds, withdrawReason]);
 
+	const downloadUrl = useMemo(() => {
+			const params = new URLSearchParams();
+			if (shippingCompanyType) {
+				params.set("shippingCompanyType", shippingCompanyType);
+			}
+			return `/order-items/cancel/excel?${params.toString()}`;
+		}, [shippingCompanyType])
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -236,11 +248,14 @@ const CancelManagementPage = () => {
 					fetchDataUrl="/order-items/cancel"
 					filters={FILTERS}
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
-					excelDownloadUrl="/order-items/cancel/excel"
+					excelDownloadUrl={downloadUrl}
 					excelFileName="cancel-management.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 					isStickyFirstCol={true}
+					openDownloadModal={() => setShowDownloadModal(true)}
+					triggerDownload={triggerDownload}
+					onDownloadHandled={() => setTriggerDownload(false)}
 				/>
 			</div>
 
@@ -324,6 +339,38 @@ const CancelManagementPage = () => {
 							onChange={(e) => setWithdrawReason(e.target.value)}
 						/>
 						<Button onButtonClicked={submitWithdraw}>철회 처리</Button>
+					</div>
+				</Modal>
+			)}
+
+			{showDownloadModal && (
+				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
+					<div className="p-4 space-y-4">
+					<label className="block">
+						<span className="text-sm font-medium text-gray-700">배송사 타입</span>
+						<select
+						className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
+						value={shippingCompanyType}
+						onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+						>
+						<option value="">선택하세요</option>
+						{Object.values(ShippingCompanyType).map((type) => (
+							<option key={type} value={type}>
+							{type}
+							</option>
+						))}
+						</select>
+					</label>
+					<button
+						className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
+						disabled={!shippingCompanyType}
+						onClick={() => {
+							setShowDownloadModal(false);
+							setTriggerDownload(true);
+						}}
+					>
+						확인
+					</button>
 					</div>
 				</Modal>
 			)}

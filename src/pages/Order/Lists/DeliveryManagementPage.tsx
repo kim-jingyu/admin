@@ -33,6 +33,9 @@ const DeliveryManagementPage = () => {
 	const [shippingCompany, setShippingCompany] = useState<ShippingCompany>(ShippingCompany.JP_POST);
 	const [shippingHistories, setShippingHistories] = useState<ShippingHistory[]>([]);
 	const [showHistoryModal, setShowHistoryModal] = useState<boolean>();
+	const [downloadShippingCompanyType, setDownloadShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
+	const [showDownloadModal, setShowDownloadModal] = useState(false);
+	const [triggerDownload, setTriggerDownload] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -174,6 +177,14 @@ const DeliveryManagementPage = () => {
 		}
 	}
 
+	const downloadUrl = useMemo(() => {
+		const params = new URLSearchParams();
+		if (downloadShippingCompanyType) {
+			params.set("shippingCompanyType", downloadShippingCompanyType);
+		}
+		return `/order-items/delivery/excel?${params.toString()}`;
+	}, [downloadShippingCompanyType])
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -187,9 +198,12 @@ const DeliveryManagementPage = () => {
 					fetchDataUrl="/order-items/delivery"
 					filters={FILTERS}
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
-					excelDownloadUrl="/order-items/delivery/excel"
+					excelDownloadUrl={downloadUrl}
 					excelFileName="delivery-management.xlsx"
 					randomKeyExternal={refreshKey}
+					openDownloadModal={() => setShowDownloadModal(true)}
+					triggerDownload={triggerDownload}
+					onDownloadHandled={() => setTriggerDownload(false)}
 				/>
 			</div>
 
@@ -283,6 +297,37 @@ const DeliveryManagementPage = () => {
 								</div>
 							))
 						)}
+					</div>
+				</Modal>
+			)}
+			{showDownloadModal && (
+				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
+					<div className="p-4 space-y-4">
+					<label className="block">
+						<span className="text-sm font-medium text-gray-700">배송사 타입</span>
+						<select
+						className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
+						value={downloadShippingCompanyType}
+						onChange={(e) => setDownloadShippingCompanyType(e.target.value as ShippingCompanyType)}
+						>
+						<option value="">선택하세요</option>
+						{Object.values(ShippingCompanyType).map((type) => (
+							<option key={type} value={type}>
+							{type}
+							</option>
+						))}
+						</select>
+					</label>
+					<button
+						className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
+						disabled={!downloadShippingCompanyType}
+						onClick={() => {
+							setShowDownloadModal(false);
+							setTriggerDownload(true);
+						}}
+					>
+						확인
+					</button>
 					</div>
 				</Modal>
 			)}
