@@ -327,16 +327,20 @@ const EditSellerProfile = () => {
 
 							<div className="mt-2">
 								<input
+									id="file-upload-logo"
 									type="file"
 									accept="image/*"
+									style={{ display: "none" }}
 									onChange={(e) => handleImageUpload(e, "logoUrl")}
-									className="block w-full text-sm text-gray-500
-										file:mr-4 file:py-2 file:px-4
-										file:rounded-md file:border-0
-										file:text-sm file:font-semibold
-										file:bg-rose-50 file:text-rose-700
-										hover:file:bg-rose-100"
 								/>
+								<label
+									htmlFor="file-upload-logo"
+									className="block w-28 text-sm text-rose-700 font-semibold
+										px-4 py-2 rounded-md border-0 bg-rose-50
+										hover:bg-rose-100 cursor-pointer transition text-center"
+								>
+									파일 선택
+								</label>
 							</div>
 							<div className="text-xs text-pink-500 font-bold">
 								<p>*원형이미지(중앙배치 권장)</p>
@@ -358,16 +362,20 @@ const EditSellerProfile = () => {
 							</div>
 							<div className="mt-2">
 								<input
+									id="file-upload-logo"
 									type="file"
 									accept="image/*"
-									onChange={(e) => handleImageUpload(e, "imageUrl")}
-									className="block w-full text-sm text-gray-500
-										file:mr-4 file:py-2 file:px-4
-										file:rounded-md file:border-0
-										file:text-sm file:font-semibold
-										file:bg-rose-50 file:text-rose-700
-										hover:file:bg-rose-100"
+									style={{ display: "none" }}
+									onChange={(e) => handleImageUpload(e, "logoUrl")}
 								/>
+								<label
+									htmlFor="file-upload-logo"
+									className="block w-28 text-sm text-rose-700 font-semibold
+										px-4 py-2 rounded-md border-0 bg-rose-50
+										hover:bg-rose-100 cursor-pointer transition text-center"
+								>
+									파일 선택
+								</label>
 							</div>
 							<div className="text-xs text-pink-500 font-bold">
 								<p>*최대 사이즈 1080px X 1080px</p>
