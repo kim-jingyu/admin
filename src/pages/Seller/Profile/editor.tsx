@@ -131,6 +131,12 @@ const EditSellerProfile = () => {
 	const handleImageUpload = async (e, fieldName) => {
 		const file = e.target.files[0];
 		if (file) {
+			const allowedExtensions = ["jpg", "jpeg", "png"];
+			const fileExtension = file.name.split(".").pop().toLowerCase();
+			if (!allowedExtensions.includes(fileExtension)) {
+				alert("이미지 파일(jpg, jpeg, png, gif)만 업로드 가능합니다.");
+				return;
+			}
 			const uploadedUrl = await uploadImage(file);
 			if (uploadedUrl) {
 				setProfile({ ...profile, [fieldName]: uploadedUrl });
@@ -316,9 +322,10 @@ const EditSellerProfile = () => {
 							<label className="block text-sm font-medium text-gray-700">로고</label>
 							{profile.logoUrl && (
 								<div className="mt-2">
-									<img src={profile.logoUrl} alt="Logo" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
+									<img src={profile.logoUrl} alt="Logo" className="w-32 h-32 object-cover rounded-full shadow-sm" />
 								</div>
 							)}
+
 							<div className="mt-2">
 								<input
 									type="file"
@@ -331,6 +338,11 @@ const EditSellerProfile = () => {
 								file:bg-rose-50 file:text-rose-700
 								hover:file:bg-rose-100"
 								/>
+							</div>
+							<div className="text-xs text-pink-500 font-bold">
+								<p>*원형이미지(중앙배치 권장)</p>
+								<p>최소 320px*320px이상, 최대 사이즈 1080px X 1080px 권장</p>
+								<p>(3MB 이하 권장 JPG, JPEG, PNG 양식 파일 등록)</p>
 							</div>
 						</div>
 						<div className="space-y-2">
@@ -352,6 +364,10 @@ const EditSellerProfile = () => {
 								file:bg-rose-50 file:text-rose-700
 								hover:file:bg-rose-100"
 								/>
+							</div>
+							<div className="text-xs text-pink-500 font-bold">
+								<p>*최대 사이즈 1080px X 1080px</p>
+								<p>(3MB 이하 권장 JPG, JPEG, PNG 양식 파일 등록)</p>
 							</div>
 						</div>
 					</div>
