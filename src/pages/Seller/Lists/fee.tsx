@@ -204,6 +204,7 @@ const FeeList = () => {
 					isCrudable={true}
 					onCreate={onCreate}
 					onEdit={onEdit}
+					windowSize={30}
 				/>
 			</div>
 		</Card>
