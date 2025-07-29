@@ -12,6 +12,17 @@ import InputUpperLabel from "components/Form/Input/Label/InputUpper";
 import { MinusCircleIcon, PlusCircleIcon } from "@heroicons/react/24/outline";
 import ImageDropper from "components/Form/Input/Image/ImageDropper";
 import { uploadCdnImg } from "utils/file";
+import Select from "react-select";
+
+const customStyles = {
+	menuList: (provided) => ({
+		...provided,
+		maxHeight: "200px",
+		overflowY: "auto",
+	}),
+};
+
+
 const InfluencerProductEditor = () => {
 	const { influencerProductId } = useParams();
 	const isEditMode = Boolean(influencerProductId);
@@ -41,6 +52,7 @@ const InfluencerProductEditor = () => {
 	const [products, setProducts] = useState([]);
 	const [productSearchTerm, setProductSearchTerm] = useState("");
 	const [imgUrls, setImgUrls] = useState<Array<{ url: string; file?: File }>>([]);
+
 
 	const handleFilesSelected = async (files: FileList) => {
 		try {
@@ -77,6 +89,13 @@ const InfluencerProductEditor = () => {
 		reorderedImages.splice(result.destination.index, 0, removed);
 		setImgUrls(reorderedImages);
 	};
+
+	const productOptions = products.map((prod) => ({
+		value: prod.productId,
+		label: `${prod.name} (ID: ${prod.productId})`,
+	}));
+
+
 	useEffect(() => {
 		const params: Record<string, any> = {
 			page: 1,
@@ -148,7 +167,7 @@ const InfluencerProductEditor = () => {
 	useEffect(() => {
 		const searchInfluencers = async () => {
 			try {
-				const endpoint = influencerSearchTerm ? `/influencers/search?query=${influencerSearchTerm}` : "/influencers";
+				const endpoint = influencerSearchTerm ? `/influencers/search?query=${influencerSearchTerm}` : "/influencers?page=1&limit=1000";
 				const response = await authClient.get(endpoint);
 				setInfluencers(response.data.data.items);
 			} catch (err) {
@@ -169,7 +188,7 @@ const InfluencerProductEditor = () => {
 		const searchSellers = async () => {
 			if (search) {
 				try {
-					const endpoint = sellerSearchTerm ? `/sellers/search?searchText=${sellerSearchTerm}` : "/sellers";
+					const endpoint = sellerSearchTerm ? `/sellers/search?searchText=${sellerSearchTerm}` : "/sellers?page=1&limit=1000";
 					const response = await authClient.get(endpoint);
 					setSearchSellers(response.data.data.items);
 				} catch (err) {
@@ -190,7 +209,7 @@ const InfluencerProductEditor = () => {
 			if (!selectedSellerId) return;
 
 			try {
-				const endpoint = `/products/sellers/${selectedSellerId}?searchText=${productSearchTerm}&isDisplayed=true`;
+				const endpoint = `/products/sellers/${selectedSellerId}?searchText=${productSearchTerm}&isDisplayed=true&page=1&limit=1000`;
 				const response = await authClient.get(endpoint);
 				setProducts(response.data.data.items);
 			} catch (err) {
@@ -208,7 +227,7 @@ const InfluencerProductEditor = () => {
 
 	const fetchProductsBySeller = (sellerId) => {
 		authClient
-			.get(`/products/sellers/${sellerId}?searchText=&isDisplayed=true`)
+			.get(`/products/sellers/${sellerId}?searchText=&isDisplayed=true&page=1&limit=1000`)
 			.then((res) => {
 				setProducts(res.data.data.items);
 			})
@@ -233,7 +252,6 @@ const InfluencerProductEditor = () => {
 	const handleChange = (e) => {
 		const { name, value } = e.target;
 		const numericFields = ["productId", "discountPrice", "price", "discountAmount", "commissionRate"]; // influencerId 제외
-
 		let processedValue = value;
 		if (numericFields.includes(name) && value !== "") {
 			// 앞의 0 제거 (예: 00123 -> 123)
@@ -346,23 +364,18 @@ const InfluencerProductEditor = () => {
 								disabled={isEditMode}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
 							/>
-							<select
-								name="influencerId"
-								value={String(product.influencerId)}
-								onChange={handleChange}
-								required
-								disabled={isEditMode}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-							>
-								<option value="">선택해주세요</option>
-								{influencers.map((influencer) => {
-									return (
-										<option key={String(influencer.influencerId)} value={String(influencer.influencerId)}>
-											{influencer.name}
-										</option>
-									);
-								})}
-							</select>
+							<Select
+								options={influencers.map((i) => ({ value: i.influencerId, label: i.name }))}
+								onChange={(selectedOption) => handleChange({ target: { name: "influencerId", value: selectedOption.value } })}
+								styles={customStyles}
+								isDisabled={isEditMode}
+								placeholder="선택해주세요"
+								value={
+									influencers
+										.map((i) => ({ value: i.influencerId, label: i.name }))
+										.find((option) => option.value === product.influencerId) || null
+								}
+							/>
 						</div>
 					</div>
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -401,20 +414,21 @@ const InfluencerProductEditor = () => {
 									</ul>
 								)}
 							</div>
-							<select
-								value={selectedSellerId}
-								onChange={handleSellerChange}
-								required
-								disabled={isEditMode}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-							>
-								<option value="">선택해주세요</option>
-								{sellers.map((seller) => (
-									<option key={seller.sellerId} value={seller.sellerId}>
-										{seller.name}
-									</option>
-								))}
-							</select>
+							<Select
+								options={sellers.map((seller) => ({
+									value: seller.sellerId,
+									label: seller.name,
+								}))}
+								value={
+									sellers
+										.map((seller) => ({ value: seller.sellerId, label: seller.name }))
+										.find((option) => option.value === selectedSellerId) || null
+								}
+								onChange={(selectedOption) => handleSellerChange({ target: { value: selectedOption ? selectedOption.value : "" } })}
+								isDisabled={isEditMode}
+								placeholder="선택해주세요"
+								styles={customStyles}
+							/>
 						</div>
 
 						{/* 상품 선택 */}
@@ -429,21 +443,17 @@ const InfluencerProductEditor = () => {
 									disabled={isEditMode || !selectedSellerId}
 									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
 								/>
-								<select
-									name="productId"
-									value={product.productId}
-									onChange={handleChange}
-									required
-									disabled={isEditMode || !selectedSellerId}
-									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-								>
-									<option value="">선택해주세요</option>
-									{products.map((product) => (
-										<option key={product.productId} value={product.productId}>
-											{product.name} (ID: {product.productId})
-										</option>
-									))}
-								</select>
+								<Select
+									options={productOptions}
+									value={productOptions.find((opt) => opt.value === product.productId) || null}
+									onChange={(selectedOption) => {
+										const value = selectedOption ? selectedOption.value : "";
+										handleChange({ target: { name: "productId", value: String(value) } });
+									}}
+									isDisabled={isEditMode || !selectedSellerId}
+									placeholder="선택해주세요"
+									styles={customStyles}
+								/>
 							</div>
 							<p>기존 상품의 가격: {Math.trunc(product.price)} (¥)</p>
 							<p>기존 상품의 할인될 가격: {Math.trunc(product.discountAmount)} (¥)</p>
