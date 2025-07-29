@@ -54,6 +54,22 @@ export const columns: Column[] = [
 		field: "productOptionValue",
 		label: "옵션",
 		visible: true,
+		render: (value, field, row) => {
+			const combinationMap = row.attributeCombination?.combinationsMapping ?? [];
+			const isEnglish = (str: string) => /^[a-zA-Z]/.test(str);
+			combinationMap.sort((a, b) => {
+				const aName = a.attribute?.attributeType?.name ?? "";
+				const bName = b.attribute?.attributeType?.name ?? "";
+				const aIsEng = isEnglish(aName);
+				const bIsEng = isEnglish(bName);
+				if (aIsEng && !bIsEng) return -1;
+				if (!aIsEng && bIsEng) return 1;
+				return aName.localeCompare(bName, "en");
+			});
+			return combinationMap
+				.map((item) => `${item.attribute?.attributeType?.name ?? "-"}: ${item.attribute?.attributeValue?.value ?? "-"}`)
+				.join(", ");
+		},
 	},
 	{
 		field: "quantity",
@@ -125,7 +141,7 @@ export const columns: Column[] = [
 		visible: true,
 		// render: (value) => value || "없음",
 	},
-		{
+	{
 		field: "shippingCompany",
 		label: "배송사",
 		visible: true,
