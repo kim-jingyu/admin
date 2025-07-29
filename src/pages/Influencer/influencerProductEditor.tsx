@@ -22,7 +22,6 @@ const customStyles = {
 	}),
 };
 
-
 const InfluencerProductEditor = () => {
 	const { influencerProductId } = useParams();
 	const isEditMode = Boolean(influencerProductId);
@@ -53,10 +52,15 @@ const InfluencerProductEditor = () => {
 	const [productSearchTerm, setProductSearchTerm] = useState("");
 	const [imgUrls, setImgUrls] = useState<Array<{ url: string; file?: File }>>([]);
 
-
 	const handleFilesSelected = async (files: FileList) => {
 		try {
 			const fileArray = Array.from(files);
+			const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/gif"];
+			const filteredFiles = fileArray.filter((file) => allowedTypes.includes(file.type));
+			if (filteredFiles.length !== fileArray.length) {
+				toast.error("PNG, JPG, JPEG, GIF 파일만 업로드 가능합니다.");
+				return;
+			}
 			if (imgUrls.length + fileArray.length > MAX_IMAGES) {
 				toast.error(`이미지는 최대 ${MAX_IMAGES}개까지 등록할 수 있습니다.`);
 				return;
@@ -94,7 +98,6 @@ const InfluencerProductEditor = () => {
 		value: prod.productId,
 		label: `${prod.name} (ID: ${prod.productId})`,
 	}));
-
 
 	useEffect(() => {
 		const params: Record<string, any> = {
@@ -547,6 +550,13 @@ const InfluencerProductEditor = () => {
 										))}
 										{provided.placeholder}
 										<ImageDropper onFilesSelected={handleFilesSelected} />
+										{imgUrls.length <= 0 && (
+											<div className="text-[11px] text-pink-500 font-bold text-left leading-tight w-max ml-2 ">
+												*대표이미지 5장 (착용샷)
+												<br />
+												정사각형 이미지 1080px X 1080px 권장 (3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)
+											</div>
+										)}
 									</div>
 								)}
 							</Droppable>
@@ -554,7 +564,11 @@ const InfluencerProductEditor = () => {
 					</div>
 					{/* 설명 */}
 					<div className="space-y-2">
-						<label className="block text-sm font-medium text-gray-700">설명</label>
+						<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+							<label className="block text-sm font-medium text-gray-700">설명</label>
+							<span className="text-xs text-pink-500 font-bold">*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)</span>
+						</div>
+
 						<textarea
 							name="description"
 							value={product.description}

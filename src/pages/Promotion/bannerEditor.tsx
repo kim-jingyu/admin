@@ -85,7 +85,10 @@ const BannerEditorPage = () => {
 					/>
 				</div>
 				<div>
-					<label className="block text-gray-700 font-semibold">버튼 텍스트</label>
+					<div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+						<label className="block text-gray-700 font-semibold">버튼 텍스트</label>
+						<span className="text-xs text-pink-500 font-bold">버튼 생성시 기입</span>
+					</div>
 					<input
 						type="text"
 						name="buttonText"
@@ -105,7 +108,10 @@ const BannerEditorPage = () => {
 					/>
 				</div>
 				<div>
-					<label className="block text-gray-700 font-semibold">배너 이미지</label>
+					<div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+						<label className="block text-gray-700 font-semibold">배너 이미지</label>
+						<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 1200*628</span>
+					</div>
 					{banner.imageUrl && <img src={banner.imageUrl} alt="배너 이미지" className="w-32 h-32 object-cover rounded mt-2" />}
 					<input type="file" accept="image/*" onChange={handleImageUpload} className="w-full border-gray-300 rounded-lg shadow-sm mt-2" />
 				</div>
