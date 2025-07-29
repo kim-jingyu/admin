@@ -7,13 +7,17 @@ import { toast } from "react-toastify";
 import { URI } from "common/path";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
 import { SERVER_DOMAIN } from "common/config";
-
+import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
+import InputUpperLabel from "components/Form/Input/Label/InputUpper";
+import { MinusCircleIcon, PlusCircleIcon } from "@heroicons/react/24/outline";
+import ImageDropper from "components/Form/Input/Image/ImageDropper";
+import { uploadCdnImg } from "utils/file";
 const InfluencerProductEditor = () => {
 	const { influencerProductId } = useParams();
 	const isEditMode = Boolean(influencerProductId);
 	const navigate = useNavigate();
 	const [quillEditor, setQuillEditor] = useState(null);
-
+	const MAX_IMAGES = 5;
 	const [product, setProduct] = useState({
 		influencerId: "",
 		productId: 0,
@@ -36,7 +40,43 @@ const InfluencerProductEditor = () => {
 	const [selectedSellerId, setSelectedSellerId] = useState("");
 	const [products, setProducts] = useState([]);
 	const [productSearchTerm, setProductSearchTerm] = useState("");
+	const [imgUrls, setImgUrls] = useState<Array<{ url: string; file?: File }>>([]);
 
+	const handleFilesSelected = async (files: FileList) => {
+		try {
+			const fileArray = Array.from(files);
+			if (imgUrls.length + fileArray.length > MAX_IMAGES) {
+				toast.error(`이미지는 최대 ${MAX_IMAGES}개까지 등록할 수 있습니다.`);
+				return;
+			}
+			const urls = await Promise.all(fileArray.map(uploadCdnProductImg));
+			const newImages = urls.filter((url): url is string => typeof url === "string").map((url) => ({ url }));
+			setImgUrls((prev) => [...prev, ...newImages]);
+		} catch (error) {
+			console.error("Error uploading images:", error);
+			toast.error("이미지 업로드에 실패했습니다. " + (error.response?.data?.message ?? "운영자에게 문의해주세요"));
+		}
+	};
+
+	const uploadCdnProductImg = async (file: File) => {
+		return await uploadCdnImg(file, "product");
+	};
+
+	const handleImageDelete = (index: number) => {
+		setImgUrls((prev) => {
+			// 업로드한 임시 URL 메모리 해제
+			URL.revokeObjectURL(prev[index].url);
+			return prev.filter((_, i) => i !== index);
+		});
+	};
+
+	const handleDragEnd = (result: any) => {
+		if (!result.destination) return;
+		const reorderedImages = Array.from(imgUrls);
+		const [removed] = reorderedImages.splice(result.source.index, 1);
+		reorderedImages.splice(result.destination.index, 0, removed);
+		setImgUrls(reorderedImages);
+	};
 	useEffect(() => {
 		const params: Record<string, any> = {
 			page: 1,
@@ -71,7 +111,18 @@ const InfluencerProductEditor = () => {
 						discountAmount: data.product.discountAmount,
 						discountPrice: data.discountPrice,
 					});
-					// 상품 정보를 가져와서 판매자 ID 설정
+					let images: Array<{ url: string }> = [];
+					if (Array.isArray(data.images)) {
+						images = data.images.map((img) => {
+							if (typeof img === "string") {
+								return { url: img };
+							} else if (img && typeof img.url === "string") {
+								return { url: img.url };
+							}
+							return { url: "" };
+						});
+					}
+					setImgUrls(images);
 					authClient
 						.get(`/products/productId/${data.product.productId}`)
 						.then((productRes) => {
@@ -79,7 +130,6 @@ const InfluencerProductEditor = () => {
 								toast.error("판매자 정보를 불러오는데 실패했습니다. 운영자에게 문의해주세요.");
 							}
 							setSelectedSellerId(productRes.data.data.seller.sellerId);
-							// 해당 판매자의 상품 목록 가져오기
 							fetchProductsBySeller(productRes.data.data.seller.sellerId);
 						})
 						.catch((err) => {
@@ -253,11 +303,16 @@ const InfluencerProductEditor = () => {
 		e.preventDefault();
 		if (!validateProduct()) return;
 
+		console.log(imgUrls);
+
+		const images = imgUrls.map((url) => url.url);
+
 		const submitData = {
 			...product,
 			commissionRate: parseFloat(product.commissionRate),
 			discountPrice: Number(product.discountPrice),
 			contents: quillEditor?.getContents()?.ops,
+			images: images,
 		};
 
 		const apiCall = isEditMode
@@ -450,7 +505,43 @@ const InfluencerProductEditor = () => {
 							/>
 						</div>
 					</div>
-
+					<div className="space-y-4">
+						<label className="block text-sm font-medium text-gray-700">착장 이미지</label>
+						<DragDropContext onDragEnd={handleDragEnd}>
+							<Droppable droppableId="images" direction="horizontal">
+								{(provided) => (
+									<div
+										ref={provided.innerRef}
+										{...provided.droppableProps}
+										className="flex items-center space-x-4 flex-nowrap overflow-x-auto"
+									>
+										{imgUrls.map((img, index) => (
+											<Draggable key={img.url} draggableId={img.url} index={index}>
+												{(provided) => (
+													<div
+														ref={provided.innerRef}
+														{...provided.draggableProps}
+														{...provided.dragHandleProps}
+														className="relative w-32 h-32 flex-shrink-0 border rounded-lg shadow-sm hover:shadow-md transition-shadow"
+													>
+														<button
+															onClick={() => handleImageDelete(index)}
+															className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+														>
+															<MinusCircleIcon className="w-4 h-4" />
+														</button>
+														<img src={img.url} alt={`Image ${index}`} className="w-full h-full rounded-lg object-cover" />
+													</div>
+												)}
+											</Draggable>
+										))}
+										{provided.placeholder}
+										<ImageDropper onFilesSelected={handleFilesSelected} />
+									</div>
+								)}
+							</Droppable>
+						</DragDropContext>
+					</div>
 					{/* 설명 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">설명</label>
