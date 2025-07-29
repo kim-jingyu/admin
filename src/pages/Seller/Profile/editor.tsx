@@ -362,14 +362,14 @@ const EditSellerProfile = () => {
 							</div>
 							<div className="mt-2">
 								<input
-									id="file-upload-logo"
+									id="file-upload-image"
 									type="file"
 									accept="image/*"
 									style={{ display: "none" }}
-									onChange={(e) => handleImageUpload(e, "logoUrl")}
+									onChange={(e) => handleImageUpload(e, "imageUrl")}
 								/>
 								<label
-									htmlFor="file-upload-logo"
+									htmlFor="file-upload-image"
 									className="block w-28 text-sm text-rose-700 font-semibold
 										px-4 py-2 rounded-md border-0 bg-rose-50
 										hover:bg-rose-100 cursor-pointer transition text-center"
