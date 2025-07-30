@@ -195,6 +195,7 @@ export default function GeneralTaskList({
 	}, [initialize]);
 
 	useEffect(() => {
+		console.log(triggerDownload);
 		if (triggerDownload) {
 			handleExcelDownload();
 			onDownloadHandled?.();
@@ -323,8 +324,8 @@ export default function GeneralTaskList({
 	);
 
 	const handleExcelDownload = useCallback(() => {
+		console.log(excelDownloadUrl);
 		if (!excelDownloadUrl) return;
-
 		const params = {
 			...(searchText && { searchText }),
 			...Object.fromEntries(
@@ -348,7 +349,6 @@ export default function GeneralTaskList({
 			}),
 			{},
 		);
-
 		downloadXlsx(excelDownloadUrl, stringParams, excelFileName);
 	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName, location.pathname, isFirstFetch]);
 
@@ -455,7 +455,7 @@ export default function GeneralTaskList({
 					<div className="flex space-x-2">
 						{children}
 						{excelDownloadUrl && (
-							<IconButton onButtonClicked={openDownloadModal}>
+							<IconButton onButtonClicked={openDownloadModal ? openDownloadModal : handleExcelDownload}>
 								<img src={excelIcon} alt="excel" className="size-5" />
 							</IconButton>
 						)}
