@@ -149,6 +149,7 @@ const ManagerList = () => {
 					onCreate={onCreate}
 					onEdit={onEdit}
 					onDelete={onDelete}
+					windowSize={20}
 				/>
 			</div>
 		</Card>
