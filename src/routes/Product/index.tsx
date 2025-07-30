@@ -21,7 +21,7 @@ export default () => (
 		<Route
 			path="/lists"
 			element={
-				<ProductParamProvider value={{ statusList: "ON_SALE,SALE_ENDED,SALE_STOPPED", isLatest: true, isDisplayed: true }} key="on-sale">
+				<ProductParamProvider value={{ statusList: "ON_SALE,SALE_ENDED,SALE_STOPPED,PENDING", isLatest: true }} key="on-sale">
 					<ProductLists disableStatusFilter={true} key="lists" />
 				</ProductParamProvider>
 			}
