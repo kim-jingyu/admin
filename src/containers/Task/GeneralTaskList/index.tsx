@@ -195,7 +195,6 @@ export default function GeneralTaskList({
 	}, [initialize]);
 
 	useEffect(() => {
-		console.log(triggerDownload);
 		if (triggerDownload) {
 			handleExcelDownload();
 			onDownloadHandled?.();
@@ -324,7 +323,6 @@ export default function GeneralTaskList({
 	);
 
 	const handleExcelDownload = useCallback(() => {
-		console.log(excelDownloadUrl);
 		if (!excelDownloadUrl) return;
 		const params = {
 			...(searchText && { searchText }),
