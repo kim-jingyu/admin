@@ -42,9 +42,7 @@ export default function ReturnExchangeBasePage({
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
 	const [showDetailModal, setShowDetailModal] = useState(false);
-	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([
-		{ name: "전체 판매자", value: "" },
-	]);
+	const [sellerFilterOptions, setSellerFilterOptions] = useState<{ name: string; value: string }[]>([{ name: "전체 판매자", value: "" }]);
 
 	const [showPickupModal, setShowPickupModal] = useState(false);
 	const [showRefundModal, setShowRefundModal] = useState(false);
@@ -77,7 +75,7 @@ export default function ReturnExchangeBasePage({
 				items: memoizedSellerFilterOptions,
 			},
 		],
-		[statusFilterItems, memoizedSellerFilterOptions]
+		[statusFilterItems, memoizedSellerFilterOptions],
 	);
 
 	const rangePickerOptions = useMemo(
@@ -85,7 +83,7 @@ export default function ReturnExchangeBasePage({
 			{ label: "모든 날짜", field: "" },
 			{ label: "주문일", field: "created_at" },
 		],
-		[]
+		[],
 	);
 
 	const openDetailModal = useCallback(async (row: any) => {
@@ -100,7 +98,7 @@ export default function ReturnExchangeBasePage({
 			alert("상세 정보를 불러오는 데 실패했습니다.");
 		}
 	}, []);
-	
+
 	const columnInfosWithTask = useMemo(
 		() => [
 			{
@@ -113,7 +111,9 @@ export default function ReturnExchangeBasePage({
 							checked={selectedIds.includes(row.orderItemId)}
 							onChange={(checked) => {
 								setSelectedIds((prev) => (checked ? [...prev, row.orderItemId] : prev.filter((id) => id !== row.orderItemId)));
-								setSelectedOrderIds((prev) => checked ? [...prev, row.order.orderId] : prev.filter((id) => id !== row.order.orderId));
+								setSelectedOrderIds((prev) =>
+									checked ? [...prev, row.order.orderId] : prev.filter((id) => id !== row.order.orderId),
+								);
 							}}
 						/>
 						<IconButton onButtonClicked={() => openDetailModal(row)}>
@@ -125,7 +125,7 @@ export default function ReturnExchangeBasePage({
 			},
 			...columns,
 		],
-		[openDetailModal, selectedIds]
+		[openDetailModal, selectedIds],
 	);
 
 	// Fetch sellers
@@ -134,10 +134,7 @@ export default function ReturnExchangeBasePage({
 			try {
 				const res = await authClient.get("/sellers");
 				const sellers = res.data?.data?.items || [];
-				const options = [
-					{ name: "전체 판매자", value: "" },
-					...sellers.map((s: any) => ({ name: s.name, value: s.sellerId.toString() })),
-				];
+				const options = [{ name: "전체 판매자", value: "" }, ...sellers.map((s: any) => ({ name: s.name, value: s.sellerId.toString() }))];
 				console.log("[ReturnExchangeBasePage] Fetched sellerFilterOptions:", options);
 				setSellerFilterOptions(options);
 			} catch (err) {
@@ -147,7 +144,6 @@ export default function ReturnExchangeBasePage({
 
 		fetchSellers();
 	}, []);
-
 
 	const handlePickupRequest = useCallback(async () => {
 		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
@@ -272,12 +268,12 @@ export default function ReturnExchangeBasePage({
 	}, [actionType, selectedIds, withdrawReason]);
 
 	const downloadUrl = useMemo(() => {
-			const params = new URLSearchParams();
-			if (shippingCompanyType) {
-				params.set("shippingCompanyType", shippingCompanyType);
-			}
-			return `/order-items/return/excel?${params.toString()}`;
-		}, [shippingCompanyType])
+		const params = new URLSearchParams();
+		if (shippingCompanyType) {
+			params.set("shippingCompanyType", shippingCompanyType);
+		}
+		return excelDownloadUrl ? `${excelDownloadUrl}?${params.toString()}` : "";
+	}, [shippingCompanyType]);
 
 	return (
 		<Card>
@@ -434,31 +430,31 @@ export default function ReturnExchangeBasePage({
 			{showDownloadModal && (
 				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
 					<div className="p-4 space-y-4">
-					<label className="block">
-						<span className="text-sm font-medium text-gray-700">배송사 타입</span>
-						<select
-						className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
-						value={shippingCompanyType}
-						onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+						<label className="block">
+							<span className="text-sm font-medium text-gray-700">배송사 타입</span>
+							<select
+								className="mt-1 block w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyType}
+								onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+							>
+								<option value="">선택하세요</option>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option key={type} value={type}>
+										{type}
+									</option>
+								))}
+							</select>
+						</label>
+						<button
+							className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
+							disabled={!shippingCompanyType}
+							onClick={() => {
+								setShowDownloadModal(false);
+								setTriggerDownload(true);
+							}}
 						>
-						<option value="">선택하세요</option>
-						{Object.values(ShippingCompanyType).map((type) => (
-							<option key={type} value={type}>
-							{type}
-							</option>
-						))}
-						</select>
-					</label>
-					<button
-						className="mt-2 px-4 py-2 bg-blue-600 text-white rounded"
-						disabled={!shippingCompanyType}
-						onClick={() => {
-							setShowDownloadModal(false);
-							setTriggerDownload(true);
-						}}
-					>
-						확인
-					</button>
+							확인
+						</button>
 					</div>
 				</Modal>
 			)}
