@@ -20,9 +20,11 @@ const Home = () => {
 		preparingOrdersPrice: number;
 		deliveryFailedOrdersPrice: number;
 		shippedOrdersPrice: number;
+		deliveredOrdersPrice: number;
 		returnedOrdersPrice: number;
 		canceledOrdersPrice: number;
 		exchangedOrdersPrice: number;
+		confirmedOrdersPrice: number;
 		commissionInfo: Array<{
 			yearMonth: string;
 			sellers: Record<string, number>;
@@ -80,13 +82,15 @@ const Home = () => {
 
 					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액</h2>
 					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-						<Card title="💰 결제 금액" value={`${(dashboardData.paidOrdersPrice ?? 0).toLocaleString()}엔`} />
-						<Card title="💸 상품 준비 중 금액" value={`${(dashboardData.preparingOrdersPrice ?? 0).toLocaleString()}엔`} />
-						<Card title="📤 배송 중 금액" value={`${(dashboardData.shippedOrdersPrice ?? 0).toLocaleString()}엔`} />
+						<Card title="💳 결제 금액" value={`${(dashboardData.paidOrdersPrice ?? 0).toLocaleString()}엔`} />
+						<Card title="🕓 상품 준비 중 금액" value={`${(dashboardData.preparingOrdersPrice ?? 0).toLocaleString()}엔`} />
+						<Card title="🚚 배송 중 금액" value={`${(dashboardData.shippedOrdersPrice ?? 0).toLocaleString()}원`} />
+						<Card title="✅ 배송 완료 금액" value={`${(dashboardData.deliveredOrdersPrice ?? 0).toLocaleString()}원`} />
 						<Card title="🚫 배송 실패 금액" value={`${(dashboardData.deliveryFailedOrdersPrice ?? 0).toLocaleString()}엔`} />
+						<Card title="🏁 구매 확정 금액" value={`${(dashboardData.confirmedOrdersPrice ?? 0).toLocaleString()}원`} />
+						<Card title="🔁 교환 금액" value={`${(dashboardData.exchangedOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="📥 반품 금액" value={`${(dashboardData.returnedOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="❌ 취소 금액" value={`${(dashboardData.canceledOrdersPrice ?? 0).toLocaleString()}엔`} />
-						<Card title="🔁 교환 금액" value={`${(dashboardData.exchangedOrdersPrice ?? 0).toLocaleString()}엔`} />
 					</div>
 
 					<div>
