@@ -2,34 +2,45 @@ import React, { useEffect, useState } from "react";
 import authClient from "../../apis/auth";
 import logo from "assets/logo/logo-no-background.png";
 
+interface DashboardData {
+  sellerCount: number;
+  allProductsCount: number;
+  onSaleProductsCount: number;
+  paidOrdersCount: number;
+  deliveredOrdersCount: number;
+  canceledOrdersCount: number;
+  confirmedOrdersCount: number;
+  exchangedOrdersCount: number;
+  shippedOrdersCount: number;
+  returnedOrdersCount: number;
+  preparingOrdersCount: number;
+  deliveryFailedOrdersCount: number;
+  paidOrdersPrice: number;
+  preparingOrdersPrice: number;
+  deliveryFailedOrdersPrice: number;
+  shippedOrdersPrice: number;
+  deliveredOrdersPrice: number;
+  returnedOrdersPrice: number;
+  canceledOrdersPrice: number;
+  exchangedOrdersPrice: number;
+  confirmedOrdersPrice: number;
+  paidOrdersPriceWithShippingFee: number;
+  preparingOrdersPriceWithShippingFee: number;
+  deliveryFailedOrdersPriceWithShippingFee: number;
+  shippedOrdersPriceWithShippingFee: number;
+  deliveredOrdersPriceWithShippingFee: number;
+  returnedOrdersPriceWithShippingFee: number;
+  canceledOrdersPriceWithShippingFee: number;
+  exchangedOrdersPriceWithShippingFee: number;
+  confirmedOrdersPriceWithShippingFee: number;
+  commissionInfo: Array<{
+    yearMonth: string;
+    sellers: Record<string, number>;
+  }>;
+}
+
 const Home = () => {
-	const [dashboardData, setDashboardData] = useState<null | {
-		sellerCount: number;
-		allProductsCount: number;
-		onSaleProductsCount: number;
-		paidOrdersCount: number;
-		deliveredOrdersCount: number;
-		canceledOrdersCount: number;
-		confirmedOrdersCount: number;
-		exchangedOrdersCount: number;
-		shippedOrdersCount: number;
-		returnedOrdersCount: number;
-		preparingOrdersCount: number;
-		deliveryFailedOrdersCount: number;
-		paidOrdersPrice: number;
-		preparingOrdersPrice: number;
-		deliveryFailedOrdersPrice: number;
-		shippedOrdersPrice: number;
-		deliveredOrdersPrice: number;
-		returnedOrdersPrice: number;
-		canceledOrdersPrice: number;
-		exchangedOrdersPrice: number;
-		confirmedOrdersPrice: number;
-		commissionInfo: Array<{
-			yearMonth: string;
-			sellers: Record<string, number>;
-		}>;
-	}>(null);
+	const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
 
 	useEffect(() => {
 		getDashboard();
@@ -91,6 +102,19 @@ const Home = () => {
 						<Card title="🔁 교환 금액" value={`${(dashboardData.exchangedOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="📥 반품 금액" value={`${(dashboardData.returnedOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="❌ 취소 금액" value={`${(dashboardData.canceledOrdersPrice ?? 0).toLocaleString()}엔`} />
+					</div>
+
+					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액 (배송비 포함)</h2>
+					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8">
+						<Card title="💳 결제 금액+배송비" value={`${(dashboardData.paidOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
+						<Card title="🕓 준비 중 금액+배송비" value={`${(dashboardData.preparingOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
+						<Card title="🚚 배송 중 금액+배송비" value={`${(dashboardData.shippedOrdersPriceWithShippingFee ?? 0).toLocaleString()}원`} />
+						<Card title="✅ 배송 완료+배송비" value={`${(dashboardData.deliveredOrdersPriceWithShippingFee ?? 0).toLocaleString()}원`} />
+						<Card title="🚫 배송 실패+배송비" value={`${(dashboardData.deliveryFailedOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
+						<Card title="🏁 구매 확정+배송비" value={`${(dashboardData.confirmedOrdersPriceWithShippingFee ?? 0).toLocaleString()}원`} />
+						<Card title="🔁 교환+배송비" value={`${(dashboardData.exchangedOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
+						<Card title="📥 반품+배송비" value={`${(dashboardData.returnedOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
+						<Card title="❌ 취소+배송비" value={`${(dashboardData.canceledOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
 					</div>
 
 					<div>
