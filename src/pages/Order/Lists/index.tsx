@@ -169,12 +169,14 @@ const OrderListPage = () => {
 			const data = response.data.data;
 			if (response.status === 200) {
 				setShippingHistories(data);
-				setShowHistoryModal(true);
-				setRefreshKey(Date.now().toString());
 			}
 		} catch (err) {
 			console.error("[DeliveryManagementPage] Failed to get shipping status history:", err);
+			setShippingHistories([]);
 			toast.error(err.response.data.message);
+		} finally {
+			setShowHistoryModal(true);
+			setRefreshKey(Date.now().toString());
 		}
 	};
 
