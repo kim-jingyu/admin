@@ -24,7 +24,7 @@ const RANGE_PICKER_OPTIONS = [
 	{ label: "등록일", field: "date" },
 ];
 
-const OrderItemSettlement = () => {
+const SellerOrderItemSettlement = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
 	const [categoryInfos, setCategoryInfos] = useState([]);
@@ -78,7 +78,7 @@ const OrderItemSettlement = () => {
 	return (
 		<Card>
 			<div className="p-3">
-				<PageTitle>상품 정산 목록</PageTitle>
+				<PageTitle>셀러 구매 정산 목록</PageTitle>
 				<p className="text-sm text-gray-500 mb-4">{formatted}</p>
 				<p className="text-sm text-gray-500">(상품명 or 주문번호로 검색할 수 있습니다.)</p>
 				<SellerSearchSelect
@@ -107,4 +107,4 @@ const OrderItemSettlement = () => {
 	);
 };
 
-export default OrderItemSettlement;
+export default SellerOrderItemSettlement;

@@ -2,10 +2,11 @@ import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import _ from "lodash";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { settlementColumns } from "./config";
+import { monthlyColumns, settlementColumns } from "./config";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 import { useProductParams } from "contexts/ProductParamContext";
+import { InfluencerSearchSelect } from "utils/components/influencer-search";
 
 interface FilterParams {
 	sellerId?: number;
@@ -14,15 +15,14 @@ interface FilterParams {
 	limit: number;
 }
 
-const SettlementHistory = () => {
+const InfluencerSettlementHistory = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
 	const handleFilterChange = useCallback((params: Record<string, any>) => {
 		setAdditionalParams((prev) => ({ ...prev, ...params }));
 		setRefreshKey(Date.now().toString());
 	}, []);
-	const [selectedSeller, setSelectedSeller] = useState<any>(null);
-
+	const [selectedInfluencer, setSelectedInfluencer] = useState<any>(null);
 	const FILTERS = useMemo(() => {
 		return [
 			{
@@ -50,32 +50,33 @@ const SettlementHistory = () => {
 	return (
 		<Card>
 			<div className="p-3">
-				<PageTitle>월별 정산 목록</PageTitle>
+				<PageTitle>인플루언서 월별 정산 목록</PageTitle>
 				<p className="text-sm text-gray-500 mb-4">{formatted}</p>
-				<SellerSearchSelect
-					selectedSeller={selectedSeller}
-					onSellerChange={(seller) => {
-						setSelectedSeller(seller);
+				<InfluencerSearchSelect
+					selectedInfluencer={selectedInfluencer}
+					onInfluencerChange={(influencer) => {
+						setSelectedInfluencer(influencer);
 						setAdditionalParams((prev) => ({
 							...prev,
-							sellerId: seller ? seller.sellerId : null,
+							influencerId: influencer ? influencer.influencerId : null,
 						}));
 					}}
 				/>
 				<GeneralTaskList
-					columns={settlementColumns}
-					fetchDataUrl="/settlements"
+					columns={monthlyColumns}
+					fetchDataUrl="/settlements/influencer"
 					filters={FILTERS}
-					excelDownloadUrl="/settlements/export"
-					excelFileName="settlements-list.xlsx"
+					excelDownloadUrl="/settlements/influencer/export"
+					excelFileName="settlements-influencer-list.xlsx"
 					randomKeyExternal={refreshKey}
 					windowSize={20}
 					additionalParams={additionalParams}
 					showSearchInput={false}
+					triggerDownload={false}
 				></GeneralTaskList>
 			</div>
 		</Card>
 	);
 };
 
-export default SettlementHistory;
+export default InfluencerSettlementHistory;

@@ -1,5 +1,6 @@
 import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
+import { SettlementStatusToKo } from "enum/settlement-status.enum";
 
 export const settlementColumns: Column[] = [
 	{
@@ -157,6 +158,169 @@ export const orderItemSettlementColumns = [
 		field: "updatedAt",
 		label: "수정일시",
 		visible: true,
+		render: formatDateTime,
+	},
+];
+
+export const dailyPurchaseColumns: Column[] = [
+	{
+		field: "influencerName",
+		label: "인플루언서닉네임",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: (value: any, field: string) => value ?? "-",
+	},
+	{
+		field: "influencerId",
+		label: "인플루언서ID",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: (value: any, field: string) => value ?? "-",
+	},
+	{
+		field: "orderItemId",
+		label: "상품주문ID",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: (value: any, field: string) => value ?? "-",
+	},
+	{
+		field: "influencerCommission",
+		label: "인플루언서 수수료",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "pgFee",
+		label: "PG 수수료",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "itemAmount",
+		label: "총 거래(판매) 금액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "netAmount",
+		label: "실수령액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "settlementDate",
+		label: "정산 완료 날짜/시간",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: formatDateTime,
+	},
+	{
+		field: "date",
+		label: "정산 기준일",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+];
+
+export const monthlyColumns: Column[] = [
+	{
+		field: "influencerName",
+		label: "인플루언서닉네임",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: (value: any, field: string) => value ?? "-",
+	},
+	{
+		field: "influencerId",
+		label: "인플루언서ID",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: (value: any, field: string) => value ?? "-",
+	},
+	{
+		field: "influencerCommission",
+		label: " 인플루언서 수수료",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "pgFee",
+		label: "PG 수수료",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "taxAmount",
+		label: "세액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "platformCommission",
+		label: "플랫폼 수수료",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "taxFreeAmount",
+		label: "비과세 금액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "totalAmount",
+		label: "총 거래(판매) 금액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "netAmount",
+		label: "실수령액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "status",
+		label: "정산 처리 상태",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: (value) => {
+			return SettlementStatusToKo[value];
+		},
+	},
+	{
+		field: "yearMonth",
+		label: "정산 연/월",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "settledAt",
+		label: "정산 완료 날짜/시간",
+		visible: true,
+		creatable: false,
+		editable: false,
 		render: formatDateTime,
 	},
 ];

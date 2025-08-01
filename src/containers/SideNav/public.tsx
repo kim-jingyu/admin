@@ -163,12 +163,20 @@ const menus = [
 		title: "정산관리",
 		subMenus: [
 			{
-				title: "상품정산목록",
-				to: "/settlement/status",
+				title: "셀러구매정산목록",
+				to: "/settlement/seller/purchase",
 			},
 			{
-				title: "월별정산목록",
-				to: "/settlement/history",
+				title: "셀러월별정산목록",
+				to: "/settlement/seller/monthly",
+			},
+			{
+				title: "인플루언서구매정산목록",
+				to: "/settlement/influencer/purchase",
+			},
+			{
+				title: "인플루언서월별정산목록",
+				to: "/settlement/influencer/monthly",
 			},
 		],
 	},
