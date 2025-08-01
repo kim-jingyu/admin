@@ -264,6 +264,27 @@ export const monthlyColumns: Column[] = [
 		editable: false,
 	},
 	{
+		field: "taxAmount",
+		label: "세액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "platformCommission",
+		label: "플랫폼 수수료",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
+		field: "taxFreeAmount",
+		label: "비과세 금액",
+		visible: true,
+		creatable: false,
+		editable: false,
+	},
+	{
 		field: "totalAmount",
 		label: "총 거래(판매) 금액",
 		visible: true,
