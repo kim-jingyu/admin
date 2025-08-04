@@ -12,11 +12,13 @@ import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 
 const InfluencerSalesPage = () => {
     const [influencerStats, setInfluencerStats] = useState<any[]>([]);
+    const [yesterdayInfluencerStats, setYesterdayInfluencerStats] = useState<any[]>([]);
     const [selectedInfluencer, setSelectedInfluencer] = useState<string | null>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
 
     useEffect(() => {
         getInfluencerStatistics();
+        getYesterdayInfluencerStatistics();
     }, []);
 
     const getInfluencerStatistics = async () => {
@@ -31,6 +33,18 @@ const InfluencerSalesPage = () => {
         }
     };
 
+    const getYesterdayInfluencerStatistics = async () => {
+        try {
+            const response = await authClient.get('/statistics/influencers/yesterday');
+            setYesterdayInfluencerStats(response.data.data ?? []);
+        } catch (error) {
+            if (error instanceof AxiosError) {
+                console.error(error.stack);
+                toast.error(error.message);
+            }
+        }
+    }
+
     // 인플루언서 선택 드롭다운용
     const influencerNames = influencerStats.map((s) => s.influencerName);
 
@@ -40,7 +54,7 @@ const InfluencerSalesPage = () => {
         influencerStats
             .filter((s) => s.influencerName === selectedInfluencer)
             .forEach((stat) => {
-                const date = moment(stat.date).subtract(1, "day").format("YYYY-MM-DD");
+                const date = moment(stat.date).format("YYYY-MM-DD");
                 dailyMap[date] = stat;
             });
     }
@@ -75,7 +89,7 @@ const InfluencerSalesPage = () => {
             
             <div>
                 <h1 className="text-m font-semibold">전날 매출</h1>
-                <SimpleTable data={influencerStats} columns={influencerColumns} />
+                <SimpleTable data={yesterdayInfluencerStats} columns={influencerColumns} />
             </div>
 
             {selectedInfluencer && (

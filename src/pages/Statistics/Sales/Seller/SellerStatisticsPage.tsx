@@ -12,11 +12,13 @@ import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 
 const SellerSalesPage = () => {
     const [sellerStats, setSellerStats] = useState<any[]>([]);
+    const [yesterdaySellerStats, setYesterdaySellerStats] = useState<any[]>([]);
     const [selectedSeller, setSelectedSeller] = useState<string | null>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
 
     useEffect(() => {
         getSellerStatistics();
+        getYesterdaySellerStatistics();
     }, []);
 
     const getSellerStatistics = async () => {
@@ -31,6 +33,18 @@ const SellerSalesPage = () => {
         }
     };
 
+    const getYesterdaySellerStatistics = async () => {
+        try {
+            const response = await authClient.get('/statistics/sellers/yesterday');
+            setYesterdaySellerStats(response.data.data ?? []);
+        } catch (error) {
+            if (error instanceof AxiosError) {
+                console.error(error.stack);
+                toast.error(error.message);
+            }
+        }
+    }
+
     // 셀러 선택 드롭다운용
     const sellerNames = sellerStats.map((s) => s.sellerName);
 
@@ -40,7 +54,7 @@ const SellerSalesPage = () => {
         sellerStats
             .filter((s) => s.sellerName === selectedSeller)
             .forEach((stat) => {
-                const date = moment(stat.date).subtract(1, "day").format("YYYY-MM-DD");
+                const date = moment(stat.date).format("YYYY-MM-DD");
                 dailyMap[date] = stat;
             });
     }
@@ -75,7 +89,7 @@ const SellerSalesPage = () => {
 
             <div>
                 <h1 className="text-m font-semibold">전날 매출</h1>
-                <SimpleTable data={sellerStats} columns={sellerColumns} />
+                <SimpleTable data={yesterdaySellerStats} columns={sellerColumns} />
             </div>
 
             {selectedSeller && (
