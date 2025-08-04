@@ -185,7 +185,15 @@ const menus = [
 		subMenus: [
 			{
 				title: "매출통계",
-				to: "/statistics/sales",
+				to: "/statistics/sales/main",
+			},
+			{
+				title: "셀러별 매출통계",
+				to: "/statistics/sales/sellers",
+			},
+			{
+				title: "인플루언서별 매출통계",
+				to: "/statistics/sales/influencers",
 			},
 			{
 				title: "회원분석",
