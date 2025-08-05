@@ -36,7 +36,7 @@ const ProductStatisticsPage = () => {
   return (
     <Card>
       <div className="p-3">
-        <PageTitle>상품 통계</PageTitle>
+        <PageTitle>상품별 매출 통계</PageTitle>
         <PagingTable
           refreshKey={refreshKey}
           fetchData={fetchData}
