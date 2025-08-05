@@ -32,6 +32,7 @@ export const SalesPage = () => {
 		try {
 			const response = await authClient.get("/order-items/statistics/sales");
 			const temp: SelectItem[] = response.data.data.map((e: any) => ({
+				sellerId: e.sellerId,
 				name: e.sellerName,
 				data: e,
 			}));

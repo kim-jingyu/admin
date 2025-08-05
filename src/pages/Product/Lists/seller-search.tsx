@@ -146,12 +146,11 @@ export const SellerSearchSelect = ({ onSellerChange, selectedSeller, upperLabel 
 					}}
 				>
 					<Search className="w-4 h-4 text-gray-400 mr-2" />
-
 					{selectedSeller ? (
 						<div className="flex items-center flex-1 min-w-0">
 							<User className="w-4 h-4 text-blue-600 mr-2" />
 							<span className="text-sm font-medium text-blue-800 truncate">{selectedSeller.name}</span>
-							<span className="text-xs text-blue-600 ml-2">({selectedSeller.email})</span>
+							<span className="text-xs text-blue-600 ml-2">({`SELLER ID : ${selectedSeller.sellerId}`})</span>
 						</div>
 					) : (
 						<input
