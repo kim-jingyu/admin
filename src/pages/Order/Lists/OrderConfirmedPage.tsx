@@ -64,6 +64,7 @@ const OrderConfirmedPage = () => {
 				<GeneralTaskList
 					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
+					filters={[]}
 					fetchDataUrl="/order-items?status=CONFIRMED"
 					excelDownloadUrl={downloadUrl}
 					excelFileName="order-confirmed.xlsx"

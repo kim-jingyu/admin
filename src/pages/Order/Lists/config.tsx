@@ -22,6 +22,11 @@ export const columns: Column[] = [
 		visible: true,
 	},
 	{
+		field: "order.mbrRefNo",
+		label: "주문번호",
+		visible: true,
+	},
+	{
 		field: "status",
 		label: "상태",
 		visible: true,
@@ -66,15 +71,21 @@ export const columns: Column[] = [
 				if (!aIsEng && bIsEng) return 1;
 				return aName.localeCompare(bName, "en");
 			});
-			return combinationMap
-				.map((item) => `${item.attribute?.attributeType?.name ?? "-"}: ${item.attribute?.attributeValue?.value ?? "-"}`)
-				.join(", ");
+			return combinationMap.map((item) => `${item.attribute?.attributeValue?.value ?? "-"}`).join("/");
 		},
 	},
 	{
 		field: "quantity",
 		label: "수량",
 		visible: true,
+	},
+	{
+		field: "influencer",
+		label: "인플루언서",
+		visible: true,
+		render: (value, field, row) => {
+			return row.influencer?.name ?? "";
+		},
 	},
 	{
 		field: "order.paymentMethod",
