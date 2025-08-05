@@ -7,6 +7,16 @@ export const columns: Column[] = [
     visible: true,
   },
   {
+    field: "productName",
+    label: "상품 이름",
+    visible: true,
+  },
+  {
+    field: "sellerName",
+    label: "셀러 이름",
+    visible: true,
+  },
+  {
     field: "totalSalesCount",
     label: "총 판매 수",
     visible: true,
