@@ -63,18 +63,13 @@ const ProductQuantityManagementListPage = () => {
 		}
 	}, []);
 
-	const sentence = `• 재고없는 상품 다운로드 : 재고 없는 상품의 옵션별 재고 현황 엑셀 파일을 다운로드할 수 있습니다. • 선택한 상품 다운로드 : 선택한 상품의 옵션별 재고 현황 엑셀 파일을 다운로드할 수 있습니다.. • 재고 일괄 등록 : 재고 없는 상품 또는 선택한 상품의 옵션별 재고 현황 액셀 파일을 수정하신 후, 업로드하여 재고를 일괄 등록할 수 있습니다.`;
-
-	const formatted = sentence
-		.split(".")
-		.filter((s) => s.trim() !== "")
-		.map((s, i) => <React.Fragment key={i}>{s.trim()}.<br /></React.Fragment>);
+	const sentence = '※ 상품의 재고를 관리합니다.';
 
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>재고관리</PageTitle>
-				<p className="text-sm text-gray-500 mb-4">{formatted}</p>
+				<p className="text-sm text-gray-500 mb-4">{sentence}</p>
 				
 				<PagingTable
 					refreshKey={refreshKey}
