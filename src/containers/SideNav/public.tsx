@@ -184,10 +184,6 @@ const menus = [
 		title: "통계",
 		subMenus: [
 			{
-				title: "매출통계",
-				to: "/statistics/sales/main",
-			},
-			{
 				title: "셀러별 매출통계",
 				to: "/statistics/sales/sellers",
 			},

@@ -9,22 +9,68 @@ import Calendar from "react-calendar";
 import moment from "moment";
 import "../calendar.scss";
 import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
+import { SelectItem } from "components/Form/Select";
+
+interface Influencer {
+    influencerId: string;
+    influencerName: string;
+}
 
 const InfluencerSalesPage = () => {
     const [influencerStats, setInfluencerStats] = useState<any[]>([]);
     const [yesterdayInfluencerStats, setYesterdayInfluencerStats] = useState<any[]>([]);
-    const [selectedInfluencer, setSelectedInfluencer] = useState<string | null>(null);
+    const [selectedInfluencerItem, setSelectedInfluencerItem] = useState<SelectItem>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
+    const [tableData, setTableData] = useState<any[]>([]);
+    const [influencerItems, setInfluencerItems] = useState<SelectItem[]>([]);
+    const [dailyMap, setDailyMap] = useState<{ [date: string]: any }>({});
+    const [influencers, setInfluencers] = useState<Influencer[]>([]);
+
+    useEffect(() => {
+        if (selectedInfluencerItem) {
+            getTableData();
+        }
+    }, [selectedInfluencerItem, influencerStats]);
 
     useEffect(() => {
         getInfluencerStatistics();
         getYesterdayInfluencerStatistics();
+        getInfluencers();
     }, []);
+
+    const getInfluencers = async () => {
+        try {
+            const response = await authClient.get('/influencers');
+            const data = response.data.data;
+            const temp: Influencer[] = data.items.map((d) => ({
+                influencerId: d.influencerId,
+                influencerName: d.name,
+            }));
+            console.log(temp);
+
+            setInfluencers(temp);
+        } catch (error) {
+            if (error instanceof AxiosError) {
+                console.error(error.stack);
+                toast.error(`인플루언서 목록 가져오기 실패. ${error.message}`);
+            }
+        }
+    }
 
     const getInfluencerStatistics = async () => {
         try {
             const response = await authClient.get('/statistics/influencers');
             setInfluencerStats(response.data.data ?? []);
+            const temp: SelectItem[] = response.data.data.map((e) => ({
+                influencerId: e.influencerId,
+                name: e.influencerName,
+                data: e,
+            }));
+
+            setInfluencerItems(temp);
+            if (temp.length > 0) {
+                setSelectedInfluencerItem(temp[0]);
+            }
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
@@ -45,22 +91,47 @@ const InfluencerSalesPage = () => {
         }
     }
 
-    // 인플루언서 선택 드롭다운용
-    const influencerNames = influencerStats.map((s) => s.influencerName);
+    const getTableData = () => {
+        const dailyMap: { [date: string]: any } = {};
+        if (selectedInfluencerItem) {
+            const startOfMonth = moment(selectedMonth).startOf("month");
+            const daysInMonth = moment(selectedMonth).daysInMonth();
 
-    // 선택된 인플루언서의 일별 데이터
-    const dailyMap: { [date: string]: any } = {};
-    if (selectedInfluencer) {
-        influencerStats
-            .filter((s) => s.influencerName === selectedInfluencer)
-            .forEach((stat) => {
-                const date = moment(stat.date).format("YYYY-MM-DD");
-                dailyMap[date] = stat;
-            });
+            for (let i = 1; i <= daysInMonth; i++) {
+                const date = moment(selectedMonth).date(i).format("YYYY-MM-DD");
+                dailyMap[date] = {
+                    date,
+                    salesCount: 0,
+                    salesAmount: 0,
+                };
+            }
+
+            influencerStats
+                .filter((s) =>
+                    s.influencerName === selectedInfluencerItem.name &&
+                    moment(s.date).isBetween(startOfMonth, moment(selectedMonth).endOf("month"), undefined, '[]')
+                )
+                .forEach((stat) => {
+                    const date = moment(stat.date).format("YYYY-MM-DD");
+                    if (dailyMap[date]) {
+                        dailyMap[date].salesCount += stat.salesCount || 0;
+                        dailyMap[date].salesAmount += stat.salesAmount || 0;
+                    }
+                });
+        }
+        setDailyMap(dailyMap);
+        const dailyArr = Object.values(dailyMap);
+        setTableData(dailyArr);
     }
 
     const influencerColumns = [
         { field: "influencerName", label: "인플루언서명", visible: true },
+        { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
+        { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
+    ];
+
+    const dailyColumns = [
+        { field: "date", label: "날짜", visible: true, render: (value) => moment(value).format("YYYY-MM-DD") },
         { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
         { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
     ];
@@ -73,16 +144,24 @@ const InfluencerSalesPage = () => {
                 <div className="">
                     <select
                         className="border rounded"
-                        value={selectedInfluencer ?? ""}
-                        onChange={(e) => setSelectedInfluencer(e.target.value)}
+                        value={selectedInfluencerItem?.name ?? ""}
+                        onChange={(e) => {
+                            const selected = influencerItems.find((item) => item.name === e.target.value);
+                            if (!selected) {
+                                toast.warn('해당 인플루언서에 대한 매출 통계 데이터가 없습니다.');
+                                setSelectedInfluencerItem(null);
+                                return;
+                            }
+                            setSelectedInfluencerItem(selected);
+                        }}
                     >
                         <option value="" disabled={true}>인플루언서 선택</option>
-                        {influencerNames.map((name) => (
-                            <option key={name} value={name}>{name}</option>
+                        {influencers.map((item) => (
+                            <option key={item.influencerName} value={item.influencerName}>{item.influencerName}</option>
                         ))}
                     </select>
                 </div>
-                <div className="z-40 m-6">
+                <div className="">
                     <MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf("month").format("YYYY-MM-DD"))} />
                 </div>
             </div>
@@ -92,7 +171,7 @@ const InfluencerSalesPage = () => {
                 <SimpleTable data={yesterdayInfluencerStats} columns={influencerColumns} />
             </div>
 
-            {selectedInfluencer && (
+            {selectedInfluencerItem && (
                 <>
                     <h2 className="mt-6 mb-2 font-semibold">일별 매출 캘린더</h2>
                     <Calendar
@@ -109,6 +188,9 @@ const InfluencerSalesPage = () => {
                             );
                         }}
                     />
+
+                    <h1 className="text-sm font-semibold mt-2">일별 상세 데이터</h1>
+                    <SimpleTable data={tableData} columns={dailyColumns} />
                 </>
             )}
         </div>

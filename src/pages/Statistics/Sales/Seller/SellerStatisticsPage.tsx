@@ -9,12 +9,23 @@ import Calendar from "react-calendar";
 import moment from "moment";
 import "../calendar.scss";
 import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
+import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
+import { SelectItem } from "components/Form/Select";
 
 const SellerSalesPage = () => {
     const [sellerStats, setSellerStats] = useState<any[]>([]);
     const [yesterdaySellerStats, setYesterdaySellerStats] = useState<any[]>([]);
-    const [selectedSeller, setSelectedSeller] = useState<string | null>(null);
+    const [selectedSellerItem, setSelectedSellerItem] = useState<SelectItem>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
+    const [tableData, setTableData] = useState<any[]>([]);
+    const [dailyMap, setDailyMap] = useState<{ [date: string]: any }>({});
+    const [sellerItems, setSellerItems] = useState<SelectItem[]>([]);
+
+    useEffect(() => {
+        if (selectedSellerItem) {
+            getTableData();
+        }
+    }, [selectedSellerItem, sellerStats]);
 
     useEffect(() => {
         getSellerStatistics();
@@ -25,6 +36,16 @@ const SellerSalesPage = () => {
         try {
             const response = await authClient.get('/statistics/sellers');
             setSellerStats(response.data.data ?? []);
+            const temp: SelectItem[] = response.data.data.map((e) => ({
+                sellerId: e.sellerId,
+                name: e.sellerName,
+                data: e,
+            }))
+
+            setSellerItems(temp);
+            if (temp.length > 0) {
+				setSelectedSellerItem(temp[0]);
+			}
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
@@ -45,18 +66,37 @@ const SellerSalesPage = () => {
         }
     }
 
-    // 셀러 선택 드롭다운용
-    const sellerNames = sellerStats.map((s) => s.sellerName);
+    const getTableData = () => {
+        const dailyMap: { [date: string]: any } = {};
+        if (selectedSellerItem) {
+            const startOfMonth = moment(selectedMonth).startOf("month");
+            const daysInMonth = moment(selectedMonth).daysInMonth();
 
-    // 선택된 셀러의 일별 데이터
-    const dailyMap: { [date: string]: any } = {};
-    if (selectedSeller) {
-        sellerStats
-            .filter((s) => s.sellerName === selectedSeller)
-            .forEach((stat) => {
-                const date = moment(stat.date).format("YYYY-MM-DD");
-                dailyMap[date] = stat;
-            });
+            for (let i = 1; i <= daysInMonth; i++) {
+                const date = moment(selectedMonth).date(i).format("YYYY-MM-DD");
+                dailyMap[date] = {
+                    date,
+                    salesCount: 0,
+                    salesAmount: 0,
+                };
+            }
+
+            sellerStats
+                .filter((s) =>
+                    s.sellerName === selectedSellerItem.name &&
+                    moment(s.date).isBetween(startOfMonth, moment(selectedMonth).endOf("month"), undefined, '[]')
+                )
+                .forEach((stat) => {
+                    const date = moment(stat.date).format("YYYY-MM-DD");
+                    if (dailyMap[date]) {
+                        dailyMap[date].salesCount += stat.salesCount || 0;
+                        dailyMap[date].salesAmount += stat.salesAmount || 0;
+                    }
+                });
+        }
+        setDailyMap(dailyMap);
+        const dailyArr = Object.values(dailyMap);
+        setTableData(dailyArr);
     }
 
     const sellerColumns = [
@@ -65,22 +105,37 @@ const SellerSalesPage = () => {
         { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
     ];
 
+        const dailyColumns = [
+            { field: "date", label: "날짜", visible: true, render: (value) => moment(value).format("YYYY-MM-DD") },
+            { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
+            { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
+        ];
+
     return (
         <div className="mx-auto max-w-screen-lg px-4 py-8">
             <PageTitle>셀러별 매출 통계</PageTitle>
 
-            <div className="flex items-center space-x-2 pb-2 mt-4 overflow-visible">
+            <div className="flex space-x-2 pb-2  h- overflow-visible">
                 <div className="">
-                    <select
-                        className="border p-2 rounded"
-                        value={selectedSeller ?? ""}
-                        onChange={(e) => setSelectedSeller(e.target.value)}
-                    >
-                        <option value="" disabled={true}>셀러 선택</option>
-                        {sellerNames.map((name) => (
-                            <option key={name} value={name}>{name}</option>
-                        ))}
-                    </select>
+                    <SellerSearchSelect
+                        selectedSeller={selectedSellerItem ?? null}
+                        onSellerChange={(seller) => {
+                            if (!seller) {
+                                setSelectedSellerItem(null);
+                                return;
+                            }
+                            
+                            const matched = sellerItems.find((item) => item.name === seller.name);
+                            
+                            if (!matched) {
+                                toast.warn('해당 셀러에 대한 매출 통계 데이터가 없습니다.');
+                                setSelectedSellerItem(null);
+                                return;
+                            }
+
+                            setSelectedSellerItem(matched);
+                        }}
+                    />
                 </div>
                 <div className="z-40 m-6">
                     <MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf("month").format("YYYY-MM-DD"))} />
@@ -92,7 +147,7 @@ const SellerSalesPage = () => {
                 <SimpleTable data={yesterdaySellerStats} columns={sellerColumns} />
             </div>
 
-            {selectedSeller && (
+            {selectedSellerItem && (
                 <>
                     <h2 className="mt-6 mb-2 font-semibold">일별 매출 캘린더</h2>
                     <Calendar
@@ -109,6 +164,9 @@ const SellerSalesPage = () => {
                             );
                         }}
                     />
+
+                    <h1 className="text-sm font-semibold mt-2">일별 상세 데이터</h1>
+                    <SimpleTable data={tableData} columns={dailyColumns} />
                 </>
             )}
         </div>
