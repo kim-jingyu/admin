@@ -14,23 +14,36 @@ import { SelectItem } from "components/Form/Select";
 
 const SellerSalesPage = () => {
     const [sellerStats, setSellerStats] = useState<any[]>([]);
-    const [yesterdaySellerStats, setYesterdaySellerStats] = useState<any[]>([]);
-    const [selectedSellerItem, setSelectedSellerItem] = useState<SelectItem>(null);
+    const [selectedSellerItem, setSelectedSellerItem] = useState<any>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
     const [tableData, setTableData] = useState<any[]>([]);
     const [dailyMap, setDailyMap] = useState<{ [date: string]: any }>({});
     const [sellerItems, setSellerItems] = useState<SelectItem[]>([]);
+    const [thisMonthSellerStats, setThisMonthSellerStats] = useState<any[]>([]);
 
     useEffect(() => {
         if (selectedSellerItem) {
             getTableData();
+            getThisMonthSellersTotalStatistics();
         }
     }, [selectedSellerItem, sellerStats]);
 
     useEffect(() => {
         getSellerStatistics();
-        getYesterdaySellerStatistics();
     }, []);
+
+    const getThisMonthSellersTotalStatistics = async () => {
+        try {
+            const response = await authClient.get(`/statistics/sellers/${selectedSellerItem.sellerId}/this-month/total`);
+            console.log(response.data.data);
+            setThisMonthSellerStats([response.data.data]);
+        } catch (error) {
+            if (error instanceof AxiosError) {
+                console.error(error.stack);
+                toast.error(error.message);
+            }
+        }
+    }
 
     const getSellerStatistics = async () => {
         try {
@@ -53,18 +66,6 @@ const SellerSalesPage = () => {
             }
         }
     };
-
-    const getYesterdaySellerStatistics = async () => {
-        try {
-            const response = await authClient.get('/statistics/sellers/yesterday');
-            setYesterdaySellerStats(response.data.data ?? []);
-        } catch (error) {
-            if (error instanceof AxiosError) {
-                console.error(error.stack);
-                toast.error(error.message);
-            }
-        }
-    }
 
     const getTableData = () => {
         const dailyMap: { [date: string]: any } = {};
@@ -99,17 +100,17 @@ const SellerSalesPage = () => {
         setTableData(dailyArr);
     }
 
+    const dailyColumns = [
+        { field: "date", label: "날짜", visible: true, render: (value) => moment(value).format("YYYY-MM-DD") },
+        { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
+        { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
+    ];
+
     const sellerColumns = [
         { field: "sellerName", label: "셀러명", visible: true },
         { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
         { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
     ];
-
-        const dailyColumns = [
-            { field: "date", label: "날짜", visible: true, render: (value) => moment(value).format("YYYY-MM-DD") },
-            { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
-            { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
-        ];
 
     return (
         <div className="mx-auto max-w-screen-lg px-4 py-8">
@@ -143,8 +144,8 @@ const SellerSalesPage = () => {
             </div>
 
             <div>
-                <h1 className="text-m font-semibold">전날 매출</h1>
-                <SimpleTable data={yesterdaySellerStats} columns={sellerColumns} />
+                <h1 className="text-m font-semibold">이번달 매출합</h1>
+                <SimpleTable data={thisMonthSellerStats} columns={sellerColumns} />
             </div>
 
             {selectedSellerItem && (

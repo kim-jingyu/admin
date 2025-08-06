@@ -18,25 +18,38 @@ interface Influencer {
 
 const InfluencerSalesPage = () => {
     const [influencerStats, setInfluencerStats] = useState<any[]>([]);
-    const [yesterdayInfluencerStats, setYesterdayInfluencerStats] = useState<any[]>([]);
-    const [selectedInfluencerItem, setSelectedInfluencerItem] = useState<SelectItem>(null);
+    const [selectedInfluencerItem, setSelectedInfluencerItem] = useState<any>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
     const [tableData, setTableData] = useState<any[]>([]);
     const [influencerItems, setInfluencerItems] = useState<SelectItem[]>([]);
     const [dailyMap, setDailyMap] = useState<{ [date: string]: any }>({});
     const [influencers, setInfluencers] = useState<Influencer[]>([]);
+    const [thisMonthInfluencerStats, setThisMonthInfluencerStats] = useState<any[]>([]);
 
     useEffect(() => {
         if (selectedInfluencerItem) {
             getTableData();
+            getThisMonthInfluencersTotalStatistics();
         }
     }, [selectedInfluencerItem, influencerStats]);
 
     useEffect(() => {
         getInfluencerStatistics();
-        getYesterdayInfluencerStatistics();
         getInfluencers();
     }, []);
+
+    const getThisMonthInfluencersTotalStatistics = async () => {
+        try {
+            const response = await authClient.get(`/statistics/influencers/${selectedInfluencerItem.influencerId}/this-month/total`)
+            console.log(response.data.data);
+            setThisMonthInfluencerStats([response.data.data]);
+        } catch (error) {
+            if (error instanceof AxiosError) {
+                console.error(error.stack);
+                toast.error(error.message);
+            }
+        }
+    }
 
     const getInfluencers = async () => {
         try {
@@ -79,18 +92,6 @@ const InfluencerSalesPage = () => {
         }
     };
 
-    const getYesterdayInfluencerStatistics = async () => {
-        try {
-            const response = await authClient.get('/statistics/influencers/yesterday');
-            setYesterdayInfluencerStats(response.data.data ?? []);
-        } catch (error) {
-            if (error instanceof AxiosError) {
-                console.error(error.stack);
-                toast.error(error.message);
-            }
-        }
-    }
-
     const getTableData = () => {
         const dailyMap: { [date: string]: any } = {};
         if (selectedInfluencerItem) {
@@ -124,14 +125,14 @@ const InfluencerSalesPage = () => {
         setTableData(dailyArr);
     }
 
-    const influencerColumns = [
-        { field: "influencerName", label: "인플루언서명", visible: true },
+    const dailyColumns = [
+        { field: "date", label: "날짜", visible: true, render: (value) => moment(value).format("YYYY-MM-DD") },
         { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
         { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
     ];
 
-    const dailyColumns = [
-        { field: "date", label: "날짜", visible: true, render: (value) => moment(value).format("YYYY-MM-DD") },
+    const influencerColumns = [
+        { field: "influencerName", label: "인플루언서명", visible: true },
         { field: "salesCount", label: "판매수", visible: true, render: (value) => numeral(value).format("0,0") },
         { field: "salesAmount", label: "판매금액", visible: true, render: (value) => numeral(value).format("0,0") },
     ];
@@ -165,10 +166,10 @@ const InfluencerSalesPage = () => {
                     <MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf("month").format("YYYY-MM-DD"))} />
                 </div>
             </div>
-            
+
             <div>
-                <h1 className="text-m font-semibold">전날 매출</h1>
-                <SimpleTable data={yesterdayInfluencerStats} columns={influencerColumns} />
+                <h1 className="text-m font-semibold">이번달 매출합</h1>
+                <SimpleTable data={thisMonthInfluencerStats} columns={influencerColumns} />
             </div>
 
             {selectedInfluencerItem && (

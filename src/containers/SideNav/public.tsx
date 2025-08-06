@@ -192,8 +192,16 @@ const menus = [
 				to: "/statistics/sales/sellers",
 			},
 			{
+				title: "셀러별 매출합 통계",
+				to: "/statistics/sales/seller-total",
+			},
+			{
 				title: "인플루언서별 매출통계",
 				to: "/statistics/sales/influencers",
+			},
+			{
+				title: "인플루언서별 매출합 통계",
+				to: "/statistics/sales/influencer-total",
 			},
 			{
 				title: "회원분석",
