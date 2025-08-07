@@ -9,8 +9,8 @@ import Calendar from "react-calendar";
 import moment from "moment";
 import "../calendar.scss";
 import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 import { SelectItem } from "components/Form/Select";
+import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 
 const SellerSalesPage = () => {
     const [sellerStats, setSellerStats] = useState<any[]>([]);

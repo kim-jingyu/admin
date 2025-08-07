@@ -10,6 +10,7 @@ import moment from "moment";
 import "../calendar.scss";
 import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 import { SelectItem } from "components/Form/Select";
+import { InfluencerSearchSelect } from "utils/components/influencer-search";
 
 interface Influencer {
     influencerId: string;
@@ -21,9 +22,8 @@ const InfluencerSalesPage = () => {
     const [selectedInfluencerItem, setSelectedInfluencerItem] = useState<any>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
     const [tableData, setTableData] = useState<any[]>([]);
-    const [influencerItems, setInfluencerItems] = useState<SelectItem[]>([]);
+    const [influencerItems, setInfluencerItems] = useState<any[]>([]);
     const [dailyMap, setDailyMap] = useState<{ [date: string]: any }>({});
-    const [influencers, setInfluencers] = useState<Influencer[]>([]);
     const [thisMonthInfluencerStats, setThisMonthInfluencerStats] = useState<any[]>([]);
 
     useEffect(() => {
@@ -31,10 +31,6 @@ const InfluencerSalesPage = () => {
             getTableData();
         }
     }, [selectedInfluencerItem, influencerStats]);
-
-    useEffect(() => {
-        getInfluencers();
-    }, []);
 
     useEffect(() => {
         getInfluencerStatistics();
@@ -57,25 +53,6 @@ const InfluencerSalesPage = () => {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
                 toast.error(error.message);
-            }
-        }
-    }
-
-    const getInfluencers = async () => {
-        try {
-            const response = await authClient.get('/influencers');
-            const data = response.data.data;
-            const temp: Influencer[] = data.items.map((d) => ({
-                influencerId: d.influencerId,
-                influencerName: d.name,
-            }));
-            console.log(temp);
-
-            setInfluencers(temp);
-        } catch (error) {
-            if (error instanceof AxiosError) {
-                console.error(error.stack);
-                toast.warn(`인플루언서 목록 가져오기 실패. ${error.message}`);
             }
         }
     }
@@ -155,28 +132,29 @@ const InfluencerSalesPage = () => {
         <div className="mx-auto max-w-screen-lg px-4 py-8">
             <PageTitle>인플루언서별 매출 통계</PageTitle>
 
-            <div className="flex items-center space-x-2 pb-2 mt-4 overflow-visible">
+            <div className="flex space-x-2 pb-2  h- overflow-visible">
                 <div className="">
-                    <select
-                        className="border rounded"
-                        value={selectedInfluencerItem?.name ?? ""}
-                        onChange={(e) => {
-                            const selected = influencerItems.find((item) => item.name === e.target.value);
-                            if (!selected) {
-                                setSelectedInfluencerItem({ name: e.target.value });
+                    <InfluencerSearchSelect
+                        selectedInfluencer={selectedInfluencerItem}
+                        onInfluencerChange={(influencer) => {
+                            if (!influencer) {
+                                setSelectedInfluencerItem(null);
                                 setThisMonthInfluencerStats([]);
                                 return;
                             }
-                            setSelectedInfluencerItem(selected);
+                            
+                            const matched = influencerItems.find((item) => item.influencerId === influencer.influencerId);
+                            
+                            if (!matched) {
+                                setSelectedInfluencerItem({ name: influencer.name, influencerId: influencer.influencerId });
+                                setThisMonthInfluencerStats([]);
+                                return;
+                            }
+                            setSelectedInfluencerItem(matched);
                         }}
-                    >
-                        <option value="" disabled={true}>인플루언서 선택</option>
-                        {influencers.map((item) => (
-                            <option key={item.influencerName} value={item.influencerName}>{item.influencerName}</option>
-                        ))}
-                    </select>
+                    />
                 </div>
-                <div className="">
+                <div className="z-40 m-6">
                     <MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf("month").format("YYYY-MM-DD"))} />
                 </div>
             </div>
