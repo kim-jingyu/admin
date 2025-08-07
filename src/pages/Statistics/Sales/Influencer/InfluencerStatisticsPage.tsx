@@ -27,7 +27,7 @@ const InfluencerSalesPage = () => {
     const [thisMonthInfluencerStats, setThisMonthInfluencerStats] = useState<any[]>([]);
 
     useEffect(() => {
-        if (selectedInfluencerItem) {
+        if (selectedInfluencerItem !== null) {
             getTableData();
         }
     }, [selectedInfluencerItem, influencerStats]);
@@ -41,7 +41,9 @@ const InfluencerSalesPage = () => {
     }, [selectedMonth])
 
     useEffect(() => {
-        getThisMonthInfluencersTotalStatistics();
+        if (selectedInfluencerItem?.influencerId) {
+            getThisMonthInfluencersTotalStatistics();
+        }
     }, [selectedInfluencerItem, selectedMonth]);
 
     const getThisMonthInfluencersTotalStatistics = async () => {
@@ -49,8 +51,8 @@ const InfluencerSalesPage = () => {
             const response = await authClient.get(`/statistics/influencers/${selectedInfluencerItem.influencerId}/this-month/total`, {
                 params: { thisMonth: selectedMonth }
             })
-            console.log(response.data.data);
-            setThisMonthInfluencerStats([response.data.data]);
+            const data = response.data.data;
+            setThisMonthInfluencerStats(data ? [data] : [{ influencerName: selectedInfluencerItem.name, salesCount: 0, salesAmount: 0 }]);
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
@@ -90,38 +92,35 @@ const InfluencerSalesPage = () => {
                 data: e,
             }));
 
+            setInfluencerItems(temp);
+
             if (temp.length === 0) {
-                setSelectedInfluencerItem(null);
-                setInfluencerItems([]);
                 throw new AxiosError('해당 월에 대한 인플루언서 매출 통계 데이터가 없습니다.');
             }
-            setInfluencerItems(temp);
-            if (temp.length > 0) {
-                setSelectedInfluencerItem(temp[0]);
-            }
+            
+            setSelectedInfluencerItem(temp[0]);
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
-                toast.warn(error.message);
             }
         }
     };
 
     const getTableData = () => {
-        const dailyMap: { [date: string]: any } = {};
+        const dailyMap: { [date: string]: any } = {};        
+        const startOfMonth = moment(selectedMonth).startOf("month");
+        const daysInMonth = moment(selectedMonth).daysInMonth();
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const date = moment(selectedMonth).date(i).format("YYYY-MM-DD");
+            dailyMap[date] = {
+                date,
+                salesCount: 0,
+                salesAmount: 0,
+            };
+        }
+
         if (selectedInfluencerItem) {
-            const startOfMonth = moment(selectedMonth).startOf("month");
-            const daysInMonth = moment(selectedMonth).daysInMonth();
-
-            for (let i = 1; i <= daysInMonth; i++) {
-                const date = moment(selectedMonth).date(i).format("YYYY-MM-DD");
-                dailyMap[date] = {
-                    date,
-                    salesCount: 0,
-                    salesAmount: 0,
-                };
-            }
-
             influencerStats
                 .filter((s) =>
                     s.influencerName === selectedInfluencerItem.name &&
@@ -164,8 +163,7 @@ const InfluencerSalesPage = () => {
                         onChange={(e) => {
                             const selected = influencerItems.find((item) => item.name === e.target.value);
                             if (!selected) {
-                                toast.warn('해당 인플루언서에 대한 매출 통계 데이터가 없습니다.');
-                                setSelectedInfluencerItem(null);
+                                setSelectedInfluencerItem({ name: e.target.value });
                                 setThisMonthInfluencerStats([]);
                                 return;
                             }
@@ -186,30 +184,26 @@ const InfluencerSalesPage = () => {
             <div>
                 <h1 className="text-m font-semibold">월별 매출</h1>
                 <SimpleTable data={thisMonthInfluencerStats} columns={influencerColumns} />
+
+                <h2 className="mt-6 mb-2 font-semibold">일별 매출 캘린더</h2>
+                <Calendar
+                    activeStartDate={new Date(selectedMonth)}
+                    showNavigation={false}
+                    tileContent={({ date }) => {
+                        const key = moment(date).format("YYYY-MM-DD");
+                        const stat = dailyMap[key];
+                        return (
+                            <div className="text-xs text-center">
+                                <div>판매수: {numeral(stat?.salesCount).format("0,0") ?? 0}</div>
+                                <div>매출: {numeral(stat?.salesAmount).format("0,0") ?? 0}</div>
+                            </div>
+                        );
+                    }}
+                />
+
+                <h1 className="text-sm font-semibold mt-2">일별 상세 데이터</h1>
+                <SimpleTable data={tableData} columns={dailyColumns} />
             </div>
-
-            {selectedInfluencerItem && (
-                <>
-                    <h2 className="mt-6 mb-2 font-semibold">일별 매출 캘린더</h2>
-                    <Calendar
-                        activeStartDate={new Date(selectedMonth)}
-                        showNavigation={false}
-                        tileContent={({ date }) => {
-                            const key = moment(date).format("YYYY-MM-DD");
-                            const stat = dailyMap[key];
-                            return (
-                                <div className="text-xs text-center">
-                                    <div>판매수: {numeral(stat?.salesCount).format("0,0") ?? 0}</div>
-                                    <div>매출: {numeral(stat?.salesAmount).format("0,0") ?? 0}</div>
-                                </div>
-                            );
-                        }}
-                    />
-
-                    <h1 className="text-sm font-semibold mt-2">일별 상세 데이터</h1>
-                    <SimpleTable data={tableData} columns={dailyColumns} />
-                </>
-            )}
         </div>
     );
 };
