@@ -24,30 +24,37 @@ const SellerSalesPage = () => {
     useEffect(() => {
         if (selectedSellerItem) {
             getTableData();
-            getThisMonthSellersTotalStatistics();
         }
     }, [selectedSellerItem, sellerStats]);
 
     useEffect(() => {
         getSellerStatistics();
-    }, []);
+    }, [selectedMonth]);
+
+    useEffect(() => {
+        getThisMonthSellersTotalStatistics();
+    }, [selectedMonth, selectedSellerItem]);
 
     const getThisMonthSellersTotalStatistics = async () => {
         try {
-            const response = await authClient.get(`/statistics/sellers/${selectedSellerItem.sellerId}/this-month/total`);
+            const response = await authClient.get(`/statistics/sellers/${selectedSellerItem.sellerId}/this-month/total`, {
+                params: { thisMonth: selectedMonth }
+            });
             console.log(response.data.data);
             setThisMonthSellerStats([response.data.data]);
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
-                toast.error(error.message);
+                toast.warn(error.message);
             }
         }
     }
 
     const getSellerStatistics = async () => {
         try {
-            const response = await authClient.get('/statistics/sellers');
+            const response = await authClient.get('/statistics/sellers', {
+                params: { thisMonth: selectedMonth }
+            });
             setSellerStats(response.data.data ?? []);
             const temp: SelectItem[] = response.data.data.map((e) => ({
                 sellerId: e.sellerId,
@@ -55,6 +62,11 @@ const SellerSalesPage = () => {
                 data: e,
             }))
 
+            if (temp.length === 0) {
+                setSelectedSellerItem(null);
+                setSellerItems([]);
+                throw new AxiosError('해당 월에 대한 셀러 매출 통계 데이터가 없습니다.');
+            }
             setSellerItems(temp);
             if (temp.length > 0) {
 				setSelectedSellerItem(temp[0]);
@@ -62,7 +74,7 @@ const SellerSalesPage = () => {
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
-                toast.error(error.message);
+                toast.warn(error.message);
             }
         }
     };
@@ -131,6 +143,7 @@ const SellerSalesPage = () => {
                             if (!matched) {
                                 toast.warn('해당 셀러에 대한 매출 통계 데이터가 없습니다.');
                                 setSelectedSellerItem(null);
+                                setThisMonthSellerStats([]);
                                 return;
                             }
 
@@ -144,7 +157,7 @@ const SellerSalesPage = () => {
             </div>
 
             <div>
-                <h1 className="text-m font-semibold">이번달 매출합</h1>
+                <h1 className="text-m font-semibold">월별 매출</h1>
                 <SimpleTable data={thisMonthSellerStats} columns={sellerColumns} />
             </div>
 

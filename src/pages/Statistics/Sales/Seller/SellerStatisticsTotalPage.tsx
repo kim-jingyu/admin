@@ -1,7 +1,9 @@
 import authClient from "apis/auth";
 import { AxiosError } from "axios";
+import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 import SimpleTable from "components/Table/Simple";
 import PageTitle from "components/Title/Page";
+import moment from "moment";
 import numeral from "numeral";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -9,11 +11,15 @@ import { toast } from "react-toastify";
 const SellerSalesTotalPage = () => {
     const [yesterdaySellerStats, setYesterdaySellerStats] = useState<any[]>([]);
     const [thisMonthSellerStats, setThisMonthSellerStats] = useState<any[]>([]);
+    const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
 
     useEffect(() => {
         getYesterdaySellerStatistics();
-        getThisMonthSellersTotalStatistics();
     }, []);
+
+    useEffect(() => {
+        getThisMonthSellersTotalStatistics();
+    }, [selectedMonth]);
 
     const getYesterdaySellerStatistics = async () => {
         try {
@@ -29,7 +35,9 @@ const SellerSalesTotalPage = () => {
 
     const getThisMonthSellersTotalStatistics = async () => {
         try {
-            const response = await authClient.get('/statistics/sellers/this-month/total');
+            const response = await authClient.get('/statistics/sellers/this-month/total', {
+                params: { thisMonth: selectedMonth }
+            });
             setThisMonthSellerStats(response.data.data ?? []);
         } catch (error) {
             if (error instanceof AxiosError) {
@@ -49,12 +57,15 @@ const SellerSalesTotalPage = () => {
         <div className="mx-auto max-w-screen-lg px-4 py-8">
             <PageTitle>셀러별 매출 통계</PageTitle>
 
-            <div>
-                <h1 className="text-m font-semibold">이번달 매출합</h1>
+            <div className="mt-6">
+                <div className="flex items-center gap-x-4 mb-2">
+                    <h1 className="text-m font-semibold">월별 매출</h1>
+                    <MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf("month").format("YYYY-MM-DD"))} />
+                </div>
                 <SimpleTable data={thisMonthSellerStats} columns={sellerColumns} />
             </div>
 
-            <div>
+            <div className="mt-6">
                 <h1 className="text-m font-semibold">전날 매출</h1>
                 <SimpleTable data={yesterdaySellerStats} columns={sellerColumns} />
             </div>

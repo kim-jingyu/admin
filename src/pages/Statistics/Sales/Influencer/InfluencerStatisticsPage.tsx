@@ -29,18 +29,26 @@ const InfluencerSalesPage = () => {
     useEffect(() => {
         if (selectedInfluencerItem) {
             getTableData();
-            getThisMonthInfluencersTotalStatistics();
         }
     }, [selectedInfluencerItem, influencerStats]);
 
     useEffect(() => {
-        getInfluencerStatistics();
         getInfluencers();
     }, []);
 
+    useEffect(() => {
+        getInfluencerStatistics();
+    }, [selectedMonth])
+
+    useEffect(() => {
+        getThisMonthInfluencersTotalStatistics();
+    }, [selectedInfluencerItem, selectedMonth]);
+
     const getThisMonthInfluencersTotalStatistics = async () => {
         try {
-            const response = await authClient.get(`/statistics/influencers/${selectedInfluencerItem.influencerId}/this-month/total`)
+            const response = await authClient.get(`/statistics/influencers/${selectedInfluencerItem.influencerId}/this-month/total`, {
+                params: { thisMonth: selectedMonth }
+            })
             console.log(response.data.data);
             setThisMonthInfluencerStats([response.data.data]);
         } catch (error) {
@@ -65,14 +73,16 @@ const InfluencerSalesPage = () => {
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
-                toast.error(`인플루언서 목록 가져오기 실패. ${error.message}`);
+                toast.warn(`인플루언서 목록 가져오기 실패. ${error.message}`);
             }
         }
     }
 
     const getInfluencerStatistics = async () => {
         try {
-            const response = await authClient.get('/statistics/influencers');
+            const response = await authClient.get('/statistics/influencers', {
+                params: { thisMonth: selectedMonth }
+            });
             setInfluencerStats(response.data.data ?? []);
             const temp: SelectItem[] = response.data.data.map((e) => ({
                 influencerId: e.influencerId,
@@ -80,6 +90,11 @@ const InfluencerSalesPage = () => {
                 data: e,
             }));
 
+            if (temp.length === 0) {
+                setSelectedInfluencerItem(null);
+                setInfluencerItems([]);
+                throw new AxiosError('해당 월에 대한 인플루언서 매출 통계 데이터가 없습니다.');
+            }
             setInfluencerItems(temp);
             if (temp.length > 0) {
                 setSelectedInfluencerItem(temp[0]);
@@ -87,7 +102,7 @@ const InfluencerSalesPage = () => {
         } catch (error) {
             if (error instanceof AxiosError) {
                 console.error(error.stack);
-                toast.error(error.message);
+                toast.warn(error.message);
             }
         }
     };
@@ -151,6 +166,7 @@ const InfluencerSalesPage = () => {
                             if (!selected) {
                                 toast.warn('해당 인플루언서에 대한 매출 통계 데이터가 없습니다.');
                                 setSelectedInfluencerItem(null);
+                                setThisMonthInfluencerStats([]);
                                 return;
                             }
                             setSelectedInfluencerItem(selected);
@@ -168,7 +184,7 @@ const InfluencerSalesPage = () => {
             </div>
 
             <div>
-                <h1 className="text-m font-semibold">이번달 매출합</h1>
+                <h1 className="text-m font-semibold">월별 매출</h1>
                 <SimpleTable data={thisMonthInfluencerStats} columns={influencerColumns} />
             </div>
 

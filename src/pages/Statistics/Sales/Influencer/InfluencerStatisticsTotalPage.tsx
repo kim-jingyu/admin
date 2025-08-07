@@ -5,21 +5,21 @@ import PageTitle from "components/Title/Page";
 import numeral from "numeral";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { SelectItem } from "components/Form/Select";
-
-interface Influencer {
-	influencerId: string;
-	influencerName: string;
-}
+import moment from "moment";
+import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 
 const InfluencerSalesTotalPage = () => {
 	const [yesterdayInfluencerStats, setYesterdayInfluencerStats] = useState<any[]>([]);
 	const [thisMonthInfluencerStats, setThisMonthInfluencerStats] = useState<any[]>([]);
+	const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
 
 	useEffect(() => {
 		getYesterdayInfluencerStatistics();
-		getThisMonthInfluencersTotalStatistics();
 	}, []);
+
+	useEffect(() => {
+		getThisMonthInfluencersTotalStatistics();
+	}, [selectedMonth]);
 
 	const getYesterdayInfluencerStatistics = async () => {
 		try {
@@ -35,7 +35,9 @@ const InfluencerSalesTotalPage = () => {
 
 	const getThisMonthInfluencersTotalStatistics = async () => {
 		try {
-			const response = await authClient.get("/statistics/influencers/this-month/total");
+			const response = await authClient.get("/statistics/influencers/this-month/total", {
+				params: { thisMonth: selectedMonth }
+			});
 			setThisMonthInfluencerStats(response.data.data ?? []);
 		} catch (error) {
 			if (error instanceof AxiosError) {
@@ -55,12 +57,15 @@ const InfluencerSalesTotalPage = () => {
 		<div className="mx-auto max-w-screen-lg px-4 py-8">
 			<PageTitle>인플루언서별 매출합 통계</PageTitle>
 
-			<div className="mb-6">
-				<h1 className="text-m font-semibold">이번달 매출합</h1>
+			<div className="mt-6">
+				<div className="flex items-center gap-x-4 mb-2">
+					<h1 className="text-m font-semibold">월별 매출</h1>
+					<MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf("month").format("YYYY-MM-DD"))} />
+				</div>
 				<SimpleTable data={thisMonthInfluencerStats} columns={influencerColumns} />
 			</div>
 
-			<div>
+			<div className="mt-6">
 				<h1 className="text-m font-semibold">전날 매출</h1>
 				<SimpleTable data={yesterdayInfluencerStats} columns={influencerColumns} />
 			</div>
