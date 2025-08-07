@@ -39,8 +39,8 @@ const SellerSalesPage = () => {
 
     const getThisMonthSellersTotalStatistics = async () => {
         try {
-            const response = await authClient.get(`/statistics/sellers/${selectedSellerItem.sellerId}/this-month/total`, {
-                params: { thisMonth: selectedMonth }
+            const response = await authClient.get(`/statistics/sellers/${selectedSellerItem.sellerId}/target-month/total`, {
+                params: { targetMonth: selectedMonth }
             });
             const data = response.data.data;
             setThisMonthSellerStats(data ? [data] : [{ sellerName: selectedSellerItem.name, salesCount: 0, salesAmount: 0 }]);
@@ -55,7 +55,7 @@ const SellerSalesPage = () => {
     const getSellerStatistics = async () => {
         try {
             const response = await authClient.get('/statistics/sellers', {
-                params: { thisMonth: selectedMonth }
+                params: { targetMonth: selectedMonth }
             });
             setSellerStats(response.data.data ?? []);
             const temp: SelectItem[] = response.data.data.map((e) => ({

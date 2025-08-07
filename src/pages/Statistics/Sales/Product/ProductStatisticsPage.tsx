@@ -19,7 +19,7 @@ const ProductStatisticsPage = () => {
     try {
       const params: FilterParams = {
         page,
-        limit: 20,
+        limit: 10,
       };
       const response = await authClient.get("/statistics/products", { params });
       return {

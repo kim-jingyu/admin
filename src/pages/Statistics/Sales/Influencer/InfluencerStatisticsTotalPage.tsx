@@ -35,8 +35,8 @@ const InfluencerSalesTotalPage = () => {
 
 	const getThisMonthInfluencersTotalStatistics = async () => {
 		try {
-			const response = await authClient.get("/statistics/influencers/this-month/total", {
-				params: { thisMonth: selectedMonth }
+			const response = await authClient.get("/statistics/influencers/target-month/total", {
+				params: { targetMonth: selectedMonth }
 			});
 			setThisMonthInfluencerStats(response.data.data ?? []);
 		} catch (error) {

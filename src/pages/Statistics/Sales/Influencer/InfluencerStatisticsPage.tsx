@@ -44,8 +44,8 @@ const InfluencerSalesPage = () => {
 
     const getThisMonthInfluencersTotalStatistics = async () => {
         try {
-            const response = await authClient.get(`/statistics/influencers/${selectedInfluencerItem.influencerId}/this-month/total`, {
-                params: { thisMonth: selectedMonth }
+            const response = await authClient.get(`/statistics/influencers/${selectedInfluencerItem.influencerId}/target-month/total`, {
+                params: { targetMonth: selectedMonth }
             })
             const data = response.data.data;
             setThisMonthInfluencerStats(data ? [data] : [{ influencerName: selectedInfluencerItem.name, salesCount: 0, salesAmount: 0 }]);
@@ -60,7 +60,7 @@ const InfluencerSalesPage = () => {
     const getInfluencerStatistics = async () => {
         try {
             const response = await authClient.get('/statistics/influencers', {
-                params: { thisMonth: selectedMonth }
+                params: { targetMonth: selectedMonth }
             });
             setInfluencerStats(response.data.data ?? []);
             const temp: SelectItem[] = response.data.data.map((e) => ({

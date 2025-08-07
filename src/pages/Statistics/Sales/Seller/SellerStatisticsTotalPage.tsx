@@ -35,8 +35,8 @@ const SellerSalesTotalPage = () => {
 
     const getThisMonthSellersTotalStatistics = async () => {
         try {
-            const response = await authClient.get('/statistics/sellers/this-month/total', {
-                params: { thisMonth: selectedMonth }
+            const response = await authClient.get('/statistics/sellers/target-month/total', {
+                params: { targetMonth: selectedMonth }
             });
             setThisMonthSellerStats(response.data.data ?? []);
         } catch (error) {
