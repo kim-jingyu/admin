@@ -124,6 +124,10 @@ const menus = [
 				title: "추천상품목록",
 				to: "/product/recommend",
 			},
+			{
+				title: "재고관리",
+				to: "/product/quantity/management",
+			}
 		],
 	},
 	{
