@@ -42,7 +42,7 @@ const ProductStatisticsPage = () => {
           fetchData={fetchData}
           columns={columns}
           isCrudable={false}
-          windowSize={10}
+          windowSize={20}
         />
       </div>
     </Card>
