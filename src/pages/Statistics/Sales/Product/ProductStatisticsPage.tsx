@@ -19,7 +19,7 @@ const ProductStatisticsPage = () => {
     try {
       const params: FilterParams = {
         page,
-        limit: 10,
+        limit,
       };
       const response = await authClient.get("/statistics/products", { params });
       return {
@@ -42,7 +42,7 @@ const ProductStatisticsPage = () => {
           fetchData={fetchData}
           columns={columns}
           isCrudable={false}
-          windowSize={50}
+          windowSize={10}
         />
       </div>
     </Card>
