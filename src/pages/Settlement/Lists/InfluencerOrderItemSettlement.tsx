@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { dailyPurchaseColumns } from "./config";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import { useProductParams } from "contexts/ProductParamContext";
-import { InfluencerSearchSelect } from "utils/components/influencer-search";
+import { InfluencerSearchSelect } from "components/Search/influencer-search";
 
 interface FilterParams {
 	sellerId?: number;

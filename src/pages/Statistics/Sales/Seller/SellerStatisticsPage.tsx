@@ -10,9 +10,9 @@ import moment from "moment";
 import "../calendar.scss";
 import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 import { SelectItem } from "components/Form/Select";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
-const SellerSalesPage = () => {
+const SellerStatisticsPage = () => {
     const [sellerStats, setSellerStats] = useState<any[]>([]);
     const [selectedSellerItem, setSelectedSellerItem] = useState<any>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
@@ -181,4 +181,4 @@ const SellerSalesPage = () => {
     );
 };
 
-export default SellerSalesPage;
+export default SellerStatisticsPage;

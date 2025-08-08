@@ -8,7 +8,7 @@ import numeral from "numeral";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
-const SellerSalesTotalPage = () => {
+const SellerStatisticsTotalPage = () => {
     const [yesterdaySellerStats, setYesterdaySellerStats] = useState<any[]>([]);
     const [thisMonthSellerStats, setThisMonthSellerStats] = useState<any[]>([]);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
@@ -73,4 +73,4 @@ const SellerSalesTotalPage = () => {
     );
 };
 
-export default SellerSalesTotalPage;
+export default SellerStatisticsTotalPage;

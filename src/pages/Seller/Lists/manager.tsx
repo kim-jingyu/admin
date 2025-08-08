@@ -11,8 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { applySellerSelectable } from "utils/helper";
 import { managerListColumns } from "./config";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
-import { useProductParams } from "contexts/ProductParamContext";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 interface FilterParams {
 	searchText?: string;

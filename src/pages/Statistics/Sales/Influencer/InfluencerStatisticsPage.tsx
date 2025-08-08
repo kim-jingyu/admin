@@ -10,14 +10,14 @@ import moment from "moment";
 import "../calendar.scss";
 import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 import { SelectItem } from "components/Form/Select";
-import { InfluencerSearchSelect } from "utils/components/influencer-search";
+import { InfluencerSearchSelect } from "components/Search/influencer-search";
 
 interface Influencer {
     influencerId: string;
     influencerName: string;
 }
 
-const InfluencerSalesPage = () => {
+const InfluencerStatisticsPage = () => {
     const [influencerStats, setInfluencerStats] = useState<any[]>([]);
     const [selectedInfluencerItem, setSelectedInfluencerItem] = useState<any>(null);
     const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
@@ -186,4 +186,4 @@ const InfluencerSalesPage = () => {
     );
 };
 
-export default InfluencerSalesPage;
+export default InfluencerStatisticsPage;

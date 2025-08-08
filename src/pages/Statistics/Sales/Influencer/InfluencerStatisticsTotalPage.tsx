@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import moment from "moment";
 import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
 
-const InfluencerSalesTotalPage = () => {
+const InfluencerStatisticsTotalPage = () => {
 	const [yesterdayInfluencerStats, setYesterdayInfluencerStats] = useState<any[]>([]);
 	const [thisMonthInfluencerStats, setThisMonthInfluencerStats] = useState<any[]>([]);
 	const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
@@ -73,4 +73,4 @@ const InfluencerSalesTotalPage = () => {
 	);
 };
 
-export default InfluencerSalesTotalPage;
+export default InfluencerStatisticsTotalPage;
