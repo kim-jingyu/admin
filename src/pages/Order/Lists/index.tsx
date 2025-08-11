@@ -12,8 +12,8 @@ import { OrderItemStatus, OrderItemStatuses } from "../../../common/enums";
 import { commonClient } from "../../../apis/common";
 import { toast } from "react-toastify";
 import { ShippingCompanyType } from "common/constant";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 import { useProductParams } from "contexts/ProductParamContext";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 interface ShippingHistory {
 	orderItemId: number;

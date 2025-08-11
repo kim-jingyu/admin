@@ -6,8 +6,8 @@ import React, { useEffect, useState, useMemo } from "react";
 import { columns } from "./config";
 import { ShippingCompanyType } from "common/constant";
 import Modal from "components/Modal";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 import { useProductParams } from "contexts/ProductParamContext";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 const OrderConfirmedPage = () => {
 	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
