@@ -1,4 +1,5 @@
 import authClient from "apis/auth";
+import { AxiosError } from "axios";
 import { SERVER_DOMAIN } from "common/config";
 import { DEFAULT_LOCALE } from "common/constant";
 import { URI } from "common/path";
@@ -6,6 +7,7 @@ import Card from "components/Card";
 import Button from "components/Form/Button";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
 import { useApproval } from "contexts/ApprovalContextType";
+import { ClipboardCopy } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -33,12 +35,18 @@ const ProductTranslation = () => {
 	const [quillEditor, setQuillEditor] = useState(null);
 	const [expandedOptions, setExpandedOptions] = useState({}); // 접기/펼치기 상태
 	const { isApproval } = useApproval();
+	const [categoryList, setCategoryList] = useState([]);
+	const [selectedCategory, setSelectedCategory] = useState(null);
 
 	useEffect(() => {
 		if (productId) {
 			fetchProductData().then(fetchTranslationData); // `fetchProductData`가 완료된 후 실행
 		}
 	}, [productId]);
+
+	useEffect(() => {
+		fetchCategoryList();
+	}, [])
 
 	const fetchProductData = async () => {
 		try {
@@ -52,6 +60,10 @@ const ProductTranslation = () => {
 			]);
 			setOriginalContents(product.contents);
 			processProductOptions(product.options);
+
+			if (product.category) {
+				setSelectedCategory(product.category);
+			}
 		} catch (error) {
 			toast.error("원본 데이터를 불러오는 중 오류가 발생했습니다.");
 		}
@@ -297,12 +309,57 @@ const ProductTranslation = () => {
 		}
 	};
 
+	const fetchCategoryList = async () => {
+		try {
+			const response = await authClient.get('/categories');			
+			setCategoryList(response.data.data.items);
+		} catch (error) {
+			if (error instanceof AxiosError) {
+				console.error(error.stack);
+			}
+		}
+	}
+
+	const editCategory = async () => {
+		try {
+			if (!selectedCategory) {
+				toast.warn("카테고리를 선택해주세요.");
+				return;
+			}
+			const response = await authClient.patch(`/products/${productData.productId}/category`, { categoryIdToBe: selectedCategory.categoryId });
+			toast.success("카테고리가 변경되었습니다.");
+		} catch (error) {
+			if (error instanceof AxiosError) {
+				console.error(error.stack);
+			}
+			toast.error("카테고리 변경에 실패했습니다.");
+		}
+	}
+
 	return (
 		<div className="p-4">
 			<Card>
 				<div className="p-2 flex flex-col space-y-4">
 					{/* 상품 상세 정보 */}
 					<div className="w-full mb-6">
+						<div className="flex justify-end space-x-2">
+							<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
+							<Button
+								onButtonClicked={async () => {
+									const confirmed = window.confirm(
+										"상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.",
+									);
+									if (confirmed) {
+										await onDelete(productData); // 실제 삭제 함수 호출
+									}
+								}}
+							>
+								상품삭제
+							</Button>
+							<Button onButtonClicked={handleSave}>저장</Button>
+							{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
+							{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
+						</div>
 						<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 							<div className="space-y-4">
 								<div className="flex items-center space-x-4">
@@ -320,8 +377,26 @@ const ProductTranslation = () => {
 												{productData?.seller?.name} (ID: {productData?.seller?.sellerId})
 											</div>
 											<div className="text-gray-500">카테고리</div>
-											<div>
-												{productData?.category?.name} (ID: {productData?.category?.categoryId})
+											<div className="flex items-center space-x-2">
+												<select
+													className="border border-gray-300 rounded-md px-2 pr-8 py-1.5 text-sm w-48 truncate
+															focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+													value={selectedCategory?.categoryId || ""}
+													onChange={(e) => {
+														const category = categoryList.find(
+															(cat) => cat.categoryId === Number(e.target.value)
+														);
+														setSelectedCategory(category || null);
+													}}
+												>
+													<option value="">카테고리 선택</option>
+													{categoryList.map((cat) => (
+														<option key={cat.categoryId} value={cat.categoryId}>
+															{cat.name} (ID: {cat.categoryId})
+														</option>
+													))}
+												</select>
+												<Button onButtonClicked={editCategory}>변경</Button>
 											</div>
 										</div>
 									</div>
@@ -387,8 +462,18 @@ const ProductTranslation = () => {
 											onDataChanged={(val) => onFieldTranslationChanged(field.key, val[field.key])}
 										/>
 									))}
-									<h2 className="font-semibold text-sm">contents</h2>
-									{/* <QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} /> */}
+									<div className="flex items-center space-x-2">
+										<h2 className="font-semibold text-sm">contents</h2>
+										<ClipboardCopy
+											className="size-4 cursor-pointer"
+											onClick={() => {
+												setTranslatedContents(originalContents);
+												if (quillEditor && typeof quillEditor.setContents === "function") {
+													quillEditor.setContents(originalContents);
+												}
+											}}
+										/>
+									</div>
 									<QuillEditorWithImageUploader
 										placeholder="Enter product details..."
 										initialContents={translatedContents}
