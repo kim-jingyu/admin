@@ -7,6 +7,7 @@ import Card from "components/Card";
 import Button from "components/Form/Button";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
 import { useApproval } from "contexts/ApprovalContextType";
+import { ClipboardCopy } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -461,18 +462,18 @@ const ProductTranslation = () => {
 											onDataChanged={(val) => onFieldTranslationChanged(field.key, val[field.key])}
 										/>
 									))}
-									<h2 className="font-semibold text-sm">contents</h2>
-									<Button
-										onButtonClicked={() => {
-											setTranslatedContents(originalContents);
-											if (quillEditor && typeof quillEditor.setContents === "function") {
-												quillEditor.setContents(originalContents);
-											}
-										}}
-										className="mb-2"
-									>
-										원본 내용 불러오기
-									</Button>
+									<div className="flex items-center space-x-2">
+										<h2 className="font-semibold text-sm">contents</h2>
+										<ClipboardCopy
+											className="size-4 cursor-pointer"
+											onClick={() => {
+												setTranslatedContents(originalContents);
+												if (quillEditor && typeof quillEditor.setContents === "function") {
+													quillEditor.setContents(originalContents);
+												}
+											}}
+										/>
+									</div>
 									<QuillEditorWithImageUploader
 										placeholder="Enter product details..."
 										initialContents={translatedContents}
