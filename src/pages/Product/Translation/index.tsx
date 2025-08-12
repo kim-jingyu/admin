@@ -341,6 +341,24 @@ const ProductTranslation = () => {
 				<div className="p-2 flex flex-col space-y-4">
 					{/* 상품 상세 정보 */}
 					<div className="w-full mb-6">
+						<div className="flex justify-end space-x-2">
+							<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
+							<Button
+								onButtonClicked={async () => {
+									const confirmed = window.confirm(
+										"상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.",
+									);
+									if (confirmed) {
+										await onDelete(productData); // 실제 삭제 함수 호출
+									}
+								}}
+							>
+								상품삭제
+							</Button>
+							<Button onButtonClicked={handleSave}>저장</Button>
+							{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
+							{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
+						</div>
 						<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 							<div className="space-y-4">
 								<div className="flex items-center space-x-4">
@@ -444,7 +462,17 @@ const ProductTranslation = () => {
 										/>
 									))}
 									<h2 className="font-semibold text-sm">contents</h2>
-									{/* <QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} /> */}
+									<Button
+										onButtonClicked={() => {
+											setTranslatedContents(originalContents);
+											if (quillEditor && typeof quillEditor.setContents === "function") {
+												quillEditor.setContents(originalContents);
+											}
+										}}
+										className="mb-2"
+									>
+										원본 내용 불러오기
+									</Button>
 									<QuillEditorWithImageUploader
 										placeholder="Enter product details..."
 										initialContents={translatedContents}
