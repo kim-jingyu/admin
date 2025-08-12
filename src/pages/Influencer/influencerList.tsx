@@ -6,7 +6,7 @@ import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import { URI } from "common/path";
 import _ from "lodash";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { influencerListColumns } from "./config";
@@ -14,6 +14,7 @@ import {Search} from "lucide-react";
 import Button from "../../components/Form/Button";
 
 interface InfluencerSearchRequest {
+	[key: string]: string | string[] | undefined;
 	influencerId: string,
 	referralCode: string,
 	name: string,
@@ -23,14 +24,19 @@ const InfluencerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [searchFilters, setSearchFilters] = useState<InfluencerSearchRequest>();
 	const navigate = useNavigate();
-	const fetchData = async (page: number, limit: number) => {
+
+	useEffect(() => {
+		setRefreshKey(_.uniqueId());
+	}, [searchFilters]);
+
+	const fetchData = async (page: number, limit: number, filters?: InfluencerSearchRequest) => {
 		try {
 			const params = {
 				page,
 				limit,
-				influencerId: searchFilters?.influencerId,
-				referralCode: searchFilters?.referralCode,
-				name: searchFilters?.name,
+				influencerId: filters?.influencerId,
+				referralCode: filters?.referralCode,
+				name: filters?.name,
 			};
 			const ret = await authClient.get(`/influencers`, { params });
 			return {
@@ -116,6 +122,7 @@ const InfluencerList = () => {
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
+					additionalParams={searchFilters}
 					columns={columnInfosWithTask}
 					createUrl={URI.INFLUENCER_EDITOR}
 					isCrudable={true}
