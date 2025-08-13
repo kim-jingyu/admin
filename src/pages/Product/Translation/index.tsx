@@ -14,6 +14,9 @@ import { toast } from "react-toastify";
 import ShortFieldViewer from "share/Editor/shortFieldViewer";
 import ShortWriteForm from "share/Editor/shortWriteForm";
 import QuillEditor from "share/Quill/editor";
+import ProductDetailInformationPage from "./ProductDetailInformationPage";
+import ProductQuantityPage from "./ProductQuantityPage";
+import { ProductParamProvider } from "contexts/ProductParamContext";
 
 type ProductOptionType = {
 	optionId: string;
@@ -433,6 +436,11 @@ const ProductTranslation = () => {
 							</div>
 						)}
 					</div>
+
+					<ProductDetailInformationPage productId={Number(productId)} />
+					<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-information">
+						<ProductQuantityPage />
+					</ProductParamProvider>
 
 					{/* 상품 번역 */}
 					<div className="grid lg:grid-cols-2 gap-4">
