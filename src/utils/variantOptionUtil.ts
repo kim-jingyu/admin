@@ -1,30 +1,35 @@
-export type VariantOption = {
-    sizeId: number;
-    quantity: number;
-    colorId?: number;
-};
-
-export const generateVariantOptions = (product, setVariantOptions: (value: (((prevState: VariantOption[]) => VariantOption[]) | VariantOption[])) => void) => {
-    const variantOptions = product.attributeCombinations
-        .map((combination: any) => {
-            const mappings = combination.combinationsMapping || [];
-
-            const colorAttr = mappings.find(
-                (m: any) => m.attribute?.attributeType?.name === 'color'
-            );
-            const sizeAttr = mappings.find(
-                (m: any) => m.attribute?.attributeType?.name === 'size'
-            );
-
-            if (!sizeAttr) return null;
-
-            return {
-                sizeId: sizeAttr.attribute.attributeValue.id,
-                quantity: combination.quantity,
-                ...(colorAttr && { colorId: colorAttr.attribute.attributeValue.id }),
-            };
-        })
-        .filter(Boolean);
-
-    setVariantOptions(variantOptions);
+export interface VariantOption {
+  quantity: number;
+  attributes: { attributeTypeId: number; attributeValueId: number }[];
 }
+
+export const generateVariantOptions = (
+  options: { [typeId: number]: Set<number> },
+  initialQuantity = 0
+): VariantOption[] => {
+  const entries = Object.entries(options).map(([typeId, vals]) => ({
+    typeId: Number(typeId),
+    valueIds: Array.from(vals),
+  }));
+
+  const results: VariantOption[] = [];
+
+  const backtrack = (idx: number, path: { attributeTypeId: number; attributeValueId: number }[]) => {
+    if (idx === entries.length) {
+      results.push({
+        quantity: initialQuantity,
+        attributes: [...path],
+      });
+      return;
+    }
+    for (const vid of entries[idx].valueIds) {
+      path.push({ attributeTypeId: entries[idx].typeId, attributeValueId: vid });
+      backtrack(idx + 1, path);
+      path.pop();
+    }
+  };
+
+  if (entries.length > 0) backtrack(0, []);
+
+  return results;
+};
