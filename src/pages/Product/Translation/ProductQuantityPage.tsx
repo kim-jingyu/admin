@@ -1,13 +1,12 @@
 import authClient from "apis/auth";
 import Card from "components/Card";
+import Button from "components/Form/Button";
 import InputUpperLabel from "components/Form/Input/Label/InputUpper";
 import PageTitle from "components/Title/Page";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import React, {useEffect, useMemo, useState} from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { generateVariantOptions, VariantOption } from "../../../utils/variantOptionUtil";
-import { useProductParams } from "../../../contexts/ProductParamContext";
-import { COLOR_ATTRIBUTE_ID, SIZE_ATTRIBUTE_ID } from "../../../common/config";
+import { generateVariantOptions, VariantOption } from "utils/variantOptionUtil";
 
 interface AttributeType {
   id: number;
@@ -22,39 +21,16 @@ interface AttributeValue {
   sortOrder?: number;
 }
 
-interface Option {
-  id?: number | null;
-  attributeTypeId: number;
-  attributeValueId: number;
-  stock: number;
-  additionalPrice: number;
-}
-
-const ProductQuantityPage = () => {
-  const additionalParams = useProductParams();
+const ProductQuantityEditorPage = () => {
+  const navigate = useNavigate();
   const { productId } = useParams();
-  const quillRef = useRef(null);
-  const [productOptions, setProductOptions] = useState<Option[]>([]);
+
   const [attributeTypes, setAttributeTypes] = useState<AttributeType[]>([]);
   const [attributeValues, setAttributeValues] = useState<{ [key: number]: AttributeValue[] }>({});
   const [isInitialDataLoaded, setIsInitialDataLoaded] = useState(false);
+
+  const [selectedOptions, setSelectedOptions] = useState<{ [typeId: number]: Set<number> }>({});
   const [variantOptions, setVariantOptions] = useState<VariantOption[]>([]);
-
-  const selectedColors = productOptions
-    .filter((opt) => opt.attributeTypeId === COLOR_ATTRIBUTE_ID)
-    .map((opt) => opt.attributeValueId);
-
-  const selectedSizes = productOptions
-    .filter((opt) => opt.attributeTypeId === SIZE_ATTRIBUTE_ID)
-    .map((opt) => opt.attributeValueId);
-
-  const colorTypeId = useMemo(() => {
-    return attributeTypes.find((t) => t.name === "color")?.id;
-  }, [attributeTypes]);
-
-  const sizeTypeId = useMemo(() => {
-    return attributeTypes.find((t) => t.name === "size")?.id;
-  }, [attributeTypes]);
 
   useEffect(() => {
     loadInitialData();
@@ -66,24 +42,41 @@ const ProductQuantityPage = () => {
     }
   }, [productId, isInitialDataLoaded]);
 
+    useEffect(() => {
+      setVariantOptions(prev => {
+        const generated = generateVariantOptions(selectedOptions);
+
+        const prevMap = new Map();
+        for (const variant of prev) {
+          const key = variant.attributes.map(attr => `${attr.attributeTypeId}:${attr.attributeValueId}`).sort().join('-');
+          prevMap.set(key, variant.quantity);
+        }
+  
+        return generated.map(gen => {
+          const key = gen.attributes.map(attr => `${attr.attributeTypeId}:${attr.attributeValueId}`).sort().join('-');
+          const existingQuantity = prevMap.get(key) || 0;
+  
+          return {
+            ...gen,
+            quantity: existingQuantity,
+          };
+        });
+      });
+    }, [selectedOptions]);
+
   const loadInitialData = async () => {
     try {
-      const [attributeTypeRes] = await Promise.all([
-        authClient.get("/attributes/type-values?isOption=true"),
-      ]);
-      const attributeTypes = attributeTypeRes.data.data.items;
-      setAttributeTypes(attributeTypes);
-
-      const attributeValues = attributeTypes.map((attr: AttributeType) => attr.values);
-      const valueMap = attributeTypes.reduce((acc: { [key: number]: AttributeValue[] }, attr: AttributeType, index: number) => {
-        acc[attr.id] = attributeValues[index] || [];
-        return acc;
-      }, {});
-      setAttributeValues(valueMap);
-
+      const attributeTypeRes = await authClient.get("/attributes/type-values?isOption=true");
+      const attrTypes = attributeTypeRes.data.data.items;
+      setAttributeTypes(attrTypes);
+      setAttributeValues(
+        attrTypes.reduce((acc: any, attr: AttributeType) => {
+          acc[attr.id] = attr.values || [];
+          return acc;
+        }, {})
+      );
       setIsInitialDataLoaded(true);
     } catch (error) {
-      console.error("Error loading initial data:", error);
       toast.error("초기 데이터를 불러오는데 실패했습니다.");
     }
   };
@@ -91,102 +84,69 @@ const ProductQuantityPage = () => {
   const loadProductData = async () => {
     try {
       const [productRes, attributesRes] = await Promise.all([
-        authClient.get(`/products/${productId}/latest`),
+        authClient.get(`/products/${productId}/by-status`),
         authClient.get(`/product-attributes/products/${productId}/with-option?isOption=true`),
       ]);
+      
       const product = productRes.data.data;
       const attributes = attributesRes.data.data ?? [];
 
-      const options = attributes.map((attr: any) => ({
-        id: attr.id,
-        attributeTypeId: attr.attributeType.id,
-        attributeValueId: attr.attributeValue.id,
-        stock: parseInt(attr.stock, 10) || 0,
-        additionalPrice: parseFloat(attr.additionalPrice) || 0,
-      }));
+      const selectedMap: { [typeId: number]: Set<number> } = {};
+      attributes.forEach((attr: any) => {
+        if (!selectedMap[attr.attributeType.id]) selectedMap[attr.attributeType.id] = new Set();
+        selectedMap[attr.attributeType.id].add(attr.attributeValue.id);
+      });
+      setSelectedOptions(selectedMap);
 
-      setProductOptions(options);
-      generateVariantOptions(product, setVariantOptions);
-
-      quillRef.current?.setContents(product.contents || []);
+      if (product.attributeCombinations) {
+        const initialVariantOptions = product.attributeCombinations.map((combination: any) => ({
+          quantity: combination.quantity,
+          attributes: combination.combinationsMapping.map((mapping: any) => ({
+            attributeTypeId: mapping.attribute.attributeType.id,
+            attributeValueId: mapping.attribute.attributeValue.id,
+          })),
+        }));
+        setVariantOptions(initialVariantOptions);
+      }
     } catch (error) {
-      console.error("Error loading product:", error);
       toast.error("상품 정보를 불러오는데 실패했습니다.");
     }
   };
 
   return (
-    <div className="w-full mb-6">
-        <h2 className="text-xl font-bold mb-4">재고 정보</h2>
-
-        {selectedColors.length > 0 ? (
-        selectedSizes.length > 0 && (
-            <div className="border rounded-lg p-4 space-y-4">
-            <table className="table-fixed w-full border mt-4">
-                <thead>
-                <tr className="bg-gray-100">
-                    <th className="border p-2 text-center w-1/3">색상</th>
-                    <th className="border p-2 text-center w-1/3">사이즈</th>
-                    <th className="border p-2 text-center w-1/3">수량</th>
-                </tr>
-                </thead>
-                <tbody>
-                {selectedColors.map((colorId) =>
-                    selectedSizes.map((sizeId) => {
-                    const color = attributeValues[colorTypeId]?.find((v) => v.id === colorId);
-                    const size = attributeValues[sizeTypeId]?.find((v) => v.id === sizeId);
-                    if (!color || !size) return null;
-
-                    const existing = variantOptions.find(
-                        (v) => v.colorId === colorId && v.sizeId === sizeId
-                    );
-
-                    return (
-                        <tr key={`${colorId}-${sizeId}`}>
-                        <td className="border p-2 text-center">{color.value}</td>
-                        <td className="border p-2 text-center">{size.value}</td>
-                        <td className="border p-2 text-center">
-                            {existing?.quantity ?? ""}
-                        </td>
-                        </tr>
-                    );
-                    })
-                )}
-                </tbody>
-            </table>
-            </div>
-        )
-        ) : (
-        <div className="border rounded-lg p-4 space-y-4">
-            <table className="table-fixed w-full border mt-4">
-            <thead>
-                <tr className="bg-gray-100">
-                <th className="border p-2 text-center w-1/2">사이즈</th>
-                <th className="border p-2 text-center w-1/2">수량</th>
-                </tr>
-            </thead>
-            <tbody>
-                {selectedSizes.map((sizeId) => {
-                const size = attributeValues[sizeTypeId]?.find((v) => v.id === sizeId);
-                if (!size) return null;
-
-                const existing = variantOptions.find((v) => v.sizeId === sizeId);
-
-                return (
-                    <tr key={`${sizeId}`}>
-                    <td className="border p-2 text-center">{size.value}</td>
-                    <td className="border p-2 text-center">
-                        {existing?.quantity ?? ""}
-                    </td>
-                    </tr>
-                );
-                })}
-            </tbody>
-            </table>
-        </div>
-        )}
+     <div className="w-full mb-6">
+      <h2 className="text-xl font-bold mb-4">재고 정보</h2>
+      <table className="table-fixed w-full border mt-4">
+        <thead>
+          <tr className="bg-gray-100">
+            {Object.keys(selectedOptions).map((typeId) => (
+              <th key={typeId} className="border p-2 text-center">
+                {attributeTypes.find((a) => a.id === Number(typeId))?.name}
+              </th>
+            ))}
+            <th className="border p-2 text-center">수량</th>
+          </tr>
+        </thead>
+        <tbody>
+          {variantOptions.map((option, index) => (
+            <tr key={index}>
+              {option.attributes.map((attr) => (
+                <td
+                  key={`${attr.attributeTypeId}-${attr.attributeValueId}`}
+                  className="border p-2 text-center"
+                >
+                  {attributeValues[attr.attributeTypeId]?.find(
+                    (v) => v.id === attr.attributeValueId
+                  )?.value}
+                </td>
+              ))}
+              <td className="border p-2 text-center">{option.quantity}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };
 
-export default ProductQuantityPage;
+export default ProductQuantityEditorPage;
