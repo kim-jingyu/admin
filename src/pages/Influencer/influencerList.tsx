@@ -6,12 +6,11 @@ import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import { URI } from "common/path";
 import _ from "lodash";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { influencerListColumns } from "./config";
 import {Search} from "lucide-react";
-import Button from "../../components/Form/Button";
 
 interface InfluencerSearchRequest {
 	[key: string]: string | string[] | undefined;
@@ -21,9 +20,26 @@ interface InfluencerSearchRequest {
 }
 
 const InfluencerList = () => {
+	const [inputFilters, setInputFilters] = useState<InfluencerSearchRequest>({
+		influencerId: "",
+		referralCode: "",
+		name: "",
+	})
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [searchFilters, setSearchFilters] = useState<InfluencerSearchRequest>();
 	const navigate = useNavigate();
+
+	const debouncedSetSearchFilters = useMemo(
+		() => 
+			_.debounce((filters: InfluencerSearchRequest) => {
+				setSearchFilters(filters);
+			}, 500),
+		[]
+	);
+
+	useEffect(() => {
+		debouncedSetSearchFilters(inputFilters);
+	}, [inputFilters, debouncedSetSearchFilters]);
 
 	useEffect(() => {
 		setRefreshKey(_.uniqueId());
@@ -97,22 +113,22 @@ const InfluencerList = () => {
 						<input
 							type="text"
 							placeholder="인플루언서 ID"
-							value={searchFilters?.influencerId}
-							onChange={(e) => setSearchFilters({ ...searchFilters, influencerId: e.target.value })}
+							value={inputFilters?.influencerId}
+							onChange={(e) => setInputFilters({ ...inputFilters, influencerId: e.target.value })}
 							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
 						/>
 						<input
 							type="text"
 							placeholder="추천코드"
-							value={searchFilters?.referralCode}
-							onChange={(e) => setSearchFilters({ ...searchFilters, referralCode: e.target.value })}
+							value={inputFilters?.referralCode}
+							onChange={(e) => setInputFilters({ ...inputFilters, referralCode: e.target.value })}
 							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
 						/>
 						<input
 							type="text"
 							placeholder="이름"
-							value={searchFilters?.name}
-							onChange={(e) => setSearchFilters({ ...searchFilters, name: e.target.value })}
+							value={inputFilters?.name}
+							onChange={(e) => setInputFilters({ ...inputFilters, name: e.target.value })}
 							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
 						/>
 					</div>
