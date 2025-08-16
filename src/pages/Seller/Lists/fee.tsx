@@ -13,6 +13,7 @@ import { formatYearMonth } from "utils/date";
 import { applySellerSelectable } from "utils/helper";
 import { YearMonthPicker } from "../../../utils/components/YearMonth";
 import { feeListColumns } from "./config";
+import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 
 interface FilterParams {
 	sellerId?: number;
@@ -150,9 +151,9 @@ const FeeList = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>수수료목록</PageTitle>
-				<h2>판매자</h2>
+
 				<div className="flex flex-row justify-start items-center gap-4 mb-4">
-					<div className="w-64">
+					{/*	<div className="w-64">
 						<Select
 							items={[
 								{ name: "선택사항없음", value: "" },
@@ -167,8 +168,25 @@ const FeeList = () => {
 								setRefreshKey(_.uniqueId());
 							}}
 						/>
-					</div>
-					<div className="w-48">
+					</div> */}
+					<SellerSearchSelect
+						selectedSeller={selectedSeller}
+						onSellerChange={(seller) => {
+							if (seller) {
+								const mapped = {
+									name: seller.name,
+									value: seller.sellerId,
+									email: seller.email,
+									...seller,
+								};
+								setSelectedSeller(mapped);
+							} else {
+								setSelectedSeller(null);
+							}
+							setRefreshKey(_.uniqueId());
+						}}
+					/>
+					<div className="w-48 h-4">
 						<YearMonthPicker
 							selectedDt={selectedDt}
 							onDtChanged={(date) => {
@@ -186,6 +204,7 @@ const FeeList = () => {
 					isCrudable={true}
 					onCreate={onCreate}
 					onEdit={onEdit}
+					windowSize={30}
 				/>
 			</div>
 		</Card>

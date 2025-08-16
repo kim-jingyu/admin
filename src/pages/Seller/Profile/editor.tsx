@@ -7,6 +7,7 @@ import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import { toast } from "react-toastify";
 import { URI } from "common/path";
+import { ShapeImagePreview } from "utils/components/shape-profile-preview";
 
 const EditSellerProfile = () => {
 	const [profile, setProfile] = useState({
@@ -131,6 +132,12 @@ const EditSellerProfile = () => {
 	const handleImageUpload = async (e, fieldName) => {
 		const file = e.target.files[0];
 		if (file) {
+			const allowedExtensions = ["jpg", "jpeg", "png", "gif"];
+			const fileExtension = file.name.split(".").pop().toLowerCase();
+			if (!allowedExtensions.includes(fileExtension)) {
+				alert("이미지 파일(jpg, jpeg, png, gif)만 업로드 가능합니다.");
+				return;
+			}
 			const uploadedUrl = await uploadImage(file);
 			if (uploadedUrl) {
 				setProfile({ ...profile, [fieldName]: uploadedUrl });
@@ -314,44 +321,65 @@ const EditSellerProfile = () => {
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">로고</label>
-							{profile.logoUrl && (
-								<div className="mt-2">
-									<img src={profile.logoUrl} alt="Logo" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
-								</div>
-							)}
+							<div className="mt-2">
+								<ShapeImagePreview imageUrl={profile.logoUrl} onRemove={() => setProfile((prev) => ({ ...prev, logoUrl: "" }))} />
+							</div>
+
 							<div className="mt-2">
 								<input
+									id="file-upload-logo"
 									type="file"
 									accept="image/*"
+									style={{ display: "none" }}
 									onChange={(e) => handleImageUpload(e, "logoUrl")}
-									className="block w-full text-sm text-gray-500
-								file:mr-4 file:py-2 file:px-4
-								file:rounded-md file:border-0
-								file:text-sm file:font-semibold
-								file:bg-rose-50 file:text-rose-700
-								hover:file:bg-rose-100"
 								/>
+								<label
+									htmlFor="file-upload-logo"
+									className="block w-28 text-sm text-rose-700 font-semibold
+										px-4 py-2 rounded-md border-0 bg-rose-50
+										hover:bg-rose-100 cursor-pointer transition text-center"
+								>
+									파일 선택
+								</label>
+							</div>
+							<div className="text-xs text-pink-500 font-bold">
+								<p>*원형이미지(중앙배치 권장)</p>
+								<p>최소 320px*320px이상, 최대 사이즈 1080px X 1080px 권장</p>
+								<p>(3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)</p>
 							</div>
 						</div>
+
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">대표 이미지</label>
-							{profile.imageUrl && (
-								<div className="mt-2">
-									<img src={profile.imageUrl} alt="Image" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
-								</div>
-							)}
+							<div className="mt-2">
+								<ShapeImagePreview
+									imageUrl={profile.imageUrl}
+									shape="square" // 또는 "rounded"
+									onRemove={() => setProfile((prev) => ({ ...prev, imageUrl: "" }))}
+									size="w-32 h-32"
+									previewText="미리보기"
+								/>
+							</div>
 							<div className="mt-2">
 								<input
+									id="file-upload-image"
 									type="file"
 									accept="image/*"
+									style={{ display: "none" }}
 									onChange={(e) => handleImageUpload(e, "imageUrl")}
-									className="block w-full text-sm text-gray-500
-								file:mr-4 file:py-2 file:px-4
-								file:rounded-md file:border-0
-								file:text-sm file:font-semibold
-								file:bg-rose-50 file:text-rose-700
-								hover:file:bg-rose-100"
 								/>
+								<label
+									htmlFor="file-upload-image"
+									className="block w-28 text-sm text-rose-700 font-semibold
+										px-4 py-2 rounded-md border-0 bg-rose-50
+										hover:bg-rose-100 cursor-pointer transition text-center"
+								>
+									파일 선택
+								</label>
+							</div>
+							<div className="text-xs text-pink-500 font-bold">
+								<p>*최대 사이즈 1080px X 1080px</p>
+								<p>(3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)</p>
 							</div>
 						</div>
 					</div>

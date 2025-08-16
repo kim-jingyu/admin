@@ -11,6 +11,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { applySellerSelectable } from "utils/helper";
 import { managerListColumns } from "./config";
+import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
+import { useProductParams } from "contexts/ProductParamContext";
 
 interface FilterParams {
 	searchText?: string;
@@ -121,23 +123,23 @@ const ManagerList = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>매니저목록</PageTitle>
-
-				<div className="flex gap-4 mb-2">
-					<div className="w-64">
-						<Select
-							upperLabel="판매자"
-							items={[
-								{ name: "모든 셀러", value: "" },
-								...sellerInfos.map((seller: any) => ({
-									name: seller.name,
-									value: seller.sellerId,
-								})),
-							]}
-							selectedItem={selectedSeller}
-							onChange={setSelectedSeller}
-						/>
-					</div>
-				</div>
+				<SellerSearchSelect
+					selectedSeller={selectedSeller}
+					onSellerChange={(seller) => {
+						if (seller) {
+							const mapped = {
+								name: seller.name,
+								value: seller.sellerId,
+								email: seller.email,
+								...seller,
+							};
+							setSelectedSeller(mapped);
+						} else {
+							setSelectedSeller(null);
+						}
+						setRefreshKey(_.uniqueId());
+					}}
+				/>
 				<PagingTable
 					refreshKey={refreshKey}
 					// refreshKey={selectedSeller?.value?.toString() ?? ""}
@@ -147,6 +149,7 @@ const ManagerList = () => {
 					onCreate={onCreate}
 					onEdit={onEdit}
 					onDelete={onDelete}
+					windowSize={20}
 				/>
 			</div>
 		</Card>

@@ -6,19 +6,37 @@ import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import { URI } from "common/path";
 import _ from "lodash";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { influencerListColumns } from "./config";
+import {Search} from "lucide-react";
+import Button from "../../components/Form/Button";
+
+interface InfluencerSearchRequest {
+	[key: string]: string | string[] | undefined;
+	influencerId: string,
+	referralCode: string,
+	name: string,
+}
 
 const InfluencerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
+	const [searchFilters, setSearchFilters] = useState<InfluencerSearchRequest>();
 	const navigate = useNavigate();
-	const fetchData = async (page: number, limit: number) => {
+
+	useEffect(() => {
+		setRefreshKey(_.uniqueId());
+	}, [searchFilters]);
+
+	const fetchData = async (page: number, limit: number, filters?: InfluencerSearchRequest) => {
 		try {
 			const params = {
 				page,
 				limit,
+				influencerId: filters?.influencerId,
+				referralCode: filters?.referralCode,
+				name: filters?.name,
 			};
 			const ret = await authClient.get(`/influencers`, { params });
 			return {
@@ -66,15 +84,45 @@ const InfluencerList = () => {
 		...influencerListColumns,
 	];
 
+	const sentence = `추천 코드는 중복되지 않게 작성해주세요.`;
+
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>인플루언서목록</PageTitle>
-
+				<p className="text-sm text-gray-500 mb-4">{sentence}</p>
+				<div className="mb-6">
+					<div className="flex items-center px-3 py-2 border border-gray-300 rounded-md bg-white shadow-sm gap-3">
+						<Search className="w-4 h-4 text-gray-400" />
+						<input
+							type="text"
+							placeholder="인플루언서 ID"
+							value={searchFilters?.influencerId}
+							onChange={(e) => setSearchFilters({ ...searchFilters, influencerId: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="추천코드"
+							value={searchFilters?.referralCode}
+							onChange={(e) => setSearchFilters({ ...searchFilters, referralCode: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="이름"
+							value={searchFilters?.name}
+							onChange={(e) => setSearchFilters({ ...searchFilters, name: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+					</div>
+				</div>
 				{/* <GeneralTaskList columnInfos={columnInfosWithTask} randomKeyExternal={refreshKey}></GeneralTaskList> */}
+
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
+					additionalParams={searchFilters}
 					columns={columnInfosWithTask}
 					createUrl={URI.INFLUENCER_EDITOR}
 					isCrudable={true}

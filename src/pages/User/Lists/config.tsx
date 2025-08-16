@@ -1,5 +1,6 @@
 import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
+import { PointHistoryTypeToKo } from "enum/point-history.enum";
 
 export const columns: Column[] = [
 	{
@@ -111,6 +112,12 @@ export const pointColumn: Column[] = [
 		label: "고객이메일",
 		visible: true,
 		render: (value) => (!value ? "-" : value),
+	},
+	{
+		field: "type",
+		label: "상태",
+		visible: true,
+		render: (value) => (!value ? "-" : PointHistoryTypeToKo[value]),
 	},
 	{
 		field: "points",

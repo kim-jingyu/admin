@@ -39,6 +39,9 @@ interface GeneralTaskListProps {
 	showSearchInput?: boolean;
 	additionalParams?: Record<string, any>;
 	customFetchPagingData?: (page: number, limit: number, params: any) => Promise<PagingTableData>;
+	openDownloadModal?: () => void;
+	triggerDownload?: boolean;
+	onDownloadHandled?: () => void;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -61,6 +64,9 @@ export default function GeneralTaskList({
 	showSearchInput = true,
 	customFetchPagingData,
 	additionalParams = {},
+	openDownloadModal,
+	triggerDownload = false,
+	onDownloadHandled,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({});
@@ -188,6 +194,13 @@ export default function GeneralTaskList({
 		initialize();
 	}, [initialize]);
 
+	useEffect(() => {
+		if (triggerDownload) {
+			handleExcelDownload();
+			onDownloadHandled?.();
+		}
+	}, [triggerDownload]);
+
 	const fetchData = useCallback(
 		async (page: number, limit: number) => {
 			if (!isReady) return { items: [], page: 1, total: 0 };
@@ -200,6 +213,7 @@ export default function GeneralTaskList({
 				page,
 				limit,
 				...filterParams,
+				...memoizedAddParams,
 				...(location.pathname === "/product/all-version" ? (isFirstFetch ? memoizedAddParams : {}) : memoizedAddParams),
 			};
 
@@ -265,6 +279,7 @@ export default function GeneralTaskList({
 					searchAtStart: dateRange[0],
 					searchAtEnd: dateRange[1],
 				}),
+			...memoizedAddParams,
 		};
 
 		// Only update filterParams if it has changed
@@ -275,7 +290,7 @@ export default function GeneralTaskList({
 			}
 			return prev;
 		});
-	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, updateUrlParams]);
+	}, [searchText, filterSelections, dateRange, dateRangeField, isReady, updateUrlParams, memoizedAddParams]);
 
 	// Reset isFirstFetch when additionalParams changes
 	useEffect(() => {
@@ -309,7 +324,6 @@ export default function GeneralTaskList({
 
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl) return;
-
 		const params = {
 			...(searchText && { searchText }),
 			...Object.fromEntries(
@@ -333,7 +347,6 @@ export default function GeneralTaskList({
 			}),
 			{},
 		);
-
 		downloadXlsx(excelDownloadUrl, stringParams, excelFileName);
 	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName, location.pathname, isFirstFetch]);
 
@@ -341,6 +354,7 @@ export default function GeneralTaskList({
 		try {
 			const ret = await authClient.get(url, {
 				params,
+				timeout: 0,
 				responseType: "blob",
 				headers: {
 					Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -439,7 +453,7 @@ export default function GeneralTaskList({
 					<div className="flex space-x-2">
 						{children}
 						{excelDownloadUrl && (
-							<IconButton onButtonClicked={handleExcelDownload}>
+							<IconButton onButtonClicked={openDownloadModal ? openDownloadModal : handleExcelDownload}>
 								<img src={excelIcon} alt="excel" className="size-5" />
 							</IconButton>
 						)}

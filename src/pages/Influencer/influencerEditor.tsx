@@ -145,10 +145,13 @@ const InfluencerEditor = () => {
 		}
 	};
 
+	const sentence = `추천 코드는 중복되지 않게 작성해주세요.`;
+
 	return (
 		<Card>
 			<div className="p-6">
 				<PageTitle>{isEdit ? "인플루언서 정보 수정" : "인플루언서 등록"}</PageTitle>
+				<p className="text-sm text-gray-500 mb-4">{sentence}</p>
 				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
 					{/* 2단 그리드: 기본 정보 */}
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">

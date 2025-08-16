@@ -7,13 +7,27 @@ import { toast } from "react-toastify";
 import { URI } from "common/path";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
 import { SERVER_DOMAIN } from "common/config";
+import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
+import InputUpperLabel from "components/Form/Input/Label/InputUpper";
+import { MinusCircleIcon, PlusCircleIcon } from "@heroicons/react/24/outline";
+import ImageDropper from "components/Form/Input/Image/ImageDropper";
+import { uploadCdnImg } from "utils/file";
+import Select from "react-select";
+
+const customStyles = {
+	menuList: (provided) => ({
+		...provided,
+		maxHeight: "200px",
+		overflowY: "auto",
+	}),
+};
 
 const InfluencerProductEditor = () => {
 	const { influencerProductId } = useParams();
 	const isEditMode = Boolean(influencerProductId);
 	const navigate = useNavigate();
 	const [quillEditor, setQuillEditor] = useState(null);
-
+	const MAX_IMAGES = 5;
 	const [product, setProduct] = useState({
 		influencerId: "",
 		productId: 0,
@@ -29,11 +43,61 @@ const InfluencerProductEditor = () => {
 
 	const [influencers, setInfluencers] = useState([]);
 	const [influencerSearchTerm, setInfluencerSearchTerm] = useState("");
-
+	const [sellerSearchTerm, setSellerSearchTerm] = useState("");
+	const [search, setSearch] = useState(true);
 	const [sellers, setSellers] = useState([]);
+	const [searchSellers, setSearchSellers] = useState([]);
 	const [selectedSellerId, setSelectedSellerId] = useState("");
 	const [products, setProducts] = useState([]);
 	const [productSearchTerm, setProductSearchTerm] = useState("");
+	const [imgUrls, setImgUrls] = useState<Array<{ url: string; file?: File }>>([]);
+
+	const handleFilesSelected = async (files: FileList) => {
+		try {
+			const fileArray = Array.from(files);
+			const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/gif"];
+			const filteredFiles = fileArray.filter((file) => allowedTypes.includes(file.type));
+			if (filteredFiles.length !== fileArray.length) {
+				toast.error("PNG, JPG, JPEG, GIF 파일만 업로드 가능합니다.");
+				return;
+			}
+			if (imgUrls.length + fileArray.length > MAX_IMAGES) {
+				toast.error(`이미지는 최대 ${MAX_IMAGES}개까지 등록할 수 있습니다.`);
+				return;
+			}
+			const urls = await Promise.all(fileArray.map(uploadCdnProductImg));
+			const newImages = urls.filter((url): url is string => typeof url === "string").map((url) => ({ url }));
+			setImgUrls((prev) => [...prev, ...newImages]);
+		} catch (error) {
+			console.error("Error uploading images:", error);
+			toast.error("이미지 업로드에 실패했습니다. " + (error.response?.data?.message ?? "운영자에게 문의해주세요"));
+		}
+	};
+
+	const uploadCdnProductImg = async (file: File) => {
+		return await uploadCdnImg(file, "product");
+	};
+
+	const handleImageDelete = (index: number) => {
+		setImgUrls((prev) => {
+			// 업로드한 임시 URL 메모리 해제
+			URL.revokeObjectURL(prev[index].url);
+			return prev.filter((_, i) => i !== index);
+		});
+	};
+
+	const handleDragEnd = (result: any) => {
+		if (!result.destination) return;
+		const reorderedImages = Array.from(imgUrls);
+		const [removed] = reorderedImages.splice(result.source.index, 1);
+		reorderedImages.splice(result.destination.index, 0, removed);
+		setImgUrls(reorderedImages);
+	};
+
+	const productOptions = products.map((prod) => ({
+		value: prod.productId,
+		label: `${prod.name} (ID: ${prod.productId})`,
+	}));
 
 	useEffect(() => {
 		const params: Record<string, any> = {
@@ -42,8 +106,10 @@ const InfluencerProductEditor = () => {
 		};
 		// 판매자 목록 가져오기
 		authClient
-			.get("/sellers", { params })
-			.then((res) => setSellers(res.data.data.items))
+			.get("/sellers/search", { params })
+			.then((res) => {
+				setSellers(res.data.data.items);
+			})
 			.catch((err) => {
 				console.error(err);
 				toast.error("판매자 목록을 불러오는데 실패했습니다.");
@@ -67,7 +133,18 @@ const InfluencerProductEditor = () => {
 						discountAmount: data.product.discountAmount,
 						discountPrice: data.discountPrice,
 					});
-					// 상품 정보를 가져와서 판매자 ID 설정
+					let images: Array<{ url: string }> = [];
+					if (Array.isArray(data.images)) {
+						images = data.images.map((img) => {
+							if (typeof img === "string") {
+								return { url: img };
+							} else if (img && typeof img.url === "string") {
+								return { url: img.url };
+							}
+							return { url: "" };
+						});
+					}
+					setImgUrls(images);
 					authClient
 						.get(`/products/productId/${data.product.productId}`)
 						.then((productRes) => {
@@ -75,7 +152,6 @@ const InfluencerProductEditor = () => {
 								toast.error("판매자 정보를 불러오는데 실패했습니다. 운영자에게 문의해주세요.");
 							}
 							setSelectedSellerId(productRes.data.data.seller.sellerId);
-							// 해당 판매자의 상품 목록 가져오기
 							fetchProductsBySeller(productRes.data.data.seller.sellerId);
 						})
 						.catch((err) => {
@@ -94,7 +170,7 @@ const InfluencerProductEditor = () => {
 	useEffect(() => {
 		const searchInfluencers = async () => {
 			try {
-				const endpoint = influencerSearchTerm ? `/influencers/search?query=${influencerSearchTerm}` : "/influencers";
+				const endpoint = influencerSearchTerm ? `/influencers/search?query=${influencerSearchTerm}` : "/influencers?page=1&limit=1000";
 				const response = await authClient.get(endpoint);
 				setInfluencers(response.data.data.items);
 			} catch (err) {
@@ -110,13 +186,33 @@ const InfluencerProductEditor = () => {
 		return () => clearTimeout(debounceTimer);
 	}, [influencerSearchTerm]);
 
+	// 셀러 검색
+	useEffect(() => {
+		const searchSellers = async () => {
+			if (search) {
+				try {
+					const endpoint = sellerSearchTerm ? `/sellers/search?searchText=${sellerSearchTerm}` : "/sellers?page=1&limit=1000";
+					const response = await authClient.get(endpoint);
+					setSearchSellers(response.data.data.items);
+				} catch (err) {
+					console.error(err);
+				}
+			}
+			setSearch(true);
+		};
+		const debounceTimer = setTimeout(() => {
+			searchSellers();
+		}, 300); // 300ms 디바운스
+		return () => clearTimeout(debounceTimer);
+	}, [sellerSearchTerm]);
+
 	// 상품 검색
 	useEffect(() => {
 		const searchProducts = async () => {
 			if (!selectedSellerId) return;
 
 			try {
-				const endpoint = `/products/sellers/${selectedSellerId}?searchText=${productSearchTerm}&isDisplayed=true`;
+				const endpoint = `/products/sellers/${selectedSellerId}?searchText=${productSearchTerm}&isDisplayed=true&page=1&limit=1000`;
 				const response = await authClient.get(endpoint);
 				setProducts(response.data.data.items);
 			} catch (err) {
@@ -134,7 +230,7 @@ const InfluencerProductEditor = () => {
 
 	const fetchProductsBySeller = (sellerId) => {
 		authClient
-			.get(`/products/sellers/${sellerId}?searchText=&isDisplayed=true`)
+			.get(`/products/sellers/${sellerId}?searchText=&isDisplayed=true&page=1&limit=1000`)
 			.then((res) => {
 				setProducts(res.data.data.items);
 			})
@@ -159,11 +255,10 @@ const InfluencerProductEditor = () => {
 	const handleChange = (e) => {
 		const { name, value } = e.target;
 		const numericFields = ["productId", "discountPrice", "price", "discountAmount", "commissionRate"]; // influencerId 제외
-
 		let processedValue = value;
 		if (numericFields.includes(name) && value !== "") {
 			// 앞의 0 제거 (예: 00123 -> 123)
-			processedValue = value.replace(/^0+/, '') || '0';
+			processedValue = value.replace(/^0+/, "") || "0";
 		}
 
 		const parsedValue = numericFields.includes(name) ? Number(processedValue) : processedValue;
@@ -229,11 +324,16 @@ const InfluencerProductEditor = () => {
 		e.preventDefault();
 		if (!validateProduct()) return;
 
+		console.log(imgUrls);
+
+		const images = imgUrls.map((url) => url.url);
+
 		const submitData = {
 			...product,
 			commissionRate: parseFloat(product.commissionRate),
 			discountPrice: Number(product.discountPrice),
 			contents: quillEditor?.getContents()?.ops,
+			images: images,
 		};
 
 		const apiCall = isEditMode
@@ -267,43 +367,71 @@ const InfluencerProductEditor = () => {
 								disabled={isEditMode}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
 							/>
-							<select
-								name="influencerId"
-								value={String(product.influencerId)}
-								onChange={handleChange}
-								required
-								disabled={isEditMode}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-							>
-								<option value="">선택해주세요</option>
-								{influencers.map((influencer) => {
-									return (
-										<option key={String(influencer.influencerId)} value={String(influencer.influencerId)}>
-											{influencer.name}
-										</option>
-									);
-								})}
-							</select>
+							<Select
+								options={influencers.map((i) => ({ value: i.influencerId, label: i.name }))}
+								onChange={(selectedOption) => handleChange({ target: { name: "influencerId", value: selectedOption.value } })}
+								styles={customStyles}
+								isDisabled={isEditMode}
+								placeholder="선택해주세요"
+								value={
+									influencers
+										.map((i) => ({ value: i.influencerId, label: i.name }))
+										.find((option) => option.value === product.influencerId) || null
+								}
+							/>
 						</div>
 					</div>
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						{/* 판매자 선택 */}
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">판매자</label>
-							<select
-								value={selectedSellerId}
-								onChange={handleSellerChange}
-								required
-								disabled={isEditMode}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-							>
-								<option value="">선택해주세요</option>
-								{sellers.map((seller) => (
-									<option key={seller.sellerId} value={seller.sellerId}>
-										{seller.name}
-									</option>
-								))}
-							</select>
+							<div className="relative">
+								<input
+									type="text"
+									placeholder="판매자 이름으로 검색"
+									value={sellerSearchTerm}
+									onChange={(e) => {
+										setSellerSearchTerm(e.target.value);
+									}}
+									disabled={isEditMode}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
+								/>
+								{sellerSearchTerm && sellers.length > 0 && (
+									<ul className="absolute z-10 w-full bg-white border border-gray-300 rounded-md shadow mt-1 max-h-60 overflow-y-auto">
+										{searchSellers.map((seller) => (
+											<li
+												key={seller.sellerId}
+												onClick={() => {
+													setSearch(false);
+													setSelectedSellerId(seller.sellerId);
+													setSellerSearchTerm(seller.name);
+													//	setSellers([]);
+													setSearchSellers([]);
+													setProduct({ ...product, productId: 0 });
+												}}
+												className="px-3 py-2 hover:bg-rose-100 cursor-pointer"
+											>
+												{seller.name} (ID: {seller.sellerId})
+											</li>
+										))}
+									</ul>
+								)}
+							</div>
+							<Select
+								options={sellers.map((seller) => ({
+									value: seller.sellerId,
+									label: seller.name,
+								}))}
+								value={
+									sellers
+										.map((seller) => ({ value: seller.sellerId, label: seller.name }))
+										.find((option) => option.value === selectedSellerId) || null
+								}
+								onChange={(selectedOption) => handleSellerChange({ target: { value: selectedOption ? selectedOption.value : "" } })}
+								isDisabled={isEditMode}
+								placeholder="선택해주세요"
+								styles={customStyles}
+							/>
 						</div>
 
 						{/* 상품 선택 */}
@@ -318,21 +446,17 @@ const InfluencerProductEditor = () => {
 									disabled={isEditMode || !selectedSellerId}
 									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
 								/>
-								<select
-									name="productId"
-									value={product.productId}
-									onChange={handleChange}
-									required
-									disabled={isEditMode || !selectedSellerId}
-									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-								>
-									<option value="">선택해주세요</option>
-									{products.map((product) => (
-										<option key={product.productId} value={product.productId}>
-											{product.name} (ID: {product.productId})
-										</option>
-									))}
-								</select>
+								<Select
+									options={productOptions}
+									value={productOptions.find((opt) => opt.value === product.productId) || null}
+									onChange={(selectedOption) => {
+										const value = selectedOption ? selectedOption.value : "";
+										handleChange({ target: { name: "productId", value: String(value) } });
+									}}
+									isDisabled={isEditMode || !selectedSellerId}
+									placeholder="선택해주세요"
+									styles={customStyles}
+								/>
 							</div>
 							<p>기존 상품의 가격: {Math.trunc(product.price)} (¥)</p>
 							<p>기존 상품의 할인될 가격: {Math.trunc(product.discountAmount)} (¥)</p>
@@ -371,7 +495,7 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="commissionRate"
-								value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, '') || '0' : product.commissionRate}
+								value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, "") || "0" : product.commissionRate}
 								onChange={handleChange}
 								required
 								step="0.01"
@@ -387,17 +511,64 @@ const InfluencerProductEditor = () => {
 							<input
 								type="number"
 								name="discountPrice"
-								value={product.discountPrice ? String(Math.trunc(product.discountPrice)).replace(/^0+/, '') || '0' : 0}
+								value={product.discountPrice ? String(Math.trunc(product.discountPrice)).replace(/^0+/, "") || "0" : 0}
 								onChange={handleChange}
 								required
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 							/>
 						</div>
 					</div>
-
+					<div className="space-y-4">
+						<label className="block text-sm font-medium text-gray-700">착장 이미지</label>
+						<DragDropContext onDragEnd={handleDragEnd}>
+							<Droppable droppableId="images" direction="horizontal">
+								{(provided) => (
+									<div
+										ref={provided.innerRef}
+										{...provided.droppableProps}
+										className="flex items-center space-x-4 flex-nowrap overflow-x-auto"
+									>
+										{imgUrls.map((img, index) => (
+											<Draggable key={img.url} draggableId={img.url} index={index}>
+												{(provided) => (
+													<div
+														ref={provided.innerRef}
+														{...provided.draggableProps}
+														{...provided.dragHandleProps}
+														className="relative w-32 h-32 flex-shrink-0 border rounded-lg shadow-sm hover:shadow-md transition-shadow"
+													>
+														<button
+															onClick={() => handleImageDelete(index)}
+															className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+														>
+															<MinusCircleIcon className="w-4 h-4" />
+														</button>
+														<img src={img.url} alt={`Image ${index}`} className="w-full h-full rounded-lg object-cover" />
+													</div>
+												)}
+											</Draggable>
+										))}
+										{provided.placeholder}
+										<ImageDropper onFilesSelected={handleFilesSelected} />
+										{imgUrls.length <= 0 && (
+											<div className="text-[11px] text-pink-500 font-bold text-left leading-tight w-max ml-2 ">
+												*대표이미지 5장 (착용샷)
+												<br />
+												정사각형 이미지 1080px X 1080px 권장 (3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)
+											</div>
+										)}
+									</div>
+								)}
+							</Droppable>
+						</DragDropContext>
+					</div>
 					{/* 설명 */}
 					<div className="space-y-2">
-						<label className="block text-sm font-medium text-gray-700">설명</label>
+						<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+							<label className="block text-sm font-medium text-gray-700">설명</label>
+							<span className="text-xs text-pink-500 font-bold">*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)</span>
+						</div>
+
 						<textarea
 							name="description"
 							value={product.description}
