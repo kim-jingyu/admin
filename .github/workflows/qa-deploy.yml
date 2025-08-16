@@ -20,8 +20,9 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
-            export PATH=$PATH:/root/.nvm/versions/node/v20.19.0/bin
-            cd /root/39f-admin
+            export PATH=$PATH:/home/pine/.nvm/versions/node/v20.19.4/bin
+            cd /home/pine/39f-admin
+            git checkout ${{ github.ref_name }} 
             git pull origin ${{ github.ref_name }} --recurse-submodules
             npm install
             npm run build
