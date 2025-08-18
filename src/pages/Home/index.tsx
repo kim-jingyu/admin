@@ -69,6 +69,7 @@ const Home = () => {
 				<div className="space-y-10">
 					<div className="text-center">
 						<h1 className="text-3xl font-extrabold text-crowdflower drop-shadow-sm tracking-wide">관리자 대시보드</h1>
+						<p className="text-sm text-gray-500 mt-1">*최근 30일 데이터 기준</p>
 					</div>
 
 					<h2 className="text-xl font-semibold text-gray-800 mb-2">📌 기본 정보</h2>
@@ -118,7 +119,12 @@ const Home = () => {
 					</div>
 
 					<div>
-						<h2 className="text-xl font-bold text-gray-800 mb-4">💼 수수료 현황</h2>
+						<h2 className="text-xl font-bold text-gray-800 mb-4">
+							💼 수수료 현황
+							<p className="text-sm text-gray-400 mb-4">
+								*최근 4개월 데이터 기준
+							</p>
+						</h2>
 						<div className="grid gap-4 md:grid-cols-2">
 							{dashboardData.commissionInfo?.map(({ yearMonth, sellers }) => (
 								<div key={yearMonth} className="bg-white border rounded-lg p-4 shadow-sm">
