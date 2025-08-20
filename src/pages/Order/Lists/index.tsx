@@ -287,6 +287,7 @@ const OrderListPage = () => {
 			}
 
 			setRefreshKey(Date.now().toString());
+			setShowDetailModal(false);
 		} catch (err) {
 			console.error("[OrderListPage] Admin action failed:", err);
 			alert("처리에 실패했습니다.");

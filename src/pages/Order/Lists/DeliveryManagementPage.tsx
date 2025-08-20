@@ -187,10 +187,16 @@ const DeliveryManagementPage = () => {
 
 	const confirmOrder = async (selectedItem: any) => {
 		try {
-			await authClient.patch('/order-items/confirm', {
+			const response = await authClient.patch('/order-items/confirm', {
 				userId: selectedItem.order.user.userId, 
 				updateConfirmHoldDto: { orderItemIds: [selectedItem.orderItemId], confirmHold: false },
-			})
+			});
+
+			if (response.status === 200) {
+				toast.info('구매 확정이 완료되었습니다.');
+				setShowModal(false);
+				setRefreshKey(Date.now().toString());
+			}
 		} catch (error) {
 			if (error instanceof AxiosError) {
 				console.error(error.stack);
