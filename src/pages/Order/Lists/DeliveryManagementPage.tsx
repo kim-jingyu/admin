@@ -9,7 +9,7 @@ import Button from "components/Form/Button";
 import { columns } from "./config";
 import { ShippingCompany, ShippingCompanyType} from "../../../common/constant";
 import {toast} from "react-toastify";
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import {commonClient} from "../../../apis/common";
 
 interface ShippingHistory {
@@ -185,6 +185,20 @@ const DeliveryManagementPage = () => {
 		return `/order-items/delivery/excel?${params.toString()}`;
 	}, [downloadShippingCompanyType])
 
+	const confirmOrder = async (selectedItem: any) => {
+		try {
+			await authClient.patch('/order-items/confirm', {
+				userId: selectedItem.order.user.userId, 
+				updateConfirmHoldDto: { orderItemIds: [selectedItem.orderItemId], confirmHold: false },
+			})
+		} catch (error) {
+			if (error instanceof AxiosError) {
+				console.error(error.stack);
+				toast.error(error.response.data.message);
+			}
+		}
+	}
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -272,6 +286,7 @@ const DeliveryManagementPage = () => {
 								<>
 									<Button onButtonClicked={() => toggleHoldConfirm(true)}>구매확정 보류 처리</Button>
 									<Button onButtonClicked={() => toggleHoldConfirm(false)}>구매확정 보류 해제</Button>
+									<Button onButtonClicked={() => confirmOrder(selectedItem)}>구매확정</Button>
 								</>
 							)}
 							{["DELIVERED"].includes(selectedItem.status) && (
