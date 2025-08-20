@@ -12,6 +12,7 @@ import { toast } from "react-toastify";
 import { applySellerSelectable } from "utils/helper";
 import { managerListColumns } from "./config";
 import { SellerSearchSelect } from "components/Search/seller-search";
+import Modal from "components/Modal";
 
 interface FilterParams {
 	searchText?: string;
@@ -25,6 +26,9 @@ const ManagerList = () => {
 	const [sellerInfos, setSellerInfos] = useState([]);
 	const [searchText, setSearchText] = useState(null);
 	const [selectedSeller, setSelectedSeller] = useState(null);
+	const [deleteManagerPrompt, setDeleteManagerPrompt] = useState(false);
+	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 	const navigate = useNavigate();
 
 	useEffect(() => {
@@ -99,22 +103,36 @@ const ManagerList = () => {
 		return true;
 	}, []);
 
-	const onDelete = useCallback(async (data) => {
-		const ok = window.confirm("정말로 이 매니저를 삭제하시겠습니까?");
-		if (!ok) {
+	const onDelete = async (data) => {
+		setDeleteManagerPrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteManager = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
 			return;
 		}
 		try {
-			const ret = await authClient.delete(`/managers/${data.managerId}`);
+			const ret = await authClient.delete(`/managers/${deleteTarget.managerId}`);
 			toast.success("매니저가 삭제되었습니다.");
 			setSelectedSeller(null);
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("매니저 삭제에 실패하였습니다. " + e.response?.data?.message);
+		} finally {
+			setDeleteManagerPrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
-	}, []);
+	}
+
+	const handleCancel = () => {
+		setDeleteManagerPrompt(false);
+		setInputValue('');
+	};
 
 	const columnInfoWithSelectable = applySellerSelectable(managerListColumns, sellerInfos);
 
@@ -151,6 +169,34 @@ const ManagerList = () => {
 					windowSize={20}
 				/>
 			</div>
+
+			{deleteManagerPrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteManagerPrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteManager}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };
