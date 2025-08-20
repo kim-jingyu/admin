@@ -117,7 +117,7 @@ const OrderListPage = () => {
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
 		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
 		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED],
-		[OrderItemStatus.DELIVERED]: [OrderItemStatus.RETURN_REQUESTED, OrderItemStatus.EXCHANGE_REQUESTED, OrderItemStatus.GET_SHIPPING_HISTORY],
+		[OrderItemStatus.DELIVERED]: [OrderItemStatus.RETURN_REQUESTED, OrderItemStatus.EXCHANGE_REQUESTED, OrderItemStatus.GET_SHIPPING_HISTORY, OrderItemStatus.CONFIRMED],
 		[OrderItemStatus.CANCEL_REQUESTED]: [OrderItemStatus.CANCELED_PENDING, OrderItemStatus.CANCEL_CHANGE_REASON, OrderItemStatus.CANCEL_WITHDRAW],
 		[OrderItemStatus.CANCELED_PENDING]: [OrderItemStatus.CANCELED],
 		[OrderItemStatus.RETURN_REQUESTED]: [
@@ -180,7 +180,7 @@ const OrderListPage = () => {
 		}
 	};
 
-	const handleAdminAction = useCallback(async (action: OrderItemStatus, orderItemId: number, status: string) => {
+	const handleAdminAction = useCallback(async (action: OrderItemStatus, orderItemId: number, status: string, userId: string) => {
 		try {
 			switch (action) {
 				case OrderItemStatus.CANCEL_REQUESTED:
@@ -209,6 +209,10 @@ const OrderListPage = () => {
 
 				case OrderItemStatus.RETURNED:
 					await patchAndAlert("/order-items/return/complete", { orderItemIds: [orderItemId] }, "반품 완료되었습니다.");
+					break;
+
+				case OrderItemStatus.CONFIRMED:
+					await patchAndAlert("/order-items/confirm", { userId, updateConfirmHoldDto: { orderItemIds: [orderItemId], confirmHold: false } }, "구매 확정이 완료되었습니다.");
 					break;
 
 				case OrderItemStatus.EXCHANGE_REQUESTED:
@@ -283,6 +287,7 @@ const OrderListPage = () => {
 			}
 
 			setRefreshKey(Date.now().toString());
+			setShowDetailModal(false);
 		} catch (err) {
 			console.error("[OrderListPage] Admin action failed:", err);
 			alert("처리에 실패했습니다.");
@@ -290,8 +295,8 @@ const OrderListPage = () => {
 	}, []);
 
 	const renderAdminActionButtons = useCallback(
-		(status: OrderItemStatus, orderItemId: number) => {
-			const actions = getAvailableAdminActions(status);
+		(selectedDetailItem: any) => {
+			const actions = getAvailableAdminActions(selectedDetailItem.status);
 			if (actions.length === 0) {
 				return null;
 			}
@@ -304,7 +309,7 @@ const OrderListPage = () => {
 							className={`px-3 py-1 rounded text-white ${
 								action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"
 							}`}
-							onClick={() => handleAdminAction(action, orderItemId, status)}
+							onClick={() => handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.status, selectedDetailItem.order.user.userId)}
 						>
 							{OrderItemStatuses.find((item) => item.code === action)?.label}
 						</button>
@@ -404,7 +409,7 @@ const OrderListPage = () => {
 							<p>이력 없음</p>
 						)}
 						<hr />
-						{renderAdminActionButtons(selectedDetailItem.status, selectedDetailItem.orderItemId)}
+						{renderAdminActionButtons(selectedDetailItem)}
 					</div>
 				</Modal>
 			)}
