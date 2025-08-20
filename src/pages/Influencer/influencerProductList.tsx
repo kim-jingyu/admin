@@ -12,6 +12,7 @@ import { toast } from "react-toastify";
 import { influencerProductListColumns } from "./productConfig";
 import { STORE_DOMAIN } from "common/config";
 import { Search } from "lucide-react";
+import Modal from "components/Modal";
 
 interface InfluencerProductSearchRequest {
 	[key: string]: string | string[] | undefined;
@@ -31,6 +32,9 @@ const InfluencerProductList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [productStates, setProductStates] = useState({});
 	const [searchFilters, setSearchFilters] = useState<InfluencerProductSearchRequest>();
+	const [deleteProductPrompt, setDeleteProductPrompt] = useState(false);
+  	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 	const navigate = useNavigate();
 
 	const debouncedSetSearchFilters = useMemo(
@@ -73,20 +77,30 @@ const InfluencerProductList = () => {
 	};
 
 	const onDelete = async (data) => {
-		const ok = window.confirm("이 인플루언서 상품을 삭제하시겠습니까?");
-		if (!ok) {
+		setDeleteProductPrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteInfluencerProduct = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
 			return;
 		}
 		try {
-			await authClient.delete(`/influencer-products/${data.influencerProductId}`);
+			if (!deleteTarget) return;
+			await authClient.delete(`/influencer-products/${deleteTarget.influencerProductId}`);
 			toast.success("인플루언서 상품이 삭제되었습니다.");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("인플루언서 상품 삭제에 실패했습니다.");
+		} finally {
+			setDeleteProductPrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
-	};
+	}
 
 	const updateProductState = useCallback((influencerProductId, field, value) => {
 		setProductStates((prev) => ({
@@ -185,6 +199,11 @@ const InfluencerProductList = () => {
 		...influencerProductListColumns,
 	];
 
+	const handleCancel = () => {
+		setDeleteProductPrompt(false);
+		setInputValue('');
+	};
+
 	return (
 		<Card>
 			<div className="p-3">
@@ -235,6 +254,34 @@ const InfluencerProductList = () => {
 					windowSize={100}
 				/>
 			</div>
+
+			{deleteProductPrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteProductPrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteInfluencerProduct}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };

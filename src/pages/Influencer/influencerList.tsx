@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { influencerListColumns } from "./config";
 import {Search} from "lucide-react";
+import Modal from "components/Modal";
 
 interface InfluencerSearchRequest {
 	[key: string]: string | string[] | undefined;
@@ -27,6 +28,9 @@ const InfluencerList = () => {
 	})
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [searchFilters, setSearchFilters] = useState<InfluencerSearchRequest>();
+	const [deleteInfluencerPrompt, setDeleteInfluencerPrompt] = useState(false);
+	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 	const navigate = useNavigate();
 
 	const debouncedSetSearchFilters = useMemo(
@@ -67,20 +71,30 @@ const InfluencerList = () => {
 	};
 
 	const onDelete = async (data) => {
-		const ok = window.confirm("정말로 이 인플루언서를 삭제하시겠습니까?");
-		if (!ok) {
+		setDeleteInfluencerPrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteInfluencer = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
 			return;
 		}
 		try {
-			const ret = await authClient.delete(`/influencers/${data.influencerId}`);
+			if (!deleteTarget) return;
+			await authClient.delete(`/influencers/${deleteTarget.influencerId}`);
 			toast.success("인플루언서가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("인플루언서 삭제에 실패했습니다");
+		} finally {
+			setDeleteInfluencerPrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
-	};
+	}
 
 	const columnInfosWithTask = [
 		{
@@ -101,6 +115,11 @@ const InfluencerList = () => {
 	];
 
 	const sentence = `추천 코드는 중복되지 않게 작성해주세요.`;
+
+	const handleCancel = () => {
+		setDeleteInfluencerPrompt(false);
+		setInputValue('');
+	};
 
 	return (
 		<Card>
@@ -147,6 +166,34 @@ const InfluencerList = () => {
 					windowSize={100}
 				/>
 			</div>
+
+			{deleteInfluencerPrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteInfluencerPrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteInfluencer}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };
