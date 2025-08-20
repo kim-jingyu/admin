@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { applyCategorySelectable } from "utils/helper";
 import { columns } from "./config";
+import Modal from "components/Modal";
 
 const CategoryList = () => {
 	const navigate = useNavigate();
@@ -20,6 +21,9 @@ const CategoryList = () => {
 	const [categoryInfos, setCategoryInfos] = useState([]);
 	const [isLoading, setIsLoading] = useState(false);
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
+	const [deleteCategoryPrompt, setDeleteCategoryPrompt] = useState(false);
+	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 
 	const WINDOW_SIZE = 20;
 
@@ -86,22 +90,31 @@ const CategoryList = () => {
 	};
 
 	const onDelete = async (data) => {
-		console.log("[onDelete] callback", data);
-		const ok = window.confirm("정말로 이 카테고리를 삭제하시겠습니까?");
-		if (!ok) {
+		setDeleteCategoryPrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteInfluencer = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
 			return;
 		}
 		try {
-			const ret = await authClient.delete(`/categories/${data.categoryId}`);
+			if (!deleteTarget) return;
+			const ret = await authClient.delete(`/categories/${deleteTarget.categoryId}`);
 			console.log("[onDelete] ret", ret);
 			toast.success("카테고리가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("카테고리 삭제에 실패했습니다");
+		} finally {
+			setDeleteCategoryPrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
-	};
+	}
 
 	const columnInfosWithTask = [
 		{
@@ -140,6 +153,11 @@ const CategoryList = () => {
 	];
 	const columnInfoWithSelectable = applyCategorySelectable(columnInfosWithTask, categoryInfos);
 
+	const handleCancel = () => {
+		setDeleteCategoryPrompt(false);
+		setInputValue('');
+	};
+
 	return (
 		<Card>
 			<div className="p-3">
@@ -157,6 +175,33 @@ const CategoryList = () => {
 					windowSize={WINDOW_SIZE}
 				/>
 			</div>
+			{deleteCategoryPrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteCategoryPrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteInfluencer}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };

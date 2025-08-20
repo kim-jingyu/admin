@@ -10,9 +10,13 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { columns } from "./attributeTypeConfig";
+import Modal from "components/Modal";
 
 const AttributeTypeListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
+	const [deleteAttributeTypePrompt, setDeleteAttributeTypePrompt] = useState(false);
+	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 	const navigate = useNavigate();
 
 	const fetchData = async (page: number, limit: number) => {
@@ -30,18 +34,35 @@ const AttributeTypeListPage = () => {
 		}
 	};
 
-	const onDelete = async (data: any) => {
-		const ok = window.confirm("정말로 삭제하시겠습니까? 삭제 후 되돌릴 수 없습니다.");
-		if (!ok) return;
+	const onDelete = async (data) => {
+		setDeleteAttributeTypePrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteInfluencer = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
+			return;
+		}
 		try {
-			await authClient.delete(`/attributes/types/${data.id}`);
+			if (!deleteTarget) return;
+			await authClient.delete(`/attributes/types/${deleteTarget.id}`);
 			toast.success("속성 유형이 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("속성 유형 삭제에 실패했습니다");
+		} finally {
+			setDeleteAttributeTypePrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
+	}
+
+	const handleCancel = () => {
+		setDeleteAttributeTypePrompt(false);
+		setInputValue('');
 	};
 
 	const columnInfosWithTask = [
@@ -76,6 +97,33 @@ const AttributeTypeListPage = () => {
 					editUrl={URI.ATTRIBUTE_TYPE_EDITOR}
 				/>
 			</div>
+			{deleteAttributeTypePrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteAttributeTypePrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteInfluencer}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };
