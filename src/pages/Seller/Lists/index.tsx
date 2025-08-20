@@ -10,6 +10,7 @@ import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { sellerListColumns } from "./config";
+import Modal from "components/Modal";
 
 interface FilterParams {
 	status?: string;
@@ -21,6 +22,9 @@ const SellerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
 	const [status, setStatus] = useState("");
+	const [deleteSellerPrompt, setDeleteSellerPrompt] = useState(false);
+	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 
 	const statusOptions = [
 		{ name: "모두", value: "" },
@@ -53,19 +57,29 @@ const SellerList = () => {
 	);
 
 	const onDelete = async (data) => {
-		const ok = window.confirm("정말로 이 판매자를 삭제하시겠습니까?");
-		if (!ok) {
+		setDeleteSellerPrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteSeller = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
 			return;
 		}
 		try {
-			const ret = await authClient.delete(`/sellers/${data.sellerId}`);
+			if (!deleteTarget) return;
+			await authClient.delete(`/sellers/${deleteTarget.sellerId}`);
 			toast.success("판매자가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("판매자 삭제에 실패했습니다");
+		} finally {
+			setDeleteSellerPrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
 	};
 
 	const columnInfosWithTask = [
@@ -117,6 +131,11 @@ const SellerList = () => {
 		...sellerListColumns,
 	];
 
+	const handleCancel = () => {
+		setDeleteSellerPrompt(false);
+		setInputValue('');
+	};
+
 	return (
 		<Card>
 			<div className="p-3">
@@ -146,6 +165,34 @@ const SellerList = () => {
 					windowSize={30}
 				/>
 			</div>
+
+			{deleteSellerPrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteSellerPrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteSeller}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };

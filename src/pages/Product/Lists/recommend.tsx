@@ -26,6 +26,8 @@ const RecommendProductLists = () => {
 	const [selectedProductIds, setSelectedProductIds] = useState([]);
 	const [modalPageSize] = useState(10);
 	const [searchText, setSearchText] = useState("");
+	const [deleteRecommendProductPrompt, setDeleteRecommendProductPrompt] = useState(false);
+	const [inputValue, setInputValue] = useState('');
 	const columnsWithCheckbox = useMemo(
 		() => [
 			{
@@ -86,13 +88,19 @@ const RecommendProductLists = () => {
 		}
 	}, []);
 
-	const handleDelete = async () => {
+	const onDelete = async () => {
+		setDeleteRecommendProductPrompt(true);
+	};
+
+	const deleteInfluencer = async () => {
 		if (selectedRecommendations.length === 0) {
 			toast.warn("삭제할 항목을 선택해주세요");
 			return;
 		}
-		const ok = window.confirm("선택한 추천상품을 삭제하시겠습니까?");
-		if (!ok) return;
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
+			return;
+		}
 		try {
 			await authClient.delete(`/recommend-products`, {
 				data: { ids: selectedRecommendations },
@@ -103,7 +111,15 @@ const RecommendProductLists = () => {
 		} catch (e) {
 			console.error("[handleBulkDelete] error", e);
 			toast.error("삭제에 실패했습니다");
+		} finally {
+			setDeleteRecommendProductPrompt(false);
+			setInputValue('');
 		}
+	}
+
+	const handleCancel = () => {
+		setDeleteRecommendProductPrompt(false);
+		setInputValue('');
 	};
 
 	const handleCreate = async () => {
@@ -148,7 +164,7 @@ const RecommendProductLists = () => {
 						<span className="text-2xl leading-none">+</span>
 					</Button>
 					<Button
-						onButtonClicked={handleDelete}
+						onButtonClicked={onDelete}
 						size="sm"
 						disabled={selectedRecommendations.length === 0}
 						classNames="w-8 h-8 p-1 flex items-center justify-center rounded"
@@ -265,6 +281,33 @@ const RecommendProductLists = () => {
 						</div>
 					</div>
 				</Modal>
+				{deleteRecommendProductPrompt && (
+					<Modal title="삭제 확인" onClose={() => setDeleteRecommendProductPrompt(false)}>
+						<div className="p-4 space-y-4">
+							<p className="mb-4">
+								삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+							</p>
+							<input
+								type="text"
+								value={inputValue}
+								placeholder="삭제합니다"
+								onChange={(e) => setInputValue(e.target.value)}
+								className="w-full border p-2 mb-4 rounded"
+							/>
+							<div className="flex justify-end gap-2">
+							<button onClick={handleCancel} className="px-4 py-2 border rounded">
+								취소
+							</button>
+							<button
+								onClick={deleteInfluencer}
+								className="px-4 py-2 bg-red-500 text-white rounded"
+							>
+								삭제
+							</button>
+							</div>
+						</div>
+					</Modal>
+				)}
 			</div>
 		</Card>
 	);
