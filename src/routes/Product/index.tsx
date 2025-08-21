@@ -12,6 +12,8 @@ import ProductTranslation from "pages/Product/Translation";
 import { ProductParamProvider } from "contexts/ProductParamContext";
 import { ApprovalProvider } from "contexts/ApprovalContextType";
 import RecommendProductList from "pages/Product/Lists/recommend";
+import ProductQuantityManagementListPage from "pages/Product/Lists/ProductQuantityManagementListPage";
+import ProductQuantityEditorPage from "pages/Product/Editor/ProductQuantityEditorPage";
 
 export default () => (
 	<Routes>
@@ -53,5 +55,21 @@ export default () => (
 			/>
 		</Route>
 		<Route path="/recommend" element={<RecommendProductList />}></Route>
+		<Route
+			path="/quantity/management"
+			element={
+				<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-management-list-provider">
+					<ProductQuantityManagementListPage />
+				</ProductParamProvider>
+			}
+		/>
+		<Route
+			path="/quantity/editor/:productId"
+			element={
+				<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-management-editor">
+					<ProductQuantityEditorPage />
+				</ProductParamProvider>
+			}
+		/>
 	</Routes>
 );

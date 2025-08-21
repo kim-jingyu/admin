@@ -4,8 +4,8 @@ import _ from "lodash";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { settlementColumns } from "./config";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 import { useProductParams } from "contexts/ProductParamContext";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 interface FilterParams {
 	sellerId?: number;

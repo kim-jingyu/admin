@@ -69,7 +69,7 @@ export const columns: Column[] = [
 		label: "상태",
 		visible: true,
 		render: (value, field, row) => {
-			return row.status == "normal" ? "활성" : "비활성";
+			return row.status === "NORMAL" ? "활성" : "비활성";
 		},
 		creatable: true,
 		editable: true,

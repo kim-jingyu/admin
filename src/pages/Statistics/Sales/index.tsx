@@ -10,7 +10,7 @@ import _ from "lodash";
 import "./calendar.scss";
 import authClient from "apis/auth";
 import { toast } from "react-toastify";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 export const SalesPage = () => {
 	const [sellerItems, setSellerItems] = useState<SelectItem[]>([]);
@@ -32,6 +32,7 @@ export const SalesPage = () => {
 		try {
 			const response = await authClient.get("/order-items/statistics/sales");
 			const temp: SelectItem[] = response.data.data.map((e: any) => ({
+				sellerId: e.sellerId,
 				name: e.sellerName,
 				data: e,
 			}));

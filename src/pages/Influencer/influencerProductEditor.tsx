@@ -22,6 +22,11 @@ const customStyles = {
 	}),
 };
 
+enum Collaboration {
+	NORMAL = 'NORMAL',
+	COLLABORATED = 'COLLABORATED',
+}
+
 const InfluencerProductEditor = () => {
 	const { influencerProductId } = useParams();
 	const isEditMode = Boolean(influencerProductId);
@@ -39,6 +44,7 @@ const InfluencerProductEditor = () => {
 		price: 0,
 		discountAmount: 0,
 		discountPrice: 0,
+		collaboration: Collaboration.NORMAL,
 	});
 
 	const [influencers, setInfluencers] = useState([]);
@@ -132,6 +138,7 @@ const InfluencerProductEditor = () => {
 						price: data.product.price,
 						discountAmount: data.product.discountAmount,
 						discountPrice: data.discountPrice,
+						collaboration: data.collaboration,
 					});
 					let images: Array<{ url: string }> = [];
 					if (Array.isArray(data.images)) {
@@ -271,6 +278,7 @@ const InfluencerProductEditor = () => {
 				productId,
 				price: selected?.price ?? 0,
 				discountAmount: selected?.discountAmount ?? 0,
+				collaboration: selected?.collaboration,
 			}));
 		} else {
 			setProduct({
@@ -322,18 +330,23 @@ const InfluencerProductEditor = () => {
 
 	const handleSubmit = (e) => {
 		e.preventDefault();
-		if (!validateProduct()) return;
+		if (product.collaboration === Collaboration.COLLABORATED && !validateProduct()) return;
 
 		console.log(imgUrls);
 
 		const images = imgUrls.map((url) => url.url);
 
-		const submitData = {
+		const submitData = product.collaboration === Collaboration.COLLABORATED ? {
 			...product,
 			commissionRate: parseFloat(product.commissionRate),
 			discountPrice: Number(product.discountPrice),
 			contents: quillEditor?.getContents()?.ops,
 			images: images,
+			collaboration: product.collaboration,
+		} : { 
+			influencerId: product.influencerId,
+			productId: product.productId,
+			collaboration: product.collaboration,
 		};
 
 		const apiCall = isEditMode
@@ -463,132 +476,160 @@ const InfluencerProductEditor = () => {
 							<p>판매가: {Math.trunc(product.price - product.discountAmount)} (¥)</p>
 						</div>
 
-						{/* 시작일 */}
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">시작일</label>
-							<input
-								type="date"
-								name="startDate"
-								value={product.startDate}
-								onChange={handleChange}
-								required
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							<label className="block text-sm font-medium text-gray-700">콜라보 여부</label>
+							<Select
+								options={[
+									{ value: Collaboration.NORMAL, label: "NORMAL" },
+									{ value: Collaboration.COLLABORATED, label: "COLLABORATED" },
+								]}
+								value={[
+									{ value: Collaboration.NORMAL, label: "NORMAL" },
+									{ value: Collaboration.COLLABORATED, label: "COLLABORATED" },
+								].find((opt) => opt.value === product.collaboration)}
+								onChange={(selectedOption) =>
+									setProduct((prev) => ({
+										...prev,
+										collaboration: selectedOption.value,
+									}))
+								}
+								styles={customStyles}
 							/>
 						</div>
 
-						{/* 종료일 */}
-						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">종료일</label>
-							<input
-								type="date"
-								name="endDate"
-								value={product.endDate}
-								onChange={handleChange}
-								required
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-							/>
-						</div>
+						{product.collaboration === Collaboration.COLLABORATED && (
+							<>
+								{/* 시작일 */}
+								<div className="space-y-2">
+									<label className="block text-sm font-medium text-gray-700">시작일</label>
+									<input
+										type="date"
+										name="startDate"
+										value={product.startDate}
+										onChange={handleChange}
+										required
+										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+									/>
+								</div>
 
-						{/* 수수료율 */}
-						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">수수료율 (%)</label>
-							<input
-								type="number"
-								name="commissionRate"
-								value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, "") || "0" : product.commissionRate}
-								onChange={handleChange}
-								required
-								step="0.01"
-								min="0"
-								max="100"
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-							/>
-						</div>
+								{/* 종료일 */}
+								<div className="space-y-2">
+									<label className="block text-sm font-medium text-gray-700">종료일</label>
+									<input
+										type="date"
+										name="endDate"
+										value={product.endDate}
+										onChange={handleChange}
+										required
+										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+									/>
+								</div>
 
-						{/* 인플루언서 할인가격 */}
-						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">할인가격 (¥)</label>
-							<input
-								type="number"
-								name="discountPrice"
-								value={product.discountPrice ? String(Math.trunc(product.discountPrice)).replace(/^0+/, "") || "0" : 0}
-								onChange={handleChange}
-								required
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-							/>
-						</div>
+								{/* 수수료율 */}
+								<div className="space-y-2">
+									<label className="block text-sm font-medium text-gray-700">수수료율 (%)</label>
+									<input
+										type="number"
+										name="commissionRate"
+										value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, "") || "0" : product.commissionRate}
+										onChange={handleChange}
+										required
+										step="0.01"
+										min="0"
+										max="100"
+										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+									/>
+								</div>
+
+								{/* 인플루언서 할인가격 */}
+								<div className="space-y-2">
+									<label className="block text-sm font-medium text-gray-700">할인가격 (¥)</label>
+									<input
+										type="number"
+										name="discountPrice"
+										value={product.discountPrice ? String(Math.trunc(product.discountPrice)).replace(/^0+/, "") || "0" : 0}
+										onChange={handleChange}
+										required
+										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+									/>
+								</div>
+							</>
+						)}
 					</div>
-					<div className="space-y-4">
-						<label className="block text-sm font-medium text-gray-700">착장 이미지</label>
-						<DragDropContext onDragEnd={handleDragEnd}>
-							<Droppable droppableId="images" direction="horizontal">
-								{(provided) => (
-									<div
-										ref={provided.innerRef}
-										{...provided.droppableProps}
-										className="flex items-center space-x-4 flex-nowrap overflow-x-auto"
-									>
-										{imgUrls.map((img, index) => (
-											<Draggable key={img.url} draggableId={img.url} index={index}>
-												{(provided) => (
-													<div
-														ref={provided.innerRef}
-														{...provided.draggableProps}
-														{...provided.dragHandleProps}
-														className="relative w-32 h-32 flex-shrink-0 border rounded-lg shadow-sm hover:shadow-md transition-shadow"
-													>
-														<button
-															onClick={() => handleImageDelete(index)}
-															className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
-														>
-															<MinusCircleIcon className="w-4 h-4" />
-														</button>
-														<img src={img.url} alt={`Image ${index}`} className="w-full h-full rounded-lg object-cover" />
+					{product.collaboration === Collaboration.COLLABORATED && (
+						<>
+							<div className="space-y-4">
+								<label className="block text-sm font-medium text-gray-700">착장 이미지</label>
+								<DragDropContext onDragEnd={handleDragEnd}>
+									<Droppable droppableId="images" direction="horizontal">
+										{(provided) => (
+											<div
+												ref={provided.innerRef}
+												{...provided.droppableProps}
+												className="flex items-center space-x-4 flex-nowrap overflow-x-auto"
+											>
+												{imgUrls.map((img, index) => (
+													<Draggable key={img.url} draggableId={img.url} index={index}>
+														{(provided) => (
+															<div
+																ref={provided.innerRef}
+																{...provided.draggableProps}
+																{...provided.dragHandleProps}
+																className="relative w-32 h-32 flex-shrink-0 border rounded-lg shadow-sm hover:shadow-md transition-shadow"
+															>
+																<button
+																	onClick={() => handleImageDelete(index)}
+																	className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+																>
+																	<MinusCircleIcon className="w-4 h-4" />
+																</button>
+																<img src={img.url} alt={`Image ${index}`} className="w-full h-full rounded-lg object-cover" />
+															</div>
+														)}
+													</Draggable>
+												))}
+												{provided.placeholder}
+												<ImageDropper onFilesSelected={handleFilesSelected} />
+												{imgUrls.length <= 0 && (
+													<div className="text-[11px] text-pink-500 font-bold text-left leading-tight w-max ml-2 ">
+														*대표이미지 5장 (착용샷)
+														<br />
+														정사각형 이미지 1080px X 1080px 권장 (3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)
 													</div>
 												)}
-											</Draggable>
-										))}
-										{provided.placeholder}
-										<ImageDropper onFilesSelected={handleFilesSelected} />
-										{imgUrls.length <= 0 && (
-											<div className="text-[11px] text-pink-500 font-bold text-left leading-tight w-max ml-2 ">
-												*대표이미지 5장 (착용샷)
-												<br />
-												정사각형 이미지 1080px X 1080px 권장 (3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)
 											</div>
 										)}
-									</div>
-								)}
-							</Droppable>
-						</DragDropContext>
-					</div>
-					{/* 설명 */}
-					<div className="space-y-2">
-						<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-							<label className="block text-sm font-medium text-gray-700">설명</label>
-							<span className="text-xs text-pink-500 font-bold">*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)</span>
-						</div>
+									</Droppable>
+								</DragDropContext>
+							</div>
+							{/* 설명 */}
+							<div className="space-y-2">
+								<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+									<label className="block text-sm font-medium text-gray-700">설명</label>
+									<span className="text-xs text-pink-500 font-bold">*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)</span>
+								</div>
 
-						<textarea
-							name="description"
-							value={product.description}
-							onChange={handleChange}
-							// required
-							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
-						/>
-					</div>
-
-					{/* Contents */}
-					<div className="space-y-2">
-						<label className="block text-sm font-medium text-gray-700">Contents</label>
-						<QuillEditorWithImageUploader
-							placeholder="Enter product details..."
-							initialContents={product.contents}
-							onChange={(contents) => setProduct({ ...product, contents })}
-							onQuillReady={setQuillEditor}
-							domain={SERVER_DOMAIN}
-						/>
-					</div>
+								<textarea
+									name="description"
+									value={product.description}
+									onChange={handleChange}
+									// required
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
+								/>
+							</div>
+							{/* Contents */}
+							<div className="space-y-2">
+								<label className="block text-sm font-medium text-gray-700">Contents</label>
+								<QuillEditorWithImageUploader
+									placeholder="Enter product details..."
+									initialContents={product.contents}
+									onChange={(contents) => setProduct({ ...product, contents })}
+									onQuillReady={setQuillEditor}
+									domain={SERVER_DOMAIN}
+								/>
+							</div>
+						</>
+					)}
 
 					{/* 버튼 */}
 					<div className="flex justify-end space-x-3 pt-4">

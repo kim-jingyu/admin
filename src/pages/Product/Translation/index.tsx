@@ -1,4 +1,5 @@
 import authClient from "apis/auth";
+import { AxiosError } from "axios";
 import { SERVER_DOMAIN } from "common/config";
 import { DEFAULT_LOCALE } from "common/constant";
 import { URI } from "common/path";
@@ -6,12 +7,17 @@ import Card from "components/Card";
 import Button from "components/Form/Button";
 import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
 import { useApproval } from "contexts/ApprovalContextType";
+import { ClipboardCopy } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import ShortFieldViewer from "share/Editor/shortFieldViewer";
 import ShortWriteForm from "share/Editor/shortWriteForm";
 import QuillEditor from "share/Quill/editor";
+import ProductDetailInformationPage from "./ProductDetailInformationPage";
+import ProductQuantityPage from "./ProductQuantityPage";
+import { ProductParamProvider } from "contexts/ProductParamContext";
+import SpinnerMedium from "components/Spinner/Medium";
 
 type ProductOptionType = {
 	optionId: string;
@@ -33,12 +39,20 @@ const ProductTranslation = () => {
 	const [quillEditor, setQuillEditor] = useState(null);
 	const [expandedOptions, setExpandedOptions] = useState({}); // 접기/펼치기 상태
 	const { isApproval } = useApproval();
+	const [categoryList, setCategoryList] = useState([]);
+	const [selectedCategory, setSelectedCategory] = useState(null);
+	const [isSaving, setIsSaving] = useState(false);
+	const [isCompletingReview, setIsCompletingReview] = useState(false);
 
 	useEffect(() => {
 		if (productId) {
 			fetchProductData().then(fetchTranslationData); // `fetchProductData`가 완료된 후 실행
 		}
 	}, [productId]);
+
+	useEffect(() => {
+		fetchCategoryList();
+	}, [])
 
 	const fetchProductData = async () => {
 		try {
@@ -52,6 +66,10 @@ const ProductTranslation = () => {
 			]);
 			setOriginalContents(product.contents);
 			processProductOptions(product.options);
+
+			if (product.category) {
+				setSelectedCategory(product.category);
+			}
 		} catch (error) {
 			toast.error("원본 데이터를 불러오는 중 오류가 발생했습니다.");
 		}
@@ -128,52 +146,57 @@ const ProductTranslation = () => {
 	};
 
 	const handleSave = async () => {
-		// 필드 값 검증
-		const missingField = translatedFields.find((field) => !field.translatedValue?.trim());
-		if (missingField) {
-			toast.warn(`"${missingField.key}" 항목을 입력해주세요.`);
-			return;
-		}
-
-		// contents 값 검증
-		if (!quillEditor?.getContents()?.ops?.length) {
-			toast.warn("Contents를 입력해주세요.");
-			return;
-		}
-
-		// 옵션 값 검증
-		const incompleteOption = translatedOptions.find(
-			(option) => !option.translatedName?.trim() || option.values.some((value) => !value.translatedValue?.trim()),
-		);
-
-		if (incompleteOption) {
-			toast.warn(`"${incompleteOption.name}" 옵션 또는 그 값들 중 번역되지 않은 항목이 있습니다.`);
-			return;
-		}
-
-		// 페이로드 생성
-		const payload = {
-			productId: parseInt(productId, 10),
-			locale: DEFAULT_LOCALE,
-			name: translatedFields.find((field) => field.key === "name")?.translatedValue,
-			description: translatedFields.find((field) => field.key === "description")?.translatedValue,
-			contents: quillEditor?.getContents()?.ops,
-			options: translatedOptions.map((option) => ({
-				optionId: option.optionId,
-				name: option.translatedName,
-				values: option.values.map((value) => ({
-					valueId: value.valueId,
-					value: value.translatedValue,
-				})),
-			})),
-		};
-
+		if (isSaving) return;
+		setIsSaving(true);
+		
 		// API 호출
 		try {
+			// 필드 값 검증
+			const missingField = translatedFields.find((field) => !field.translatedValue?.trim());
+			if (missingField) {
+				toast.warn(`"${missingField.key}" 항목을 입력해주세요.`);
+				return;
+			}
+	
+			// contents 값 검증
+			if (!quillEditor?.getContents()?.ops?.length) {
+				toast.warn("Contents를 입력해주세요.");
+				return;
+			}
+	
+			// 옵션 값 검증
+			const incompleteOption = translatedOptions.find(
+				(option) => !option.translatedName?.trim() || option.values.some((value) => !value.translatedValue?.trim()),
+			);
+	
+			if (incompleteOption) {
+				toast.warn(`"${incompleteOption.name}" 옵션 또는 그 값들 중 번역되지 않은 항목이 있습니다.`);
+				return;
+			}
+	
+			// 페이로드 생성
+			const payload = {
+				productId: parseInt(productId, 10),
+				locale: DEFAULT_LOCALE,
+				name: translatedFields.find((field) => field.key === "name")?.translatedValue,
+				description: translatedFields.find((field) => field.key === "description")?.translatedValue,
+				contents: quillEditor?.getContents()?.ops,
+				options: translatedOptions.map((option) => ({
+					optionId: option.optionId,
+					name: option.translatedName,
+					values: option.values.map((value) => ({
+						valueId: value.valueId,
+						value: value.translatedValue,
+					})),
+				})),
+			};
+
 			await authClient.post(`/product-translations`, payload);
 			toast.success("번역 내용이 성공적으로 저장되었습니다.");
 		} catch (error) {
 			toast.error("저장 중 오류가 발생했습니다.");
+		} finally {
+			setIsSaving(false);
 		}
 	};
 
@@ -199,75 +222,82 @@ const ProductTranslation = () => {
 	};
 
 	const handleReviewComplete = async () => {
-		const nameField = translatedFields.find((field) => field.key === "name");
-		const descriptionField = translatedFields.find((field) => field.key === "description");
-		if (nameField?.translatedValue === "") {
-			toast.warn("name 상품 번역을 해주세요.");
-			return;
-		}
+		if (isCompletingReview) return;
+		setIsCompletingReview(true);
 
-		if (descriptionField?.translatedValue === "") {
-			toast.warn("description상품 번역을 해주세요.");
-			return;
-		}
-
-		const getOpsArray = (contents) => {
-			if (Array.isArray(contents)) return contents;
-			if (contents?.ops && Array.isArray(contents.ops)) return contents.ops;
-			return [];
-		};
-		const isOriginalContentEmpty = (() => {
-			const ops = getOpsArray(originalContents);
-			return ops.every((op) => {
-				if (!op.insert) return true;
-				if (typeof op.insert === "string") {
-					return op.insert.trim() === "" || op.insert === "\n";
-				}
-				if (typeof op.insert === "object" && op.insert !== null) {
-					return Object.keys(op.insert).length === 0;
-				}
-				return false;
-			});
-		})();
-
-		const translatedContentText = quillEditor
-			?.getContents()
-			?.ops?.map((op) => op.insert)
-			.join("")
-			.trim();
-
-		const isTranslatedContentEmpty = !translatedContentText;
-		if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
-			toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
-			return;
-		}
-
-		if (isOriginalContentEmpty && !isTranslatedContentEmpty) {
-			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
-			return;
-		}
-		const payload = {
-			productId: parseInt(productId, 10),
-			locale: DEFAULT_LOCALE,
-			name: translatedFields.find((field) => field.key === "name")?.translatedValue,
-			description: translatedFields.find((field) => field.key === "description")?.translatedValue,
-			contents: quillEditor?.getContents()?.ops,
-			options: translatedOptions.map((option) => ({
-				optionId: option.optionId,
-				name: option.translatedName,
-				values: option.values.map((value) => ({
-					valueId: value.valueId,
-					value: value.translatedValue,
-				})),
-			})),
-		};
 		try {
+			const nameField = translatedFields.find((field) => field.key === "name");
+			const descriptionField = translatedFields.find((field) => field.key === "description");
+			if (nameField?.translatedValue === "") {
+				toast.warn("name 상품 번역을 해주세요.");
+				return;
+			}
+	
+			if (descriptionField?.translatedValue === "") {
+				toast.warn("description상품 번역을 해주세요.");
+				return;
+			}
+	
+			const getOpsArray = (contents) => {
+				if (Array.isArray(contents)) return contents;
+				if (contents?.ops && Array.isArray(contents.ops)) return contents.ops;
+				return [];
+			};
+			const isOriginalContentEmpty = (() => {
+				const ops = getOpsArray(originalContents);
+				return ops.every((op) => {
+					if (!op.insert) return true;
+					if (typeof op.insert === "string") {
+						return op.insert.trim() === "" || op.insert === "\n";
+					}
+					if (typeof op.insert === "object" && op.insert !== null) {
+						return Object.keys(op.insert).length === 0;
+					}
+					return false;
+				});
+			})();
+	
+			const translatedContentText = quillEditor
+				?.getContents()
+				?.ops?.map((op) => op.insert)
+				.join("")
+				.trim();
+	
+			const isTranslatedContentEmpty = !translatedContentText;
+			if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
+				toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
+				return;
+			}
+	
+			if (isOriginalContentEmpty && !isTranslatedContentEmpty) {
+				toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
+				return;
+			}
+
+			const payload = {
+				productId: parseInt(productId, 10),
+				locale: DEFAULT_LOCALE,
+				name: translatedFields.find((field) => field.key === "name")?.translatedValue,
+				description: translatedFields.find((field) => field.key === "description")?.translatedValue,
+				contents: quillEditor?.getContents()?.ops,
+				options: translatedOptions.map((option) => ({
+					optionId: option.optionId,
+					name: option.translatedName,
+					values: option.values.map((value) => ({
+						valueId: value.valueId,
+						value: value.translatedValue,
+					})),
+				})),
+			};
+
 			await authClient.post(`/products/${productId}/approve`);
 			await authClient.post(`/product-translations`, payload);
 			toast.success("검수가 완료되었습니다.");
 			navigate(-1);
 		} catch (error) {
 			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+		} finally {
+			setIsCompletingReview(false);
 		}
 	};
 
@@ -297,12 +327,57 @@ const ProductTranslation = () => {
 		}
 	};
 
+	const fetchCategoryList = async () => {
+		try {
+			const response = await authClient.get('/categories');			
+			setCategoryList(response.data.data.items);
+		} catch (error) {
+			if (error instanceof AxiosError) {
+				console.error(error.stack);
+			}
+		}
+	}
+
+	const editCategory = async () => {
+		try {
+			if (!selectedCategory) {
+				toast.warn("카테고리를 선택해주세요.");
+				return;
+			}
+			const response = await authClient.patch(`/products/${productData.productId}/category`, { categoryIdToBe: selectedCategory.categoryId });
+			toast.success("카테고리가 변경되었습니다.");
+		} catch (error) {
+			if (error instanceof AxiosError) {
+				console.error(error.stack);
+			}
+			toast.error("카테고리 변경에 실패했습니다.");
+		}
+	}
+
 	return (
 		<div className="p-4">
 			<Card>
 				<div className="p-2 flex flex-col space-y-4">
 					{/* 상품 상세 정보 */}
 					<div className="w-full mb-6">
+						<div className="flex justify-end space-x-2">
+							<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
+							<Button
+								onButtonClicked={async () => {
+									const confirmed = window.confirm(
+										"상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.",
+									);
+									if (confirmed) {
+										await onDelete(productData); // 실제 삭제 함수 호출
+									}
+								}}
+							>
+								상품삭제
+							</Button>
+							<Button onButtonClicked={handleSave}>저장</Button>
+							{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
+							{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
+						</div>
 						<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 							<div className="space-y-4">
 								<div className="flex items-center space-x-4">
@@ -320,8 +395,26 @@ const ProductTranslation = () => {
 												{productData?.seller?.name} (ID: {productData?.seller?.sellerId})
 											</div>
 											<div className="text-gray-500">카테고리</div>
-											<div>
-												{productData?.category?.name} (ID: {productData?.category?.categoryId})
+											<div className="flex items-center space-x-2">
+												<select
+													className="border border-gray-300 rounded-md px-2 pr-8 py-1.5 text-sm w-48 truncate
+															focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+													value={selectedCategory?.categoryId || ""}
+													onChange={(e) => {
+														const category = categoryList.find(
+															(cat) => cat.categoryId === Number(e.target.value)
+														);
+														setSelectedCategory(category || null);
+													}}
+												>
+													<option value="">카테고리 선택</option>
+													{categoryList.map((cat) => (
+														<option key={cat.categoryId} value={cat.categoryId}>
+															{cat.name} (ID: {cat.categoryId})
+														</option>
+													))}
+												</select>
+												<Button onButtonClicked={editCategory}>변경</Button>
 											</div>
 										</div>
 									</div>
@@ -359,6 +452,11 @@ const ProductTranslation = () => {
 						)}
 					</div>
 
+					<ProductDetailInformationPage productId={Number(productId)} />
+					<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-information">
+						<ProductQuantityPage />
+					</ProductParamProvider>
+
 					{/* 상품 번역 */}
 					<div className="grid lg:grid-cols-2 gap-4">
 						<div>
@@ -387,8 +485,18 @@ const ProductTranslation = () => {
 											onDataChanged={(val) => onFieldTranslationChanged(field.key, val[field.key])}
 										/>
 									))}
-									<h2 className="font-semibold text-sm">contents</h2>
-									{/* <QuillEditor uid="translated" onQuillReady={setQuillEditor} initialContents={translatedContents} /> */}
+									<div className="flex items-center space-x-2">
+										<h2 className="font-semibold text-sm">contents</h2>
+										<ClipboardCopy
+											className="size-4 cursor-pointer"
+											onClick={() => {
+												setTranslatedContents(originalContents);
+												if (quillEditor && typeof quillEditor.setContents === "function") {
+													quillEditor.setContents(originalContents);
+												}
+											}}
+										/>
+									</div>
 									<QuillEditorWithImageUploader
 										placeholder="Enter product details..."
 										initialContents={translatedContents}
@@ -457,8 +565,12 @@ const ProductTranslation = () => {
 						>
 							상품삭제
 						</Button>
-						<Button onButtonClicked={handleSave}>저장</Button>
-						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
+						<Button onButtonClicked={handleSave} disabled={isSaving}>
+							{isSaving ? <SpinnerMedium /> : '저장'}
+						</Button>
+						{!isApproval && <Button onButtonClicked={handleReviewComplete} disabled={isCompletingReview}>
+							{isCompletingReview ? <SpinnerMedium /> : '검수 완료'}
+						</Button>}
 						{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
 					</div>
 				</div>

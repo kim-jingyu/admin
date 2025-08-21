@@ -10,9 +10,13 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { columns } from "./bannerConfig";
+import Modal from "components/Modal";
 
 const BannerListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
+	const [deleteBannerPrompt, setDeleteBannerPrompt] = useState(false);
+	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 	const navigate = useNavigate();
 
 	const fetchData = async (page: number = 1, limit: number) => {
@@ -62,19 +66,34 @@ const BannerListPage = () => {
 	};
 
 	const onDelete = async (data) => {
-		const ok = window.confirm("정말로 이 배너를 삭제하시겠습니까?");
-		if (!ok) {
+		setDeleteBannerPrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteBanner = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
 			return;
 		}
 		try {
-			const ret = await authClient.delete(`/banners/${data.bannerId}`);
+			if (!deleteTarget) return;
+			const ret = await authClient.delete(`/banners/${deleteTarget.bannerId}`);
 			toast.success("배너가 성공적으로 삭제되었습니다");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("배너 삭제에 실패했습니다");
+		} finally {
+			setDeleteBannerPrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
+	};
+
+	const handleCancel = () => {
+		setDeleteBannerPrompt(false);
+		setInputValue('');
 	};
 
 	const columnInfosWithTask = [
@@ -126,6 +145,33 @@ const BannerListPage = () => {
 					onDelete={onDelete}
 				/>
 			</div>
+			{deleteBannerPrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteBannerPrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteBanner}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };

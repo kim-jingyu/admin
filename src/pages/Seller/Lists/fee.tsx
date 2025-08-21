@@ -13,7 +13,7 @@ import { formatYearMonth } from "utils/date";
 import { applySellerSelectable } from "utils/helper";
 import { YearMonthPicker } from "../../../utils/components/YearMonth";
 import { feeListColumns } from "./config";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 interface FilterParams {
 	sellerId?: number;

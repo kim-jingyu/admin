@@ -6,22 +6,62 @@ import { voidPagingTableData } from "components/Table/Paging/helper";
 import PageTitle from "components/Title/Page";
 import { URI } from "common/path";
 import _ from "lodash";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { influencerProductListColumns } from "./productConfig";
 import { STORE_DOMAIN } from "common/config";
+import { Search } from "lucide-react";
+import Modal from "components/Modal";
+
+interface InfluencerProductSearchRequest {
+	[key: string]: string | string[] | undefined;
+	influencerId: string,
+	influencerName: string,
+	influencerProductId: string,
+	productName: string,
+}
 
 const InfluencerProductList = () => {
+	const [inputFilters, setInputFilters] = useState<InfluencerProductSearchRequest>({
+		influencerId: "",
+		influencerName: "",
+		influencerProductId: "",
+		productName: "",
+	})
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [productStates, setProductStates] = useState({});
+	const [searchFilters, setSearchFilters] = useState<InfluencerProductSearchRequest>();
+	const [deleteProductPrompt, setDeleteProductPrompt] = useState(false);
+  	const [inputValue, setInputValue] = useState('');
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 	const navigate = useNavigate();
 
-	const fetchData = async (page: number = 1, limit: number) => {
+	const debouncedSetSearchFilters = useMemo(
+		() => 
+			_.debounce((filters: InfluencerProductSearchRequest) => {
+				setSearchFilters(filters);
+			}, 500),
+		[]
+	);
+
+	useEffect(() => {
+		debouncedSetSearchFilters(inputFilters);
+	}, [inputFilters, debouncedSetSearchFilters]);
+
+	useEffect(() => {
+		setRefreshKey(_.uniqueId());
+	}, [searchFilters]);
+
+	const fetchData = async (page: number = 1, limit: number, filters: InfluencerProductSearchRequest) => {
 		try {
 			const params = {
 				page,
 				limit,
+				influencerId: filters?.influencerId,
+				influencerName: filters?.influencerName,
+				influencerProductId: filters?.influencerProductId,
+				productName: filters?.productName,
 			};
 			const ret = await authClient.get(`/influencer-products`, { params });
 			return {
@@ -37,20 +77,30 @@ const InfluencerProductList = () => {
 	};
 
 	const onDelete = async (data) => {
-		const ok = window.confirm("이 인플루언서 상품을 삭제하시겠습니까?");
-		if (!ok) {
+		setDeleteProductPrompt(true);
+		setDeleteTarget(data);
+		return false;
+	};
+
+	const deleteInfluencerProduct = async () => {
+		if (inputValue !== '삭제합니다') {
+			alert('정확히 "삭제합니다"를 입력해야 삭제할 수 있습니다.');
 			return;
 		}
 		try {
-			await authClient.delete(`/influencer-products/${data.influencerProductId}`);
+			if (!deleteTarget) return;
+			await authClient.delete(`/influencer-products/${deleteTarget.influencerProductId}`);
 			toast.success("인플루언서 상품이 삭제되었습니다.");
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			console.error("[onDelete] error", e);
 			toast.error("인플루언서 상품 삭제에 실패했습니다.");
+		} finally {
+			setDeleteProductPrompt(false);
+			setInputValue('');
+			setDeleteTarget(null);
 		}
-		return true;
-	};
+	}
 
 	const updateProductState = useCallback((influencerProductId, field, value) => {
 		setProductStates((prev) => ({
@@ -149,13 +199,53 @@ const InfluencerProductList = () => {
 		...influencerProductListColumns,
 	];
 
+	const handleCancel = () => {
+		setDeleteProductPrompt(false);
+		setInputValue('');
+	};
+
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>인플루언서 상품 목록</PageTitle>
+				<div className="mb-6">
+					<div className="flex items-center px-3 py-2 border border-gray-300 rounded-md bg-white shadow-sm gap-3">
+						<Search className="w-4 h-4 text-gray-400" />
+						<input
+							type="text"
+							placeholder="인플루언서 ID"
+							value={inputFilters?.influencerId}
+							onChange={(e) => setInputFilters({ ...inputFilters, influencerId: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="인플루언서 이름"
+							value={inputFilters?.influencerName}
+							onChange={(e) => setInputFilters({ ...inputFilters, influencerName: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="인플루언서 상품 ID"
+							value={inputFilters?.influencerProductId}
+							onChange={(e) => setInputFilters({ ...inputFilters, influencerProductId: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="상품 이름"
+							value={inputFilters?.productName}
+							onChange={(e) => setInputFilters({ ...inputFilters, productName: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+					</div>
+				</div>
+
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
+					additionalParams={searchFilters}
 					columns={columnInfosWithTask}
 					createUrl={URI.INFLUENCER_PRODUCT_EDITOR}
 					isCrudable={true}
@@ -164,6 +254,34 @@ const InfluencerProductList = () => {
 					windowSize={100}
 				/>
 			</div>
+
+			{deleteProductPrompt && (
+				<Modal title="삭제 확인" onClose={() => setDeleteProductPrompt(false)}>
+					<div className="p-4 space-y-4">
+						<p className="mb-4">
+							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
+						</p>
+						<input
+							type="text"
+							value={inputValue}
+							placeholder="삭제합니다"
+							onChange={(e) => setInputValue(e.target.value)}
+							className="w-full border p-2 mb-4 rounded"
+						/>
+						<div className="flex justify-end gap-2">
+						<button onClick={handleCancel} className="px-4 py-2 border rounded">
+							취소
+						</button>
+						<button
+							onClick={deleteInfluencerProduct}
+							className="px-4 py-2 bg-red-500 text-white rounded"
+						>
+							삭제
+						</button>
+						</div>
+					</div>
+				</Modal>
+			)}
 		</Card>
 	);
 };

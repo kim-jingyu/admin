@@ -8,8 +8,8 @@ import { toast } from "react-toastify";
 import { orderItemSettlementColumns, settlementColumns } from "./config";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
 import authClient from "apis/auth";
-import { SellerSearchSelect } from "pages/Product/Lists/seller-search";
 import { useProductParams } from "contexts/ProductParamContext";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 interface FilterParams {
 	sellerId?: number;

@@ -17,7 +17,7 @@ import Modal from "components/Modal";
 import { AdminClient } from "apis/admin";
 import { ProductStatusEnum } from "common/enums";
 import { STORE_DOMAIN } from "common/config";
-import { SellerSearchSelect } from "./seller-search";
+import { SellerSearchSelect } from "components/Search/seller-search";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
