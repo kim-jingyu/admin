@@ -23,8 +23,8 @@ const customStyles = {
 };
 
 enum Collaboration {
-	NORMAL = 'NORMAL',
-	COLLABORATED = 'COLLABORATED',
+	NORMAL = "NORMAL",
+	COLLABORATED = "COLLABORATED",
 }
 
 const InfluencerProductEditor = () => {
@@ -336,18 +336,22 @@ const InfluencerProductEditor = () => {
 
 		const images = imgUrls.map((url) => url.url);
 
-		const submitData = product.collaboration === Collaboration.COLLABORATED ? {
-			...product,
-			commissionRate: parseFloat(product.commissionRate),
-			discountPrice: Number(product.discountPrice),
-			contents: quillEditor?.getContents()?.ops,
-			images: images,
-			collaboration: product.collaboration,
-		} : { 
-			influencerId: product.influencerId,
-			productId: product.productId,
-			collaboration: product.collaboration,
-		};
+		const submitData =
+			product.collaboration === Collaboration.COLLABORATED
+				? {
+						...product,
+						commissionRate: parseFloat(product.commissionRate),
+						discountPrice: Number(product.discountPrice),
+						contents: quillEditor?.getContents()?.ops,
+						images: images,
+						collaboration: product.collaboration,
+				  }
+				: {
+						commissionRate: parseFloat(product.commissionRate),
+						influencerId: product.influencerId,
+						productId: product.productId,
+						collaboration: product.collaboration,
+				  };
 
 		const apiCall = isEditMode
 			? authClient.put(`/influencer-products/${influencerProductId}`, submitData)
@@ -497,6 +501,22 @@ const InfluencerProductEditor = () => {
 							/>
 						</div>
 
+						{/* 수수료율 */}
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">수수료율 (%)</label>
+							<input
+								type="number"
+								name="commissionRate"
+								value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, "") || "0" : product.commissionRate}
+								onChange={handleChange}
+								required
+								step="0.01"
+								min="0"
+								max="100"
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							/>
+						</div>
+
 						{product.collaboration === Collaboration.COLLABORATED && (
 							<>
 								{/* 시작일 */}
@@ -521,22 +541,6 @@ const InfluencerProductEditor = () => {
 										value={product.endDate}
 										onChange={handleChange}
 										required
-										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-									/>
-								</div>
-
-								{/* 수수료율 */}
-								<div className="space-y-2">
-									<label className="block text-sm font-medium text-gray-700">수수료율 (%)</label>
-									<input
-										type="number"
-										name="commissionRate"
-										value={product.commissionRate ? String(product.commissionRate).replace(/^0+/, "") || "0" : product.commissionRate}
-										onChange={handleChange}
-										required
-										step="0.01"
-										min="0"
-										max="100"
 										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 									/>
 								</div>
@@ -583,7 +587,11 @@ const InfluencerProductEditor = () => {
 																>
 																	<MinusCircleIcon className="w-4 h-4" />
 																</button>
-																<img src={img.url} alt={`Image ${index}`} className="w-full h-full rounded-lg object-cover" />
+																<img
+																	src={img.url}
+																	alt={`Image ${index}`}
+																	className="w-full h-full rounded-lg object-cover"
+																/>
 															</div>
 														)}
 													</Draggable>
@@ -606,7 +614,9 @@ const InfluencerProductEditor = () => {
 							<div className="space-y-2">
 								<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 									<label className="block text-sm font-medium text-gray-700">설명</label>
-									<span className="text-xs text-pink-500 font-bold">*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)</span>
+									<span className="text-xs text-pink-500 font-bold">
+										*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)
+									</span>
 								</div>
 
 								<textarea
