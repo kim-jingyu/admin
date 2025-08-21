@@ -2,6 +2,7 @@ import authClient from "apis/auth";
 import Card from "components/Card";
 import Button from "components/Form/Button";
 import InputUpperLabel from "components/Form/Input/Label/InputUpper";
+import SpinnerMedium from "components/Spinner/Medium";
 import PageTitle from "components/Title/Page";
 import React, {useEffect, useMemo, useState} from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -28,6 +29,7 @@ const ProductQuantityEditorPage = () => {
   const [attributeTypes, setAttributeTypes] = useState<AttributeType[]>([]);
   const [attributeValues, setAttributeValues] = useState<{ [key: number]: AttributeValue[] }>({});
   const [isInitialDataLoaded, setIsInitialDataLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [selectedOptions, setSelectedOptions] = useState<{ [typeId: number]: Set<number> }>({});
   const [variantOptions, setVariantOptions] = useState<VariantOption[]>([]);
@@ -114,12 +116,17 @@ const ProductQuantityEditorPage = () => {
   };
 
   const handleSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+
     try {
       await authClient.put(`/products/quantity-for-options/${productId}`, { variantOptions });
       toast.success("재고가 성공적으로 수정되었습니다");
       navigate("/product/quantity/management");
     } catch {
       toast.error("재고 수정에 실패했습니다.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -177,8 +184,8 @@ const ProductQuantityEditorPage = () => {
           <Button size="lg" variant="outline" onButtonClicked={() => navigate(-1)}>
             뒤로
           </Button>
-          <Button size="lg" onButtonClicked={handleSave}>
-            저장
+          <Button size="lg" onButtonClicked={handleSave} disabled={isSaving}>
+            {isSaving ? <SpinnerMedium /> : '저장'}
           </Button>
         </div>
       </div>
