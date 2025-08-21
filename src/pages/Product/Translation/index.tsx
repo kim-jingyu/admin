@@ -17,6 +17,7 @@ import QuillEditor from "share/Quill/editor";
 import ProductDetailInformationPage from "./ProductDetailInformationPage";
 import ProductQuantityPage from "./ProductQuantityPage";
 import { ProductParamProvider } from "contexts/ProductParamContext";
+import SpinnerMedium from "components/Spinner/Medium";
 
 type ProductOptionType = {
 	optionId: string;
@@ -40,6 +41,8 @@ const ProductTranslation = () => {
 	const { isApproval } = useApproval();
 	const [categoryList, setCategoryList] = useState([]);
 	const [selectedCategory, setSelectedCategory] = useState(null);
+	const [isSaving, setIsSaving] = useState(false);
+	const [isCompletingReview, setIsCompletingReview] = useState(false);
 
 	useEffect(() => {
 		if (productId) {
@@ -143,52 +146,57 @@ const ProductTranslation = () => {
 	};
 
 	const handleSave = async () => {
-		// 필드 값 검증
-		const missingField = translatedFields.find((field) => !field.translatedValue?.trim());
-		if (missingField) {
-			toast.warn(`"${missingField.key}" 항목을 입력해주세요.`);
-			return;
-		}
-
-		// contents 값 검증
-		if (!quillEditor?.getContents()?.ops?.length) {
-			toast.warn("Contents를 입력해주세요.");
-			return;
-		}
-
-		// 옵션 값 검증
-		const incompleteOption = translatedOptions.find(
-			(option) => !option.translatedName?.trim() || option.values.some((value) => !value.translatedValue?.trim()),
-		);
-
-		if (incompleteOption) {
-			toast.warn(`"${incompleteOption.name}" 옵션 또는 그 값들 중 번역되지 않은 항목이 있습니다.`);
-			return;
-		}
-
-		// 페이로드 생성
-		const payload = {
-			productId: parseInt(productId, 10),
-			locale: DEFAULT_LOCALE,
-			name: translatedFields.find((field) => field.key === "name")?.translatedValue,
-			description: translatedFields.find((field) => field.key === "description")?.translatedValue,
-			contents: quillEditor?.getContents()?.ops,
-			options: translatedOptions.map((option) => ({
-				optionId: option.optionId,
-				name: option.translatedName,
-				values: option.values.map((value) => ({
-					valueId: value.valueId,
-					value: value.translatedValue,
-				})),
-			})),
-		};
-
+		if (isSaving) return;
+		setIsSaving(true);
+		
 		// API 호출
 		try {
+			// 필드 값 검증
+			const missingField = translatedFields.find((field) => !field.translatedValue?.trim());
+			if (missingField) {
+				toast.warn(`"${missingField.key}" 항목을 입력해주세요.`);
+				return;
+			}
+	
+			// contents 값 검증
+			if (!quillEditor?.getContents()?.ops?.length) {
+				toast.warn("Contents를 입력해주세요.");
+				return;
+			}
+	
+			// 옵션 값 검증
+			const incompleteOption = translatedOptions.find(
+				(option) => !option.translatedName?.trim() || option.values.some((value) => !value.translatedValue?.trim()),
+			);
+	
+			if (incompleteOption) {
+				toast.warn(`"${incompleteOption.name}" 옵션 또는 그 값들 중 번역되지 않은 항목이 있습니다.`);
+				return;
+			}
+	
+			// 페이로드 생성
+			const payload = {
+				productId: parseInt(productId, 10),
+				locale: DEFAULT_LOCALE,
+				name: translatedFields.find((field) => field.key === "name")?.translatedValue,
+				description: translatedFields.find((field) => field.key === "description")?.translatedValue,
+				contents: quillEditor?.getContents()?.ops,
+				options: translatedOptions.map((option) => ({
+					optionId: option.optionId,
+					name: option.translatedName,
+					values: option.values.map((value) => ({
+						valueId: value.valueId,
+						value: value.translatedValue,
+					})),
+				})),
+			};
+
 			await authClient.post(`/product-translations`, payload);
 			toast.success("번역 내용이 성공적으로 저장되었습니다.");
 		} catch (error) {
 			toast.error("저장 중 오류가 발생했습니다.");
+		} finally {
+			setIsSaving(false);
 		}
 	};
 
@@ -214,75 +222,82 @@ const ProductTranslation = () => {
 	};
 
 	const handleReviewComplete = async () => {
-		const nameField = translatedFields.find((field) => field.key === "name");
-		const descriptionField = translatedFields.find((field) => field.key === "description");
-		if (nameField?.translatedValue === "") {
-			toast.warn("name 상품 번역을 해주세요.");
-			return;
-		}
+		if (isCompletingReview) return;
+		setIsCompletingReview(true);
 
-		if (descriptionField?.translatedValue === "") {
-			toast.warn("description상품 번역을 해주세요.");
-			return;
-		}
-
-		const getOpsArray = (contents) => {
-			if (Array.isArray(contents)) return contents;
-			if (contents?.ops && Array.isArray(contents.ops)) return contents.ops;
-			return [];
-		};
-		const isOriginalContentEmpty = (() => {
-			const ops = getOpsArray(originalContents);
-			return ops.every((op) => {
-				if (!op.insert) return true;
-				if (typeof op.insert === "string") {
-					return op.insert.trim() === "" || op.insert === "\n";
-				}
-				if (typeof op.insert === "object" && op.insert !== null) {
-					return Object.keys(op.insert).length === 0;
-				}
-				return false;
-			});
-		})();
-
-		const translatedContentText = quillEditor
-			?.getContents()
-			?.ops?.map((op) => op.insert)
-			.join("")
-			.trim();
-
-		const isTranslatedContentEmpty = !translatedContentText;
-		if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
-			toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
-			return;
-		}
-
-		if (isOriginalContentEmpty && !isTranslatedContentEmpty) {
-			toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
-			return;
-		}
-		const payload = {
-			productId: parseInt(productId, 10),
-			locale: DEFAULT_LOCALE,
-			name: translatedFields.find((field) => field.key === "name")?.translatedValue,
-			description: translatedFields.find((field) => field.key === "description")?.translatedValue,
-			contents: quillEditor?.getContents()?.ops,
-			options: translatedOptions.map((option) => ({
-				optionId: option.optionId,
-				name: option.translatedName,
-				values: option.values.map((value) => ({
-					valueId: value.valueId,
-					value: value.translatedValue,
-				})),
-			})),
-		};
 		try {
+			const nameField = translatedFields.find((field) => field.key === "name");
+			const descriptionField = translatedFields.find((field) => field.key === "description");
+			if (nameField?.translatedValue === "") {
+				toast.warn("name 상품 번역을 해주세요.");
+				return;
+			}
+	
+			if (descriptionField?.translatedValue === "") {
+				toast.warn("description상품 번역을 해주세요.");
+				return;
+			}
+	
+			const getOpsArray = (contents) => {
+				if (Array.isArray(contents)) return contents;
+				if (contents?.ops && Array.isArray(contents.ops)) return contents.ops;
+				return [];
+			};
+			const isOriginalContentEmpty = (() => {
+				const ops = getOpsArray(originalContents);
+				return ops.every((op) => {
+					if (!op.insert) return true;
+					if (typeof op.insert === "string") {
+						return op.insert.trim() === "" || op.insert === "\n";
+					}
+					if (typeof op.insert === "object" && op.insert !== null) {
+						return Object.keys(op.insert).length === 0;
+					}
+					return false;
+				});
+			})();
+	
+			const translatedContentText = quillEditor
+				?.getContents()
+				?.ops?.map((op) => op.insert)
+				.join("")
+				.trim();
+	
+			const isTranslatedContentEmpty = !translatedContentText;
+			if (!isOriginalContentEmpty && isTranslatedContentEmpty) {
+				toast.warn("원본 Contents가 있지만 번역된 Contents가 없습니다.");
+				return;
+			}
+	
+			if (isOriginalContentEmpty && !isTranslatedContentEmpty) {
+				toast.warn("원본 Contents가 없어 번역된 Contents가 없어야 합니다.");
+				return;
+			}
+
+			const payload = {
+				productId: parseInt(productId, 10),
+				locale: DEFAULT_LOCALE,
+				name: translatedFields.find((field) => field.key === "name")?.translatedValue,
+				description: translatedFields.find((field) => field.key === "description")?.translatedValue,
+				contents: quillEditor?.getContents()?.ops,
+				options: translatedOptions.map((option) => ({
+					optionId: option.optionId,
+					name: option.translatedName,
+					values: option.values.map((value) => ({
+						valueId: value.valueId,
+						value: value.translatedValue,
+					})),
+				})),
+			};
+
 			await authClient.post(`/products/${productId}/approve`);
 			await authClient.post(`/product-translations`, payload);
 			toast.success("검수가 완료되었습니다.");
 			navigate(-1);
 		} catch (error) {
 			toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+		} finally {
+			setIsCompletingReview(false);
 		}
 	};
 
@@ -550,8 +565,12 @@ const ProductTranslation = () => {
 						>
 							상품삭제
 						</Button>
-						<Button onButtonClicked={handleSave}>저장</Button>
-						{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
+						<Button onButtonClicked={handleSave} disabled={isSaving}>
+							{isSaving ? <SpinnerMedium /> : '저장'}
+						</Button>
+						{!isApproval && <Button onButtonClicked={handleReviewComplete} disabled={isCompletingReview}>
+							{isCompletingReview ? <SpinnerMedium /> : '검수 완료'}
+						</Button>}
 						{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
 					</div>
 				</div>
