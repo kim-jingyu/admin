@@ -35,6 +35,18 @@ export const influencerProductListColumns: Column[] = [
 		),
 	},
 	{
+		field: "collaboration",
+		label: "콜라보 여부",
+		visible: true,
+		creatable: false,
+		editable: false,
+		render: (value) => (
+			<div className="max-w-xs truncate" title={value}>
+				{value}
+			</div>
+		),
+	},
+	{
 		field: "startDate",
 		label: "시작일",
 		visible: true,
