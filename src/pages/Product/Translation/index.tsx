@@ -453,9 +453,6 @@ const ProductTranslation = () => {
 					</div>
 
 					<ProductDetailInformationPage productId={Number(productId)} />
-					<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-information">
-						<ProductQuantityPage />
-					</ProductParamProvider>
 
 					{/* 상품 번역 */}
 					<div className="grid lg:grid-cols-2 gap-4">
