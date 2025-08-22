@@ -350,7 +350,7 @@ const InfluencerProductEditor = () => {
 						commissionRate: parseFloat(product.commissionRate),
 						influencerId: product.influencerId,
 						productId: product.productId,
-						collaboration: product.collaboration,
+						collaboration: product.collaboration || Collaboration.NORMAL,
 				  };
 
 		const apiCall = isEditMode
@@ -494,7 +494,7 @@ const InfluencerProductEditor = () => {
 								onChange={(selectedOption) =>
 									setProduct((prev) => ({
 										...prev,
-										collaboration: selectedOption.value,
+										collaboration: selectedOption?.value ?? Collaboration.NORMAL,
 									}))
 								}
 								styles={customStyles}
