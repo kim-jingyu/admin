@@ -329,7 +329,7 @@ const ProductTranslation = () => {
 
 	const fetchCategoryList = async () => {
 		try {
-			const response = await authClient.get('/categories');			
+			const response = await authClient.get('/categories', { params: { limit: 1000 }});			
 			setCategoryList(response.data.data.items);
 		} catch (error) {
 			if (error instanceof AxiosError) {
@@ -453,9 +453,6 @@ const ProductTranslation = () => {
 					</div>
 
 					<ProductDetailInformationPage productId={Number(productId)} />
-					<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-information">
-						<ProductQuantityPage />
-					</ProductParamProvider>
 
 					{/* 상품 번역 */}
 					<div className="grid lg:grid-cols-2 gap-4">

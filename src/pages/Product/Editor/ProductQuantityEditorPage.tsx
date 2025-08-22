@@ -86,8 +86,8 @@ const ProductQuantityEditorPage = () => {
   const loadProductData = async () => {
     try {
       const [productRes, attributesRes] = await Promise.all([
-        authClient.get(`/products/${productId}/by-status`),
-        authClient.get(`/product-attributes/products/${productId}/with-option?isOption=true`),
+        authClient.get(`/products/${productId}/by-status`, { params: { status: 'ON_SALE' }}),
+        authClient.get(`/product-attributes/products/${productId}/with-option`, { params: { isOption: true, status: 'ON_SALE' }}),
       ]);
       
       const product = productRes.data.data;
