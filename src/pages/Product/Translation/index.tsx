@@ -329,7 +329,7 @@ const ProductTranslation = () => {
 
 	const fetchCategoryList = async () => {
 		try {
-			const response = await authClient.get('/categories');			
+			const response = await authClient.get('/categories', { params: { limit: 1000 }});			
 			setCategoryList(response.data.data.items);
 		} catch (error) {
 			if (error instanceof AxiosError) {
