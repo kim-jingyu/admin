@@ -312,10 +312,12 @@ const EditSellerProfile = () => {
 						<textarea
 							name="description"
 							value={profile.description}
-							placeholder="없음"
+							placeholder="최대 200자입니다!"
 							onChange={handleChange}
+							maxLength={200}
 							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
 						/>
+						<div className="text-right text-xs text-gray-500">{profile.description.length}/200</div>
 					</div>
 					{/* 이미지 업로드 (맨 아래) */}
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
