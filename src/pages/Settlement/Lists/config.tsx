@@ -40,28 +40,13 @@ export const settlementColumns: Column[] = [
 		visible: true,
 	},
 	{
-		field: "taxAmount",
-		label: "세금 합계",
-		visible: true,
-	},
-	{
-		field: "taxFreeAmount",
-		label: "세금 수수료 합계",
-		visible: true,
-	},
-	{
 		field: "netAmount",
-		label: "정산 합계",
+		label: "정산 금액",
 		visible: true,
 	},
 	{
 		field: "yearMonth",
 		label: "연도/월 (형식 yyyy-mm)",
-		visible: true,
-	},
-	{
-		field: "status",
-		label: "상태",
 		visible: true,
 	},
 	{
