@@ -58,7 +58,7 @@ export const settlementColumns: Column[] = [
 		field: "yearMonth",
 		label: "연도/월 (형식 yyyy-mm)",
 		visible: true,
-	}, // 원화 정산 금액은 정산일에 노출됩니다. 기준 환율은 정산일 전날 송금 받을 때 금액입니다.
+	},
 	{
 		field: "settledAt",
 		label: "정산날짜",
