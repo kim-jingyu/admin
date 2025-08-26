@@ -26,44 +26,39 @@ export const settlementColumns: Column[] = [
 	},
 	{
 		field: "totalAmount",
-		label: "매출 합계",
+		label: "매출 합계(¥)",
 		visible: true,
 	},
 	{
 		field: "platformCommission",
-		label: "플랫폼 수수료",
+		label: "플랫폼 수수료(¥)",
 		visible: true,
 	},
 	{
 		field: "pgFee",
-		label: "결제대행사 수수료",
-		visible: true,
-	},
-	{
-		field: "taxAmount",
-		label: "세금 합계",
-		visible: true,
-	},
-	{
-		field: "taxFreeAmount",
-		label: "세금 수수료 합계",
+		label: "결제대행사 수수료(¥)",
 		visible: true,
 	},
 	{
 		field: "netAmount",
-		label: "정산 합계",
+		label: "엔화 정산 금액(¥)",
+		visible: true,
+	},
+	{
+		field: "netAmountKrw",
+		label: "원화 정산 금액(₩)",
+		visible: true,
+	},
+	{
+		field: "exchangeRate",
+		label: "기준 환율(₩)",
 		visible: true,
 	},
 	{
 		field: "yearMonth",
 		label: "연도/월 (형식 yyyy-mm)",
 		visible: true,
-	},
-	{
-		field: "status",
-		label: "상태",
-		visible: true,
-	},
+	}, // 원화 정산 금액은 정산일에 노출됩니다. 기준 환율은 정산일 전날 송금 받을 때 금액입니다.
 	{
 		field: "settledAt",
 		label: "정산날짜",
