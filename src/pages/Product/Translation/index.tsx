@@ -33,7 +33,6 @@ const ProductTranslation = () => {
 	const navigate = useNavigate();
 	const [productData, setProductData] = useState(null);
 	const [translatedFields, setTranslatedFields] = useState([]);
-	const [translatedOptions, setTranslatedOptions] = useState([]);
 	const [translatedContents, setTranslatedContents] = useState(null);
 	const [originalContents, setOriginalContents] = useState(null);
 	const [quillEditor, setQuillEditor] = useState(null);
@@ -65,7 +64,6 @@ const ProductTranslation = () => {
 				{ key: "description", original: product.description, translatedValue: "" },
 			]);
 			setOriginalContents(product.contents);
-			processProductOptions(product.options);
 
 			if (product.category) {
 				setSelectedCategory(product.category);
@@ -73,27 +71,6 @@ const ProductTranslation = () => {
 		} catch (error) {
 			toast.error("원본 데이터를 불러오는 중 오류가 발생했습니다.");
 		}
-	};
-
-	const processProductOptions = (options?: ProductOptionType[]) => {
-		if (!options || options.length === 0) return;
-		const translatedOptions = options.map((option) => ({
-			optionId: option.optionId,
-			name: option.name,
-			translatedName: "",
-			values: option.values.map((value) => ({
-				valueId: value.valueId,
-				value: value.value,
-				translatedValue: "",
-			})),
-		}));
-		setTranslatedOptions(translatedOptions);
-		const defaultExpandedState = translatedOptions.reduce((acc, option) => {
-			acc[option.optionId] = true;
-			return acc;
-		}, {} as Record<string, boolean>);
-
-		setExpandedOptions(defaultExpandedState);
 	};
 
 	const fetchTranslationData = async () => {
@@ -107,7 +84,6 @@ const ProductTranslation = () => {
 				}));
 			});
 			setTranslatedContents(translationData.product.contents || null);
-			combineOptionsWithTranslations(translationData.options);
 		} catch (error) {
 			if (error.response?.status === 404) {
 				toast.info("번역 데이터가 존재하지 않습니다.");
@@ -115,34 +91,6 @@ const ProductTranslation = () => {
 				toast.warn("번역 데이터를 불러오지 못했습니다.");
 			}
 		}
-	};
-
-	const combineOptionsWithTranslations = (translatedOptions) => {
-		setTranslatedOptions((prevOptions) =>
-			prevOptions.map((option) => {
-				const translatedOption = translatedOptions.find((tOption) => tOption.optionId === option.optionId);
-
-				return {
-					...option,
-					translatedName: translatedOption?.translatedName || "",
-					values: option.values.map((value) => {
-						const translatedValue = translatedOption?.values.find((tValue) => tValue.valueId === value.valueId);
-
-						return {
-							...value,
-							translatedValue: translatedValue?.translatedValue || "",
-						};
-					}),
-				};
-			}),
-		);
-	};
-
-	const toggleOption = (optionId) => {
-		setExpandedOptions((prev) => ({
-			...prev,
-			[optionId]: !prev[optionId],
-		}));
 	};
 
 	const handleSave = async () => {
@@ -164,16 +112,6 @@ const ProductTranslation = () => {
 				return;
 			}
 	
-			// 옵션 값 검증
-			const incompleteOption = translatedOptions.find(
-				(option) => !option.translatedName?.trim() || option.values.some((value) => !value.translatedValue?.trim()),
-			);
-	
-			if (incompleteOption) {
-				toast.warn(`"${incompleteOption.name}" 옵션 또는 그 값들 중 번역되지 않은 항목이 있습니다.`);
-				return;
-			}
-	
 			// 페이로드 생성
 			const payload = {
 				productId: parseInt(productId, 10),
@@ -181,14 +119,6 @@ const ProductTranslation = () => {
 				name: translatedFields.find((field) => field.key === "name")?.translatedValue,
 				description: translatedFields.find((field) => field.key === "description")?.translatedValue,
 				contents: quillEditor?.getContents()?.ops,
-				options: translatedOptions.map((option) => ({
-					optionId: option.optionId,
-					name: option.translatedName,
-					values: option.values.map((value) => ({
-						valueId: value.valueId,
-						value: value.translatedValue,
-					})),
-				})),
 			};
 
 			await authClient.post(`/product-translations`, payload);
@@ -202,23 +132,6 @@ const ProductTranslation = () => {
 
 	const onFieldTranslationChanged = (key, value) => {
 		setTranslatedFields((prevFields) => prevFields.map((field) => (field.key === key ? { ...field, translatedValue: value || "" } : field)));
-	};
-
-	const onOptionTranslationChanged = (optionId, field, value) => {
-		setTranslatedOptions((prevOptions) => prevOptions.map((option) => (option.optionId === optionId ? { ...option, [field]: value } : option)));
-	};
-
-	const onOptionValueTranslationChanged = (optionId, valueId, value) => {
-		setTranslatedOptions((prevOptions) =>
-			prevOptions.map((option) =>
-				option.optionId === optionId
-					? {
-							...option,
-							values: option.values.map((val) => (val.valueId === valueId ? { ...val, translatedValue: value } : val)),
-					  }
-					: option,
-			),
-		);
 	};
 
 	const handleReviewComplete = async () => {
@@ -280,14 +193,6 @@ const ProductTranslation = () => {
 				name: translatedFields.find((field) => field.key === "name")?.translatedValue,
 				description: translatedFields.find((field) => field.key === "description")?.translatedValue,
 				contents: quillEditor?.getContents()?.ops,
-				options: translatedOptions.map((option) => ({
-					optionId: option.optionId,
-					name: option.translatedName,
-					values: option.values.map((value) => ({
-						valueId: value.valueId,
-						value: value.translatedValue,
-					})),
-				})),
 			};
 
 			await authClient.post(`/products/${productId}/approve`);
