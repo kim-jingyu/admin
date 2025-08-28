@@ -1,6 +1,7 @@
 import { Column } from "components/Table/Simple";
 import { formatDateTime } from "components/Table/Simple/presets";
 import { SettlementStatusToKo } from "enum/settlement-status.enum";
+import { formatJPY, formatKRW } from "utils/currencyUtil";
 
 export const settlementColumns: Column[] = [
 	{
@@ -28,31 +29,37 @@ export const settlementColumns: Column[] = [
 		field: "totalAmount",
 		label: "매출 합계(¥)",
 		visible: true,
+		render: (value: string) => formatJPY(value),
 	},
 	{
 		field: "platformCommission",
 		label: "플랫폼 수수료(¥)",
 		visible: true,
+		render: (value: string) => formatJPY(value),
 	},
 	{
 		field: "pgFee",
 		label: "결제대행사 수수료(¥)",
 		visible: true,
+		render: (value: string) => formatJPY(value),
 	},
 	{
 		field: "netAmount",
 		label: "엔화 정산 금액(¥)",
 		visible: true,
+		render: (value: string) => formatJPY(value),
 	},
 	{
 		field: "netAmountKrw",
 		label: "원화 정산 금액(₩)",
 		visible: true,
+		render: (value: string) => formatKRW(value),
 	},
 	{
 		field: "exchangeRate",
 		label: "기준 환율(₩)",
 		visible: true,
+		render: (value: string) => formatKRW(value),
 	},
 	{
 		field: "yearMonth",
