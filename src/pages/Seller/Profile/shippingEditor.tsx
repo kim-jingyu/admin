@@ -1,15 +1,17 @@
 import authClient from "apis/auth";
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
+import React, {useEffect, useState} from "react";
+import {useNavigate, useParams} from "react-router-dom";
+import {toast} from "react-toastify";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
+import IconButton from "../../../components/Form/Button/Icon";
+import papagoIcon from "../../../assets/logo/papago.png";
 
 const SellerShippingEditor = () => {
 	const [shippingPolicy, setShippingPolicy] = useState({
 		minimumOrderAmount: 0,
 		shippingFee: 0,
-		freeShippingThreshold: 0,
+		freeShippingThreshold: null,
 		estimatedDeliveryTime: "",
 		returnPeriod: 7,
 		returnConditions: "",
@@ -28,7 +30,7 @@ const SellerShippingEditor = () => {
 					setShippingPolicy({
 						minimumOrderAmount: policy.minimumOrderAmount || 0,
 						shippingFee: policy.shippingFee || 0,
-						freeShippingThreshold: policy.freeShippingThreshold || 0,
+						freeShippingThreshold: policy.freeShippingThreshold,
 						estimatedDeliveryTime: policy.estimatedDeliveryTime || "",
 						returnPeriod: policy.returnPeriod || 7,
 						returnConditions: policy.returnConditions || "",
@@ -86,7 +88,7 @@ const SellerShippingEditor = () => {
 				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">최소 주문 금액(엔)</label>
+							<label className="block text-sm font-medium text-gray-700">최소 주문 금액 (¥)</label>
 							<input
 								type="number"
 								name="minimumOrderAmount"
@@ -97,7 +99,7 @@ const SellerShippingEditor = () => {
 							/>
 						</div>
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">배송비(엔)</label>
+							<label className="block text-sm font-medium text-gray-700">배송비 (¥)</label>
 							<input
 								type="number"
 								name="shippingFee"
@@ -111,18 +113,51 @@ const SellerShippingEditor = () => {
 
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">무료 배송 기준(엔)</label>
-							<input
-								type="number"
-								name="freeShippingThreshold"
-								value={Math.trunc(shippingPolicy.freeShippingThreshold)}
-								onChange={handleChange}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-								min="0"
-							/>
+                            <label className="block text-sm font-medium text-gray-700">무료 배송 유무</label>
+                            <div className="flex items-center space-x-4">
+                                {["paid", "free"].map((type) => {
+                                    const isFree = type === "free";
+                                    return (
+                                        <label key={type} className="flex items-center space-x-1">
+                                            <input
+                                                type="radio"
+                                                name="shippingType"
+                                                value={type}
+                                                checked={isFree ? shippingPolicy.freeShippingThreshold !== null : shippingPolicy.freeShippingThreshold === null}
+                                                onChange={() =>
+                                                    setShippingPolicy((prev) => ({
+                                                        ...prev,
+                                                        freeShippingThreshold: isFree ? prev.freeShippingThreshold ?? 0 : null,
+                                                    }))
+                                                }
+                                            />
+                                            <span>{isFree ? "있음" : "없음"}</span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+
+                            {shippingPolicy.freeShippingThreshold !== null && (
+                                <div className="mt-2">
+                                    <label className="block text-sm font-medium text-gray-700">무료 배송 기준 금액 (¥)</label>
+                                    <input
+                                        type="number"
+                                        name="freeShippingThreshold"
+                                        value={Math.trunc(shippingPolicy.freeShippingThreshold)}
+                                        onChange={(e) =>
+                                            setShippingPolicy((prev) => ({
+                                                ...prev,
+                                                freeShippingThreshold: Number(e.target.value),
+                                            }))
+                                        }
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+                                        min="0"
+                                    />
+                                </div>
+                            )}
 						</div>
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">예상 배송 기간</label>
+							<label className="block text-sm font-medium text-gray-700">예상 배송 기간 (일)</label>
 							<input
 								type="text"
 								name="estimatedDeliveryTime"
@@ -148,14 +183,37 @@ const SellerShippingEditor = () => {
 						</div>
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">반품 조건</label>
-							<textarea
-								name="returnConditions"
-								value={shippingPolicy.returnConditions}
-								onChange={handleChange}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-								rows={3}
-								placeholder="예: 미개봉 상품에 한함"
-							/>
+                            <div className="relative px-2 py-1.5 flex justify-between items-center">
+                                <textarea
+                                    name="returnConditions"
+                                    value={shippingPolicy.returnConditions}
+                                    onChange={handleChange}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+                                    rows={3}
+                                    placeholder="예: 미개봉 상품에 한함"
+                                />
+                                <div className="absolute top-[4px] right-[6px]" onClick={(e) => {
+                                    e.stopPropagation();
+                                    e.preventDefault();
+                                    window.open(
+                                        shippingPolicy.returnConditions.length < 200
+                                            ? `https://papago.naver.com/?sk=ko&tk=ja&hn=0&st=${encodeURIComponent(shippingPolicy.returnConditions)}`
+                                            : "https://papago.naver.com/?sk=ko&tk=ja",
+                                        "newWindow",
+                                        "width=600, height=800, toolbar=no, menubar=no, scrollbars=no, resizable=no, location=no, directories=no, status=no",
+                                    );
+                                }}>
+                                    <IconButton
+                                        paddingClassName="p-[2px]"
+                                        classNames="align-sub"
+                                        onButtonClicked={() => {}}
+                                    >
+                                        <div className="size-6">
+                                            <img src={papagoIcon} alt="번역" className="w-6 h-6" />
+                                        </div>
+                                    </IconButton>
+                                </div>
+                            </div>
 						</div>
 					</div>
 
