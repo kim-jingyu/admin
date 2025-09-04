@@ -162,13 +162,13 @@ const SellerProfile = () => {
 									</div>
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">무료 배송 기준(엔)</label>
-										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.freeShippingThreshold)} 엔 이상</div>
+										<div className="text-gray-800">{profile.shippingPolicy.freeShippingThreshold ? `${formatCurrency(profile.shippingPolicy.freeShippingThreshold)}엔 이상` : '무료배송 없음'}</div>
 									</div>
 								</div>
 								<div className="space-y-4">
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">예상 배송 기간</label>
-										<div className="text-gray-800">{profile.shippingPolicy.estimatedDeliveryTime || "미설정"}</div>
+										<div className="text-gray-800">{profile.shippingPolicy.estimatedDeliveryTime || 10} 일</div>
 									</div>
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">반품 가능 기간</label>
