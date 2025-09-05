@@ -19,6 +19,7 @@ import { ProductStatusEnum } from "common/enums";
 import { STORE_DOMAIN } from "common/config";
 import { SellerSearchSelect } from "components/Search/seller-search";
 import {randomString} from "../../../utils/math";
+import {isPending} from "@reduxjs/toolkit";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -270,17 +271,23 @@ export default function ProductLists({ disableStatusFilter = false }) {
                         visible: true,
                         align: "center" as const,
                         render: (_value: any, _field: string, row: any) => {
+                            const isPending = row.status === ProductStatusEnum.PENDING;
                             const isSoldOutChecked = row.status === ProductStatusEnum.SOLD_OUT;
                             return (
                                 <button
                                     type="button"
+                                    disabled={isPending}
                                     onClick={async () => {
                                         const newValue = !isSoldOutChecked;
                                         await updateSoldOutStatus(newValue, row.id);
                                         setRefreshKey(randomString());
                                     }}
                                     className={`px-3 py-2 rounded-md font-semibold transition-colors ${
-                                        isSoldOutChecked ? "bg-red-400 text-white" : "bg-blue-200 text-blue-700"
+                                        isPending
+                                            ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
+                                            : isSoldOutChecked 
+                                                ? "bg-red-400 text-white"
+                                                : "bg-blue-200 text-blue-700"
                                     }`}
                                 >
                                     {isSoldOutChecked ? "품절" : "재고있음"}
