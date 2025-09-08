@@ -50,13 +50,6 @@ export const columns: Column[] = [
 		},
 	},
 	{
-		field: "isDisplayed",
-		label: "활성화",
-		visible: true,
-		render: formatBoolean,
-		align: "center",
-	},
-	{
 		field: "price",
 		label: "상품가",
 		visible: true,
