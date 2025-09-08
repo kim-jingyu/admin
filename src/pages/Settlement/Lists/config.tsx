@@ -1,7 +1,8 @@
-import { Column } from "components/Table/Simple";
-import { formatDateTime } from "components/Table/Simple/presets";
-import { SettlementStatusToKo } from "enum/settlement-status.enum";
-import { formatJPY, formatKRW } from "utils/currencyUtil";
+import {Column} from "components/Table/Simple";
+import {formatDateTime} from "components/Table/Simple/presets";
+import {SettlementStatusToKo} from "enum/settlement-status.enum";
+import {formatJPY, formatKRW} from "utils/currencyUtil";
+import {InputFormat} from "../../../components/Form/Input";
 
 export const settlementColumns: Column[] = [
 	{
@@ -59,6 +60,7 @@ export const settlementColumns: Column[] = [
 		field: "exchangeRate",
 		label: "기준 환율(₩)",
 		visible: true,
+        exchangeRateEdit: true,
 		render: (value: string) => formatKRW(value),
 	},
 	{
