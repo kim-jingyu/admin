@@ -83,7 +83,7 @@ const EditSellerProfile = () => {
 
 	const validateProfile = (profile) => {
 		if (!profile.name || profile.name.trim() === "") {
-			toast.warn("상호명(한국어)를 입력해 주세요.");
+			toast.warn("상호명를 입력해 주세요.");
 			return false;
 		}
         if (!isEditMode && (!profile.nameEn || profile.nameEn.trim() === "")) {
@@ -186,7 +186,7 @@ const EditSellerProfile = () => {
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						{/* 상호명 */}
 						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">상호명(한국어)</label>
+							<label className="block text-sm font-medium text-gray-700">상호명</label>
 							<input
 								type="text"
 								name="name"
@@ -198,7 +198,10 @@ const EditSellerProfile = () => {
 						</div>
                         {!isEditMode && (
                             <div className="space-y-2">
-                                <label className="block text-sm font-medium text-gray-700">상호명(영어)</label>
+                                <div className="flex items-center justify-start">
+                                    <label className="text-sm font-medium text-gray-700">상호명(영어)</label>
+                                    <span className="text-xs text-gray-500 ml-2">* 영어, 띄어쓰기 사용 가능</span>
+                                </div>
                                 <input
                                     type="text"
                                     name="nameEn"

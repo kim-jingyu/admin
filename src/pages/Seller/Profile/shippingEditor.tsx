@@ -90,7 +90,10 @@ const SellerShippingEditor = () => {
 				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">영어 상호명</label>
+                            <div className="flex items-center justify-start">
+                                <label className="text-sm font-medium text-gray-700">상호명(영어)</label>
+                                <span className="text-xs text-gray-500 ml-2">* 영어, 띄어쓰기 사용 가능</span>
+                            </div>
                             <input
                                 name="sellerName"
                                 value={shippingPolicy?.sellerName}
