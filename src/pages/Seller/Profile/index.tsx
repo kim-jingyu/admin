@@ -152,6 +152,10 @@ const SellerProfile = () => {
 						{profile.shippingPolicy ? (
 							<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 								<div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-medium text-gray-600">영어 상호명</label>
+                                        <div className="text-gray-800">{profile.shippingPolicy?.sellerName ?? '없음'}</div>
+                                    </div>
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">최소 주문 금액(엔)</label>
 										<div className="text-gray-800">{formatCurrency(profile.shippingPolicy.minimumOrderAmount)} 엔</div>
