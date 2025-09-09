@@ -18,6 +18,8 @@ import { AdminClient } from "apis/admin";
 import { ProductStatusEnum } from "common/enums";
 import { STORE_DOMAIN } from "common/config";
 import { SellerSearchSelect } from "components/Search/seller-search";
+import {randomString} from "../../../utils/math";
+import {isPending} from "@reduxjs/toolkit";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
@@ -178,59 +180,127 @@ export default function ProductLists({ disableStatusFilter = false }) {
 		}
 	}, []);
 
-	const columnInfosWithTask: Column[] = [
-		...(!location.pathname.includes("/all-version")
-			? [
-					{
-						field: "task",
-						label: "작업",
-						visible: true,
-						render: (_value: any, _field: string, row: any) => (
-							<IconButton
-								paddingClassName="px-2 py-1"
-								onButtonClicked={() =>
-									navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
-										state: {
-											from: location.pathname.includes("/approval") ? "approval" : "lists",
-										},
-									})
-								}
-							>
-								<div className="text-xs">상품번역</div>
-							</IconButton>
-						),
-						align: "center" as const,
-					},
-			  ]
-			: []),
-		{
-			field: "options",
-			label: "상품상세",
-			visible: true,
-			render: (_value: any, _field: string, row: any) => (
-				<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
-					<div className="text-xs">옵션상세</div>
-				</IconButton>
-			),
-			align: "center" as const,
-		},
-		...columns.map((info) => {
-			if (info.field === "name") {
-				return {
-					...info,
-					render: (value: any, field: string, row: any) => (
-						<div
-							className="cursor-pointer hover:text-blue-600"
-							onClick={() => window.open(`${STORE_DOMAIN}/product/${row.productId}`, "_blank")}
-						>
-							{ellipsisString(row.name, 14)}
-						</div>
-					),
-				};
-			}
-			return info;
-		}),
-	];
+    const columnInfosWithTask: Column[] = [
+        ...(!location.pathname.includes("/all-version")
+            ? [
+                {
+                    field: "task",
+                    label: "작업",
+                    visible: true,
+                    render: (_value: any, _field: string, row: any) => (
+                        <IconButton
+                            paddingClassName="px-2 py-1"
+                            onButtonClicked={() =>
+                                navigate(`${URI.PRODUCT_TRANSLATION_EDITOR}/${row.productId}`, {
+                                    state: {
+                                        from: location.pathname.includes("/approval") ? "approval" : "lists",
+                                    },
+                                })
+                            }
+                        >
+                            <div className="text-xs">상품번역</div>
+                        </IconButton>
+                    ),
+                    align: "center" as const,
+                },
+            ]
+            : []),
+        {
+            field: "options",
+            label: "상품상세",
+            visible: true,
+            render: (_value: any, _field: string, row: any) => (
+                <IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
+                    <div className="text-xs">옵션상세</div>
+                </IconButton>
+            ),
+            align: "center" as const,
+        },
+        ...columns.map((info) => {
+            if (info.field === "name") {
+                return {
+                    ...info,
+                    render: (value: any, field: string, row: any) => (
+                        <div
+                            className="cursor-pointer hover:text-blue-600"
+                            onClick={() => window.open(`${STORE_DOMAIN}/product/${row.productId}`, "_blank")}
+                        >
+                            {ellipsisString(row.name, 14)}
+                        </div>
+                    ),
+                };
+            }
+
+            // 'discountPrice' 필드 다음에 listOnlyColumns 삽입
+            if (info.field === "discountAmount" && location.pathname.includes("/lists")) {
+                return [
+                    info,
+                    {
+                        field: "productDisplay",
+                        label: "상품활성화",
+                        visible: true,
+                        align: "center" as const,
+                        render: (value: any, _field: string, row: any) => {
+                            const isPending = row.status === ProductStatusEnum.PENDING;
+                            const isDisplayChecked = row.status === ProductStatusEnum.ON_SALE || row.isDisplayed;
+                            return (
+                                <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={async () => {
+                                        const newValue = !isDisplayChecked;
+                                        await updateActiveStatus(newValue, row.id);
+                                        setRefreshKey(randomString());
+                                    }}
+                                    className={`px-3 py-2 rounded-md font-semibold transition-colors ${
+                                        isPending
+                                            ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
+                                            : isDisplayChecked
+                                                ? "bg-pink-400 text-white"
+                                                : "bg-gray-200 text-gray-700"
+                                    }`}
+                                >
+                                    {isPending ? "승인대기" : isDisplayChecked ? "활성화됨" : "비활성화됨"}
+                                </button>
+                            );
+                        },
+                    },
+                    {
+                        field: "soldOut",
+                        label: "상품재고상태",
+                        visible: true,
+                        align: "center" as const,
+                        render: (_value: any, _field: string, row: any) => {
+                            const isPending = row.status === ProductStatusEnum.PENDING;
+                            const isSoldOutChecked = row.status === ProductStatusEnum.SOLD_OUT;
+                            return (
+                                <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={async () => {
+                                        const newValue = !isSoldOutChecked;
+                                        await updateSoldOutStatus(newValue, row.id);
+                                        setRefreshKey(randomString());
+                                    }}
+                                    className={`px-3 py-2 rounded-md font-semibold transition-colors ${
+                                        isPending
+                                            ? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
+                                            : isSoldOutChecked 
+                                                ? "bg-red-400 text-white"
+                                                : "bg-blue-200 text-blue-700"
+                                    }`}
+                                >
+                                    {isSoldOutChecked ? "품절" : "재고있음"}
+                                </button>
+                            );
+                        },
+                    },
+                ];
+            }
+
+            return info;
+        }).flat(), // 수정: map 결과를 평평하게 펼치기
+    ];
 
 	const parseOptions = (rawData: any[]) => {
 		const result: Record<string, any[]> = {};

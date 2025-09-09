@@ -12,6 +12,7 @@ import { ShapeImagePreview } from "utils/components/shape-profile-preview";
 const EditSellerProfile = () => {
 	const [profile, setProfile] = useState({
 		name: "",
+        nameEn: "",
 		businessLicense: "",
 		description: "",
 		logoUrl: "",
@@ -82,7 +83,11 @@ const EditSellerProfile = () => {
 
 	const validateProfile = (profile) => {
 		if (!profile.name || profile.name.trim() === "") {
-			toast.warn("상호명을 입력해 주세요.");
+			toast.warn("상호명를 입력해 주세요.");
+			return false;
+		}
+        if (!isEditMode && (!profile.nameEn || profile.nameEn.trim() === "")) {
+			toast.warn("상호명(영어)를 입력해 주세요.");
 			return false;
 		}
 		if (!profile.businessNumber || profile.businessNumber.trim() === "") {
@@ -186,11 +191,27 @@ const EditSellerProfile = () => {
 								type="text"
 								name="name"
 								value={profile.name}
-								placeholder="없음"
+								placeholder="파인애플 샤베트"
 								onChange={handleChange}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 							/>
 						</div>
+                        {!isEditMode && (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-start">
+                                    <label className="text-sm font-medium text-gray-700">상호명(영어)</label>
+                                    <span className="text-xs text-gray-500 ml-2">* 영어, 띄어쓰기 사용 가능</span>
+                                </div>
+                                <input
+                                    type="text"
+                                    name="nameEn"
+                                    value={profile.nameEn}
+                                    placeholder="Pineapple Sherbet"
+                                    onChange={handleChange}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+                                />
+                            </div>
+                        )}
 						{/* 사업자 등록번호 */}
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">사업자 등록번호</label>
