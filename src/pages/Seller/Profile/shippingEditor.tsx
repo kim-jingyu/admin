@@ -15,6 +15,7 @@ const SellerShippingEditor = () => {
 		estimatedDeliveryTime: "",
 		returnPeriod: 7,
 		returnConditions: "",
+        sellerName: "",
 	});
 	const [hasPolicy, setHasPolicy] = useState<boolean | null>(null); // 정책 존재 여부
 	const [loading, setLoading] = useState(true);
@@ -34,6 +35,7 @@ const SellerShippingEditor = () => {
 						estimatedDeliveryTime: policy.estimatedDeliveryTime || "",
 						returnPeriod: policy.returnPeriod || 7,
 						returnConditions: policy.returnConditions || "",
+                        sellerName: policy.sellerName || "",
 					});
 					setHasPolicy(true);
 				} else {
@@ -87,6 +89,18 @@ const SellerShippingEditor = () => {
 				<PageTitle>{hasPolicy ? "배송 정보 수정" : "배송 정보 설정"}</PageTitle>
 				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-start">
+                                <label className="text-sm font-medium text-gray-700">상호명(영어)</label>
+                                <span className="text-xs text-gray-500 ml-2">* 영어, 띄어쓰기 사용 가능</span>
+                            </div>
+                            <input
+                                name="sellerName"
+                                value={shippingPolicy?.sellerName}
+                                onChange={handleChange}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+                            />
+                        </div>
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">최소 주문 금액 (¥)</label>
 							<input
