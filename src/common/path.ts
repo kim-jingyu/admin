@@ -9,7 +9,6 @@ export const URI = {
 	INFLUENCER_EDITOR: "/influencer/editor",
 	INFLUENCER_PRODUCT_LIST: "/influencer/product/list",
 	INFLUENCER_PRODUCT_EDITOR: "/influencer/product/editor",
-	INFLUENCER_SPONSOR_LIST: "/influencer/sponsor/list",
 
 	CATEGORY_LIST: "/category/list",
 	BANNER_LIST: "/promotion/banner",

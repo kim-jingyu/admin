@@ -15,6 +15,8 @@ import Modal from "components/Modal";
 import Button from "components/Form/Button";
 import {commonClient} from "../../apis/common";
 import Select, {SelectItem} from "components/Form/Select";
+import Input from "../../components/Form/Input";
+import {randomString} from "../../utils/math";
 
 interface InfluencerSearchRequest {
 	[key: string]: string | string[] | undefined;
@@ -108,6 +110,30 @@ const InfluencerList = () => {
             });
             toast.success("협찬 상품 배송이 등록되었습니다.");
             setShipInfluencerSponsorProductModal(false);
+            setRefreshKey(randomString());
+            setProductInputFilters({
+                productName: "",
+            })
+            setInputFilters({
+                influencerId: "",
+                referralCode: "",
+                name: "",
+            });
+            setSearchFilters({
+                influencerId: "",
+                referralCode: "",
+                name: "",
+            });
+            setForm({
+                influencerId: "",
+                productId: "",
+                quantity: "",
+                phoneNumber: "",
+                shippingAddress: "",
+                shippingAddressDetail: "",
+                shippingAddressZipCode: "",
+            });
+            setSelectedProduct(null);
         } catch (err) {
             toast.error("등록 중 오류가 발생했습니다.");
         } finally {
@@ -252,6 +278,8 @@ const InfluencerList = () => {
 							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
 						/>
 					</div>
+                </div>
+                <div className="flex justify-end space-x-2 mb-1">
                     <Button onButtonClicked={() => setShipInfluencerSponsorProductModal(true)}>인플루언서 협찬 상품 배송</Button>
                 </div>
 				{/* <GeneralTaskList columnInfos={columnInfosWithTask} randomKeyExternal={refreshKey}></GeneralTaskList> */}
@@ -297,73 +325,110 @@ const InfluencerList = () => {
 				</Modal>
 			)}
             {shipInfluencerSponsorProductModal && (
-                <Modal title="인플루언서 협찬 상품 배송" onClose={() => setShipInfluencerSponsorProductModal(false)}>
-                    <div className="p-4 space-y-4">
-                        <input
-                            name="influencerId"
-                            value={selectedInfluencerId}
-                            onChange={handleChange}
-                            placeholder="인플루언서 ID"
-                            className="w-full border p-2 rounded"
-                        />
-                        <input
-                            name="productName"
-                            value={productInputFilters?.productName}
-                            onChange={(e) => setProductInputFilters({ ...productInputFilters, productName: e.target.value })}
-                            placeholder="상품 이름 검색"
-                            className="w-full border p-2 rounded"
-                        />
-                        <Select
-                            upperLabel="상품 선택"
-                            items={productOptions}
-                            selectedItem={selectedProduct}
-                            onChange={(item) => setSelectedProduct(item)}
-                        />
-                        <input
-                            name="quantity"
-                            type="number"
-                            value={form.quantity}
-                            onChange={handleChange}
-                            placeholder="수량"
-                            className="w-full border p-2 rounded"
-                        />
-                        <input
-                            name="phoneNumber"
-                            value={form.phoneNumber}
-                            onChange={handleChange}
-                            placeholder="전화번호"
-                            className="w-full border p-2 rounded"
-                        />
-                        <input
-                            name="shippingAddress"
-                            value={form.shippingAddress}
-                            onChange={handleChange}
-                            placeholder="주소"
-                            className="w-full border p-2 rounded"
-                        />
-                        <input
-                            name="shippingAddressDetail"
-                            value={form.shippingAddressDetail}
-                            onChange={handleChange}
-                            placeholder="상세 주소"
-                            className="w-full border p-2 rounded"
-                        />
-                        <input
-                            name="shippingAddressZipCode"
-                            value={form.shippingAddressZipCode}
-                            onChange={handleChange}
-                            placeholder="우편번호"
-                            className="w-full border p-2 rounded"
-                        />
+                <Modal
+                    title="인플루언서 협찬 상품 배송"
+                    onClose={() => setShipInfluencerSponsorProductModal(false)}
+                >
+                    <div className="p-6 space-y-5">
+                        {/* 인플루언서 ID */}
+                        <div className="flex flex-col gap-1">
+                            <label className="text-sm font-medium text-gray-700">인플루언서 ID</label>
+                            <Input
+                                name="influencerId"
+                                value={selectedInfluencerId}
+                                placeholder="인플루언서 ID"
+                                disabled={true}
+                            />
+                        </div>
 
-                        <div className="flex justify-end gap-2">
-                            <button onClick={() => setShipInfluencerSponsorProductModal(false)} className="px-4 py-2 border rounded">
+                        {/* 상품 검색 */}
+                        <div className="flex flex-col gap-1">
+                            <div>
+                                <label className="text-sm font-medium text-gray-700">상품 검색</label>
+                                <input
+                                    name="productName"
+                                    value={productInputFilters?.productName}
+                                    onChange={(e) =>
+                                        setProductInputFilters({ ...productInputFilters, productName: e.target.value })
+                                    }
+                                    placeholder="상품 이름을 입력하세요"
+                                    className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-sm font-medium text-gray-700">상품 선택</label>
+                                <Select
+                                    upperLabel={null}
+                                    items={productOptions}
+                                    selectedItem={selectedProduct}
+                                    onChange={(item) => setSelectedProduct(item)}
+                                />
+                            </div>
+                        </div>
+
+                        {/* 수량 */}
+                        <div className="flex flex-col gap-1">
+                            <label className="text-sm font-medium text-gray-700">수량</label>
+                            <input
+                                name="quantity"
+                                type="number"
+                                value={form.quantity}
+                                onChange={handleChange}
+                                placeholder="수량 입력"
+                                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                            />
+                        </div>
+
+                        {/* 연락처 */}
+                        <div className="flex flex-col gap-1">
+                            <label className="text-sm font-medium text-gray-700">전화번호</label>
+                            <input
+                                name="phoneNumber"
+                                value={form.phoneNumber}
+                                onChange={handleChange}
+                                placeholder="01012345678"
+                                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                            />
+                        </div>
+
+                        {/* 주소 */}
+                        <div className="flex flex-col gap-1">
+                            <label className="text-sm font-medium text-gray-700">주소</label>
+                            <input
+                                name="shippingAddress"
+                                value={form.shippingAddress}
+                                onChange={handleChange}
+                                placeholder="주소"
+                                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                            />
+                            <input
+                                name="shippingAddressDetail"
+                                value={form.shippingAddressDetail}
+                                onChange={handleChange}
+                                placeholder="상세 주소"
+                                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                            />
+                            <input
+                                name="shippingAddressZipCode"
+                                value={form.shippingAddressZipCode}
+                                onChange={handleChange}
+                                placeholder="우편번호"
+                                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                            />
+                        </div>
+
+                        {/* 버튼 */}
+                        <div className="flex justify-end gap-3 pt-4 border-t">
+                            <button
+                                onClick={() => setShipInfluencerSponsorProductModal(false)}
+                                className="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition"
+                            >
                                 취소
                             </button>
                             <button
                                 onClick={handleSubmit}
                                 disabled={loading}
-                                className="px-4 py-2 bg-blue-500 text-white rounded"
+                                className="px-4 py-2 rounded-lg bg-blue-500 text-white font-medium hover:bg-blue-600 disabled:opacity-50 transition"
                             >
                                 {loading ? "저장 중..." : "등록"}
                             </button>
