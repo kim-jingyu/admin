@@ -138,35 +138,35 @@ const CancelManagementPage = () => {
 	}, [selectedIds]);
 
 	const submitRefund = useCallback(async () => {
-		if (!window.confirm("환불 요청 처리를 진행하시겠습니까?")) return;
+		if (!window.confirm("취소 요청 처리를 진행하시겠습니까?")) return;
 		try {
 			await authClient.patch("/order-items/cancel/refund-approve", {
 				orderItemIds: selectedIds,
 				refundAccount,
 			});
 			console.log("[CancelManagementPage] Refund requested for orderItemIds:", selectedIds);
-			alert("환불 요청 처리 완료");
+			alert("취소 요청 처리 완료");
 			setShowRefundModal(false);
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error("[CancelManagementPage] Failed to request refund:", err);
-			alert("환불 요청 처리 실패");
+			alert("취소 요청 처리 실패");
 		}
 	}, [selectedIds, refundAccount]);
 
 	const handleOpenRefundComplete = useCallback(async () => {
 		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
-		if (!window.confirm("환불 완료 처리하시겠습니까?")) return;
+		if (!window.confirm("취소 완료 처리하시겠습니까?")) return;
 		try {
 			await authClient.patch("/order-items/cancel/refund-complete", {
 				orderItemIds: selectedIds,
 			});
 			console.log("[CancelManagementPage] Refund completed for orderItemIds:", selectedIds);
-			alert("환불 완료 처리됨");
+			alert("취소 완료 처리됨");
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error("[CancelManagementPage] Failed to complete refund:", err);
-			alert("환불 완료 처리 실패");
+			alert("취소 완료 처리 실패");
 		}
 	}, [selectedIds]);
 
@@ -230,10 +230,10 @@ const CancelManagementPage = () => {
 
 				<div className="flex gap-2 mb-4">
 					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundApprove}>
-						환불 요청 처리
+						취소 요청 처리
 					</button>
 					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundComplete}>
-						환불 완료 처리
+						취소 완료 처리
 					</button>
 					<button className="bg-green-500 text-white px-4 py-2 rounded" onClick={handleOpenChangeReason}>
 						취소 사유 변경 처리
@@ -268,7 +268,7 @@ const CancelManagementPage = () => {
 						<p>상품명: {selectedDetailItem.product?.name}</p>
 						<p>운송장: {selectedDetailItem.trackingNumber || "-"}</p>
 						<p>택배사: {selectedDetailItem.shippingCompany || "-"}</p>
-						<p>환불 계좌: {selectedDetailItem.refundAccount || "-"}</p>
+						<p>취소 계좌: {selectedDetailItem.refundAccount || "-"}</p>
 						<hr />
 						<h3 className="font-semibold">변경 이력</h3>
 						{actions.length > 0 ? (
@@ -300,16 +300,16 @@ const CancelManagementPage = () => {
 			)}
 
 			{showRefundModal && (
-				<Modal title="환불 요청 처리" onClose={() => setShowRefundModal(false)}>
+				<Modal title="취소 요청 처리" onClose={() => setShowRefundModal(false)}>
 					<div className="p-4 space-y-4">
-						<p>환불 계좌 (선택)</p>
+						<p>취소 계좌 (선택)</p>
 						<input
 							className="w-full border p-2 rounded"
 							placeholder="우리은행 1234567890"
 							value={refundAccount}
 							onChange={(e) => setRefundAccount(e.target.value)}
 						/>
-						<Button onButtonClicked={submitRefund}>환불 요청 처리</Button>
+						<Button onButtonClicked={submitRefund}>취소 요청 처리</Button>
 					</div>
 				</Modal>
 			)}
