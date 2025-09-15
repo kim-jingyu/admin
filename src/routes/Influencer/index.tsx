@@ -6,6 +6,7 @@ import InfluencerEditor from "pages/Influencer/influencerEditor";
 import InfluencerList from "pages/Influencer/influencerList";
 import InfluencerProductList from "pages/Influencer/influencerProductList";
 import InfluencerProductEditor from "pages/Influencer/influencerProductEditor";
+import InfluencerSponsorshipProductList from "pages/Influencer/InfluencerSponsorshipProductList";
 
 export default () => (
     <Routes>
@@ -18,6 +19,9 @@ export default () => (
             <Route path="editor" element={<InfluencerProductEditor/>}>
                 <Route path=":influencerProductId" element={<InfluencerProductEditor/>}></Route>
             </Route>
+        </Route>
+        <Route path="/sponsor">
+            <Route path={URI.LIST} element={<InfluencerSponsorshipProductList/>}></Route>
         </Route>
     </Routes>
 );
