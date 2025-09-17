@@ -59,6 +59,7 @@ const InfluencerList = () => {
     const [loading, setLoading] = useState(false);
     const [productOptions, setProductOptions] = useState<SelectItem[]>([]);
     const [selectedProduct, setSelectedProduct] = useState<SelectItem | null>(null);
+    const [selectedInfluencerName, setSelectedInfluencerName] = useState<string>('');
 
 	const debouncedSetSearchFilters = useMemo(
 		() =>
@@ -107,6 +108,7 @@ const InfluencerList = () => {
                 productId: Number(form.productId),
                 quantity: Number(form.quantity),
                 influencerId: selectedInfluencerId,
+                recipientName: selectedInfluencerName,
             });
             toast.success("협찬 상품 배송이 등록되었습니다.");
             setShipInfluencerSponsorProductModal(false);
@@ -220,6 +222,7 @@ const InfluencerList = () => {
                         setSelectedInfluencerId((prev) =>
                             e.target.checked ? row.influencerId : "",
                         );
+                        setSelectedInfluencerName(row.name ?? '');
                     }}
                 />
             ),
@@ -338,6 +341,16 @@ const InfluencerList = () => {
                                 value={selectedInfluencerId}
                                 placeholder="인플루언서 ID"
                                 disabled={true}
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                            <label className="text-sm font-medium text-gray-700">인플루언서 이름</label>
+                            <Input
+                                name="recipientName"
+                                value={selectedInfluencerName}
+                                placeholder="인플루언서 이름"
+                                onChange={(value) => setSelectedInfluencerName(value)}
                             />
                         </div>
 
