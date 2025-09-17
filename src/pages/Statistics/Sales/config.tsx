@@ -27,11 +27,6 @@ export const columns: Column[] = [
     visible: true,
   },
   {
-    field: "buyersCount",
-    label: "구매자 수",
-    visible: true,
-  },
-  {
     field: "repurchaseCount",
     label: "재구매 수",
     visible: true,
