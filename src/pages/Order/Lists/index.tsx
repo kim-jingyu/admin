@@ -188,11 +188,11 @@ const OrderListPage = () => {
 					break;
 
 				case OrderItemStatus.CANCELED_PENDING:
-					await patchAndAlert("/order-items/cancel/refund-approve", { orderItemIds: [orderItemId] }, "취소 승인 요청이 처리되었습니다.");
+					await patchAndAlert("/order-items/cancel/refund-approve", { orderItemId: orderItemId }, "취소 승인 요청이 처리되었습니다.");
 					break;
 
 				case OrderItemStatus.CANCELED:
-					await patchAndAlert("/order-items/cancel/refund-complete", { orderItemIds: [orderItemId] }, "취소 완료되었습니다.");
+					await patchAndAlert("/order-items/cancel/refund-complete", { orderItemId: orderItemId }, "취소 완료되었습니다.");
 					break;
 
 				case OrderItemStatus.RETURN_REQUESTED:
@@ -208,7 +208,7 @@ const OrderListPage = () => {
 					break;
 
 				case OrderItemStatus.RETURNED:
-					await patchAndAlert("/order-items/return/complete", { orderItemIds: [orderItemId] }, "반품 완료되었습니다.");
+					await patchAndAlert("/order-items/return/refund-complete", { orderItemId: orderItemId }, "반품 완료되었습니다.");
 					break;
 
 				case OrderItemStatus.CONFIRMED:

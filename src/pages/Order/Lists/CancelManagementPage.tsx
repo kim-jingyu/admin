@@ -12,10 +12,11 @@ import Button from "components/Form/Button";
 import { randomString } from "utils/math";
 import Checkbox from "components/Form/Checkbox";
 import { ShippingCompanyType } from "common/constant";
+import Input from "../../../components/Form/Input";
 
 const CancelManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
-	const [selectedIds, setSelectedIds] = useState<number[]>([]);
+	const [selectedId, setSelectedId] = useState<number | null>(null);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
 	const [showDetailModal, setShowDetailModal] = useState(false);
@@ -31,6 +32,8 @@ const CancelManagementPage = () => {
 	const [shippingCompanyType, setShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 	const [triggerDownload, setTriggerDownload] = useState(false);
+    const [refundAmount, setRefundAmount] = useState<string | null>(null);
+    const [showRefundAmountModal, setShowRefundAmountModal] = useState(false);
 
 	// Memoize RANGE_PICKER_OPTIONS
 	const RANGE_PICKER_OPTIONS = useMemo(
@@ -64,7 +67,11 @@ const CancelManagementPage = () => {
 	);
 
 	const onCheckboxChanged = useCallback((checked: boolean, id: number) => {
-		setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((i) => i !== id)));
+		if (checked) {
+            setSelectedId(id);
+        } else {
+            setSelectedId(null);
+        }
 	}, []);
 
 	const openDetailModal = useCallback(async (row: any) => {
@@ -89,7 +96,7 @@ const CancelManagementPage = () => {
 				render: (_value: any, _field: string, row: any) => (
 					<div className="flex items-center space-x-1.5">
 						<Checkbox
-							checked={selectedIds.includes(row.orderItemId)}
+							checked={selectedId === row.orderItemId}
 							onChange={(checked) => onCheckboxChanged(checked, row.orderItemId)}
 						/>
 						<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
@@ -101,7 +108,7 @@ const CancelManagementPage = () => {
 			},
 			...columns,
 		],
-		[selectedIds, openDetailModal, onCheckboxChanged]
+		[selectedId, onCheckboxChanged, openDetailModal]
 	);
 
 	// Fetch sellers
@@ -127,24 +134,23 @@ const CancelManagementPage = () => {
 		fetchSellers();
 	}, []);
 
-	// Clear selectedIds on refresh
+	// Clear selectedId on refresh
 	useEffect(() => {
-		setSelectedIds([]);
+		setSelectedId(null);
+        setRefundAmount(null);
 	}, [refreshKey]);
 
 	const handleOpenRefundApprove = useCallback(() => {
-		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
+		if (!selectedId) return alert("주문을 선택하세요.");
 		setShowRefundModal(true);
-	}, [selectedIds]);
+	}, [selectedId]);
 
 	const submitRefund = useCallback(async () => {
 		if (!window.confirm("취소 요청 처리를 진행하시겠습니까?")) return;
 		try {
 			await authClient.patch("/order-items/cancel/refund-approve", {
-				orderItemIds: selectedIds,
-				refundAccount,
+				orderItemId: selectedId,
 			});
-			console.log("[CancelManagementPage] Refund requested for orderItemIds:", selectedIds);
 			alert("취소 요청 처리 완료");
 			setShowRefundModal(false);
 			setRefreshKey(randomString());
@@ -152,37 +158,40 @@ const CancelManagementPage = () => {
 			console.error("[CancelManagementPage] Failed to request refund:", err);
 			alert("취소 요청 처리 실패");
 		}
-	}, [selectedIds, refundAccount]);
+	}, [selectedId]);
 
 	const handleOpenRefundComplete = useCallback(async () => {
-		if (selectedIds.length === 0) return alert("주문을 선택하세요.");
+		if (!selectedId) return alert("주문을 선택하세요.");
+        if (!refundAmount || isNaN(Number(refundAmount)) || Number(refundAmount) <= 0) {
+            return alert("유효한 취소 금액을 입력하세요.");
+        }
 		if (!window.confirm("취소 완료 처리하시겠습니까?")) return;
 		try {
 			await authClient.patch("/order-items/cancel/refund-complete", {
-				orderItemIds: selectedIds,
+				orderItemId: selectedId,
+                refundAmount: Number(refundAmount),
 			});
-			console.log("[CancelManagementPage] Refund completed for orderItemIds:", selectedIds);
 			alert("취소 완료 처리됨");
 			setRefreshKey(randomString());
+            setShowRefundAmountModal(false);
 		} catch (err) {
 			console.error("[CancelManagementPage] Failed to complete refund:", err);
 			alert("취소 완료 처리 실패");
 		}
-	}, [selectedIds]);
+	}, [refundAmount, selectedId]);
 
 	const handleOpenChangeReason = useCallback(() => {
-		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
+		if (!selectedId) return alert("주문을 선택하세요.");
 		setCancelReason("CHANGE_OF_MIND");
 		setShowReasonModal(true);
-	}, [selectedIds]);
+	}, [selectedId]);
 
 	const submitChangeReason = useCallback(async () => {
 		try {
 			await authClient.patch("/order-items/cancel/change-reason", {
-				orderItemId: selectedIds[0],
+				orderItemId: selectedId,
 				reason: cancelReason,
 			});
-			console.log("[CancelManagementPage] Reason changed for orderItemId:", selectedIds[0]);
 			alert("사유 변경 완료");
 			setShowReasonModal(false);
 			setRefreshKey(randomString());
@@ -190,21 +199,20 @@ const CancelManagementPage = () => {
 			console.error("[CancelManagementPage] Failed to change reason:", err);
 			alert("사유 변경 실패");
 		}
-	}, [selectedIds, cancelReason]);
+	}, [selectedId, cancelReason]);
 
 	const handleOpenWithdraw = useCallback(() => {
-		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
+        if (!selectedId) return alert("주문을 선택하세요.");
 		setWithdrawReason("");
 		setShowWithdrawModal(true);
-	}, [selectedIds]);
+	}, [selectedId]);
 
 	const submitWithdraw = useCallback(async () => {
 		try {
 			await authClient.patch("/order-items/cancel/withdraw", {
-				orderItemId: selectedIds[0],
+				orderItemId: selectedId,
 				reason: withdrawReason,
 			});
-			console.log("[CancelManagementPage] Withdraw processed for orderItemId:", selectedIds[0]);
 			alert("취소 철회 완료");
 			setShowWithdrawModal(false);
 			setRefreshKey(randomString());
@@ -212,7 +220,7 @@ const CancelManagementPage = () => {
 			console.error("[CancelManagementPage] Failed to process withdraw:", err);
 			alert("취소 철회 실패");
 		}
-	}, [selectedIds, withdrawReason]);
+	}, [selectedId, withdrawReason]);
 
 	const downloadUrl = useMemo(() => {
 			const params = new URLSearchParams();
@@ -232,7 +240,10 @@ const CancelManagementPage = () => {
 					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundApprove}>
 						취소 요청 처리
 					</button>
-					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={handleOpenRefundComplete}>
+					<button className="bg-blue-500 text-white px-4 py-2 rounded" onClick={() => {
+                        if (!selectedId) return alert("주문을 선택하세요.");
+                        setShowRefundAmountModal(true)
+                    }}>
 						취소 완료 처리
 					</button>
 					<button className="bg-green-500 text-white px-4 py-2 rounded" onClick={handleOpenChangeReason}>
@@ -374,6 +385,15 @@ const CancelManagementPage = () => {
 					</div>
 				</Modal>
 			)}
+
+            {showRefundAmountModal && (
+                <Modal title={'취소 금액 입력'} onClose={() => setShowRefundAmountModal(false)}>
+                    <div className="p-4 space-y-4">
+                        <Input label="취소 금액" value={refundAmount ?? ''} onChange={(value) => setRefundAmount(value)} />
+                        <Button onButtonClicked={() => handleOpenRefundComplete()}>취소 완료</Button>
+                    </div>
+                </Modal>
+            )}
 		</Card>
 	);
 };
