@@ -61,7 +61,8 @@ const InfluencerSponsorshipProductList = () => {
 		{ field: 'influencerId', label: '인플루언서ID', visible: true, creatable: false, editable: false },
 		{ field: 'productId', label: '상품ID', visible: true, creatable: false, editable: false },
         { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false },
-		{ field: 'recipientName', label: '수령인', visible: true, creatable: false, editable: false },
+		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
+		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
 		{ field: 'phoneNumber', label: '연락처', visible: true, creatable: false, editable: false },
 		{ field: 'shippingAddress', label: '주소', visible: true, creatable: false, editable: false },
 		{ field: 'shippingAddressDetail', label: '상세주소', visible: true, creatable: false, editable: false },
@@ -177,7 +178,7 @@ const InfluencerSponsorshipProductList = () => {
 						<input
 							value={inputFilters.recipientName}
 							onChange={(e) => setInputFilters((prev) => ({ ...prev, recipientName: e.target.value }))}
-							placeholder="수령인"
+							placeholder="수령인(한자)"
 							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
 						/>
 						<input

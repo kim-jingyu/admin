@@ -17,6 +17,7 @@ import {commonClient} from "../../apis/common";
 import Select, {SelectItem} from "components/Form/Select";
 import Input from "../../components/Form/Input";
 import {randomString} from "../../utils/math";
+import {AxiosError} from "axios";
 
 interface InfluencerSearchRequest {
 	[key: string]: string | string[] | undefined;
@@ -43,6 +44,7 @@ const InfluencerList = () => {
 	const [searchFilters, setSearchFilters] = useState<InfluencerSearchRequest>();
 	const [deleteInfluencerPrompt, setDeleteInfluencerPrompt] = useState(false);
 	const [shipInfluencerSponsorProductModal, setShipInfluencerSponsorProductModal] = useState(false);
+	const [influencerAddressModal, setInfluencerAddressModal] = useState(false);
 	const [inputValue, setInputValue] = useState('');
 	const [deleteTarget, setDeleteTarget] = useState<any>(null);
     const [selectedInfluencerId, setSelectedInfluencerId] = useState<string>();
@@ -56,11 +58,25 @@ const InfluencerList = () => {
         shippingAddressDetail: "",
         shippingAddressZipCode: "",
     });
+    const [addressForm, setAddressForm] = useState({
+        name: "",
+        huriName: "",
+        recipientEmail: "",
+        phoneNumber: "",
+        zipCode: "",
+        state: "",
+        city: "",
+        street: "",
+        address: "",
+    });
     const [loading, setLoading] = useState(false);
     const [productOptions, setProductOptions] = useState<SelectItem[]>([]);
     const [selectedProduct, setSelectedProduct] = useState<SelectItem | null>(null);
     const [selectedInfluencerName, setSelectedInfluencerName] = useState<string>('');
     const [selectedInfluencerHuriName, setSelectedInfluencerHuriName] = useState<string>('');
+    const [showZipCodeModal, setShowZipCodeModal] = useState(false);
+    const [zipCodeInput, setZipCodeInput] = useState('');
+    const [suggestions, setSuggestions] = useState<Array<{ zipCode: string; state: string; city: string; street: string }>>([]);
 
 	const debouncedSetSearchFilters = useMemo(
 		() =>
@@ -95,6 +111,16 @@ const InfluencerList = () => {
             setForm((prev) => ({ ...prev, productId: selectedProduct.data.productId }));
         }
     }, [selectedProduct]);
+
+    useEffect(() => {
+        if (!showZipCodeModal) return;
+        const timeout = setTimeout(() => {
+            if (zipCodeInput) {
+                searchAddress(zipCodeInput);
+            }
+        }, 500);
+        return () => clearTimeout(timeout);
+    }, [zipCodeInput, showZipCodeModal]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -139,7 +165,7 @@ const InfluencerList = () => {
             });
             setSelectedProduct(null);
         } catch (err) {
-            toast.error("등록 중 오류가 발생했습니다.");
+            toast.error('협찬 상품 배송 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
         } finally {
             setLoading(false);
         }
@@ -224,7 +250,6 @@ const InfluencerList = () => {
                         setSelectedInfluencerId((prev) =>
                             e.target.checked ? row.influencerId : "",
                         );
-                        setSelectedInfluencerName(row.name ?? '');
                     }}
                 />
             ),
@@ -252,6 +277,69 @@ const InfluencerList = () => {
 		setDeleteInfluencerPrompt(false);
 		setInputValue('');
 	};
+
+    const searchAddress = async (zipCode: string) => {
+        try {
+            const query = new URLSearchParams({ zipCode }).toString();
+            const res = await authClient.get(`/users/addresses/zip-code?${query}`);
+            const results = res.data.data;
+            setSuggestions(Array.isArray(results) ? results : [results]);
+        } catch {
+            setSuggestions([]);
+            alert("주소를 찾을 수 없습니다.");
+        }
+    };
+
+    const handleSuggestionClick = (item: { zipCode: string; state: string; city: string; street: string }) => {
+        setAddressForm((prev) => ({
+            ...prev,
+            zipCode: item.zipCode,
+            state: item.state,
+            city: item.city,
+            street: item.street,
+        }));
+        setShowZipCodeModal(false);
+        setSuggestions([]);
+    };
+
+    const enrollInfluencerAddress = async () => {
+      try {
+          const response = await authClient.post(`/influencers/address/${selectedInfluencerId}`, addressForm);
+
+          if (response.status === 201) {
+              toast.success("인플루언서 주소가 성공적으로 등록되었습니다.");
+              setRefreshKey(randomString());
+              setInfluencerAddressModal(false);
+          }
+      } catch(e) {
+          if (e instanceof AxiosError) {
+              console.error(e.message);
+              toast.error('인플루언서 주소 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
+          }
+      }
+    };
+
+    const openInfluencerSponsor = async () => {
+      try {
+          const response = await authClient.get(`/influencers/address/${selectedInfluencerId}`);
+          const data = response?.data?.data;
+          setForm({
+              ...form,
+              phoneNumber: data.phoneNumber,
+              shippingAddressZipCode: data.zipCode,
+              shippingAddress: `${data.state} ${data.city} ${data.street}`,
+              shippingAddressDetail: data.address,
+              quantity: '1',
+          })
+          setSelectedInfluencerName(data.name);
+          setSelectedInfluencerHuriName(data.huriName);
+          setShipInfluencerSponsorProductModal(true);
+      } catch(e) {
+          if (e instanceof AxiosError) {
+              console.error(e.message);
+          }
+      }
+    };
 
 	return (
 		<Card>
@@ -285,7 +373,8 @@ const InfluencerList = () => {
 					</div>
                 </div>
                 <div className="flex justify-end space-x-2 mb-1">
-                    <Button onButtonClicked={() => setShipInfluencerSponsorProductModal(true)}>인플루언서 협찬 상품 배송</Button>
+                    <Button onButtonClicked={() => openInfluencerSponsor()}>인플루언서 협찬 상품 배송</Button>
+                    <Button onButtonClicked={() => setInfluencerAddressModal(true)}>인플루언서 주소 등록</Button>
                 </div>
 				{/* <GeneralTaskList columnInfos={columnInfosWithTask} randomKeyExternal={refreshKey}></GeneralTaskList> */}
 
@@ -420,6 +509,13 @@ const InfluencerList = () => {
                         <div className="flex flex-col gap-1">
                             <label className="text-sm font-medium text-gray-700">주소</label>
                             <input
+                                name="shippingAddressZipCode"
+                                value={form.shippingAddressZipCode}
+                                onChange={handleChange}
+                                placeholder="우편번호"
+                                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                            />
+                            <input
                                 name="shippingAddress"
                                 value={form.shippingAddress}
                                 onChange={handleChange}
@@ -431,13 +527,6 @@ const InfluencerList = () => {
                                 value={form.shippingAddressDetail}
                                 onChange={handleChange}
                                 placeholder="상세 주소"
-                                className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
-                            />
-                            <input
-                                name="shippingAddressZipCode"
-                                value={form.shippingAddressZipCode}
-                                onChange={handleChange}
-                                placeholder="우편번호"
                                 className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
                             />
                         </div>
@@ -458,6 +547,155 @@ const InfluencerList = () => {
                                 {loading ? "저장 중..." : "등록"}
                             </button>
                         </div>
+                    </div>
+                </Modal>
+            )}
+
+            {influencerAddressModal && (
+                <Modal title="인플루언서 주소 등록" onClose={() => setInfluencerAddressModal(false)}>
+                    <div className="p-4">
+                        <div className="space-y-4">
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">이름(한자)</label>
+                                <Input
+                                    name="name"
+                                    value={addressForm.name}
+                                    placeholder="이름(한자)"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, name: value }))}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">이름(후리가나)</label>
+                                <Input
+                                    name="huriName"
+                                    value={addressForm.huriName}
+                                    placeholder="이름(후리가나)"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, huriName: value }))}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">수신자 이메일</label>
+                                <Input
+                                    name="recipientEmail"
+                                    value={addressForm.recipientEmail}
+                                    placeholder="예) pineapple@39f.jp"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, recipientEmail: value }))}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">전화번호</label>
+                                <Input
+                                    name="phoneNumber"
+                                    value={addressForm.phoneNumber}
+                                    placeholder="예) 01012345678"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, phoneNumber: value }))}
+                                />
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">우편번호</label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        name="zipCode"
+                                        value={addressForm.zipCode}
+                                        placeholder="우편번호"
+                                        onChange={(value) => {
+                                            setAddressForm((prev) => ({ ...prev, zipCode: value }));
+                                            setZipCodeInput(value);
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowZipCodeModal(true);
+                                            setZipCodeInput(addressForm.zipCode);
+                                            if (addressForm.zipCode) searchAddress(addressForm.zipCode);
+                                        }}
+                                        className="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm rounded-lg"
+                                    >
+                                        우편번호 검색
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">주/도</label>
+                                <Input
+                                    name="state"
+                                    value={addressForm.state}
+                                    placeholder="예) 北海道"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, state: value }))}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">도시</label>
+                                <Input
+                                    name="city"
+                                    value={addressForm.city}
+                                    placeholder="예) 札幌市清田区"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, city: value }))}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">거리</label>
+                                <Input
+                                    name="street"
+                                    value={addressForm.street}
+                                    placeholder="예) 真栄"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, street: value }))}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                                <label className="text-sm font-medium text-gray-700">상세 주소</label>
+                                <Input
+                                    name="address"
+                                    value={addressForm.address}
+                                    placeholder="예) 304号室"
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, address: value }))}
+                                />
+                            </div>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-4 border-t">
+                            <button
+                                onClick={() => enrollInfluencerAddress()}
+                                className="px-4 py-2 border rounded"
+                            >
+                                등록
+                            </button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
+
+            {showZipCodeModal && (
+                <Modal title="우편번호 검색" onClose={() => { setShowZipCodeModal(false); setSuggestions([]); }}>
+                    <div className="p-6 space-y-6">
+                        <div className="flex items-center gap-4">
+                            <label className="block text-sm font-medium text-gray-700 w-24">우편번호 :</label>
+                            <input
+                                type="text"
+                                placeholder="우편번호"
+                                className="flex-1 p-2 border rounded-md focus:ring-2 focus:ring-blue-300 focus:outline-none text-sm"
+                                value={zipCodeInput}
+                                onChange={(e) => {
+                                    setZipCodeInput(e.target.value.replace(/[^0-9]/g, ''));
+                                    if (e.target.value.length === 7) searchAddress(e.target.value);
+                                }}
+                                maxLength={7}
+                            />
+                        </div>
+                        {suggestions.length > 0 && (
+                            <ul className="border border-gray-300 rounded-md divide-y">
+                                {suggestions.map((item, index) => (
+                                    <li
+                                        key={index}
+                                        onClick={() => handleSuggestionClick(item)}
+                                        className="p-3 cursor-pointer hover:bg-blue-50 hover:text-blue-700 transition font-medium text-sm"
+                                    >
+                                        <span className="font-medium">{item.zipCode}</span> - {item.state} {item.city} {item.street}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
                 </Modal>
             )}
