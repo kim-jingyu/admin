@@ -188,12 +188,12 @@ export default function ReturnExchangeBasePage({
 				refundAccount,
 			});
 			console.log("[ReturnExchangeBasePage] Refund requested for orderItemIds:", selectedIds);
-			alert("환불 요청 완료");
+			alert("반품 요청 완료");
 			setShowRefundModal(false);
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error("[ReturnExchangeBasePage] Failed to request refund:", err);
-			alert("환불 요청 실패");
+			alert("반품 요청 실패");
 		}
 	}, [actionType, selectedIds, refundAccount]);
 
@@ -327,7 +327,7 @@ export default function ReturnExchangeBasePage({
 						<p>상품명: {selectedDetailItem.product?.name}</p>
 						<p>운송장: {selectedDetailItem.trackingNumber || "-"}</p>
 						<p>택배사: {selectedDetailItem.shippingCompany || "-"}</p>
-						<p>환불 계좌: {selectedDetailItem.refundAccount || "-"}</p>
+						<p>반품 계좌: {selectedDetailItem.refundAccount || "-"}</p>
 						<hr />
 						<h3 className="font-semibold">변경 이력</h3>
 						{actions.length > 0 ? (
@@ -361,7 +361,7 @@ export default function ReturnExchangeBasePage({
 			{showRefundModal && (
 				<Modal title="반품 요청 처리" onClose={() => setShowRefundModal(false)}>
 					<div className="p-4 space-y-4">
-						<p>환불 계좌 (선택)</p>
+						<p>반품 계좌 (선택)</p>
 						<input
 							className="w-full border p-2 rounded"
 							placeholder="우리은행 1234567890"

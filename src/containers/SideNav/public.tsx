@@ -44,6 +44,10 @@ const menus = [
 				title: "인플루언서상품",
 				to: URI.INFLUENCER_PRODUCT_LIST,
 			},
+            {
+				title: "협찬 상품 배송",
+				to: URI.INFLUENCER_SPONSOR_LIST,
+			},
 		],
 	},
 	{

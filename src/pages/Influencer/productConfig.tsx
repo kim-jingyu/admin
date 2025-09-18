@@ -52,7 +52,7 @@ export const influencerProductListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
-		render: (value) => new Date(value).toLocaleDateString(),
+		render: (value) => value ? new Date(value).toLocaleDateString() : "",
 	},
 	{
 		field: "endDate",
@@ -60,7 +60,7 @@ export const influencerProductListColumns: Column[] = [
 		visible: true,
 		creatable: false,
 		editable: false,
-		render: (value) => new Date(value).toLocaleDateString(),
+        render: (value) => value ? new Date(value).toLocaleDateString() : "",
 	},
 	{
 		field: "commissionRate",
