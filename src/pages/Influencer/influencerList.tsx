@@ -60,6 +60,7 @@ const InfluencerList = () => {
     const [productOptions, setProductOptions] = useState<SelectItem[]>([]);
     const [selectedProduct, setSelectedProduct] = useState<SelectItem | null>(null);
     const [selectedInfluencerName, setSelectedInfluencerName] = useState<string>('');
+    const [selectedInfluencerHuriName, setSelectedInfluencerHuriName] = useState<string>('');
 
 	const debouncedSetSearchFilters = useMemo(
 		() =>
@@ -109,6 +110,7 @@ const InfluencerList = () => {
                 quantity: Number(form.quantity),
                 influencerId: selectedInfluencerId,
                 recipientName: selectedInfluencerName,
+                recipientHuriName: selectedInfluencerHuriName,
             });
             toast.success("협찬 상품 배송이 등록되었습니다.");
             setShipInfluencerSponsorProductModal(false);
@@ -345,12 +347,22 @@ const InfluencerList = () => {
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <label className="text-sm font-medium text-gray-700">인플루언서 이름</label>
+                            <label className="text-sm font-medium text-gray-700">인플루언서 이름(한자)</label>
                             <Input
                                 name="recipientName"
                                 value={selectedInfluencerName}
-                                placeholder="인플루언서 이름"
+                                placeholder="인플루언서 이름(한자)"
                                 onChange={(value) => setSelectedInfluencerName(value)}
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                            <label className="text-sm font-medium text-gray-700">인플루언서 이름(후리가나)</label>
+                            <Input
+                                name="recipientName"
+                                value={selectedInfluencerHuriName}
+                                placeholder="인플루언서 이름(후리가나)"
+                                onChange={(value) => setSelectedInfluencerHuriName(value)}
                             />
                         </div>
 
