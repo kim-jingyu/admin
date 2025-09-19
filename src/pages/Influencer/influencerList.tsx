@@ -31,6 +31,12 @@ interface ProductSearchRequest {
     productName: string,
 }
 
+interface ProductCombinationAttribute {
+    combinationId: number;
+    attributeType: string;
+    attributeValue: string;
+}
+
 const InfluencerList = () => {
 	const [inputFilters, setInputFilters] = useState<InfluencerSearchRequest>({
 		influencerId: "",
@@ -71,12 +77,14 @@ const InfluencerList = () => {
     });
     const [loading, setLoading] = useState(false);
     const [productOptions, setProductOptions] = useState<SelectItem[]>([]);
+    const [combinationAttribute, setCombinationAttribute] = useState<Map<number, ProductCombinationAttribute[]>>(new Map());
     const [selectedProduct, setSelectedProduct] = useState<SelectItem | null>(null);
     const [selectedInfluencerName, setSelectedInfluencerName] = useState<string>('');
     const [selectedInfluencerHuriName, setSelectedInfluencerHuriName] = useState<string>('');
     const [showZipCodeModal, setShowZipCodeModal] = useState(false);
     const [zipCodeInput, setZipCodeInput] = useState('');
     const [suggestions, setSuggestions] = useState<Array<{ zipCode: string; state: string; city: string; street: string }>>([]);
+    const [selectedCombinationId, setSelectedCombinationId] = useState<number | null>(null)
 
 	const debouncedSetSearchFilters = useMemo(
 		() =>
@@ -137,6 +145,7 @@ const InfluencerList = () => {
                 influencerId: selectedInfluencerId,
                 recipientName: selectedInfluencerName,
                 recipientHuriName: selectedInfluencerHuriName,
+                combinationId: selectedCombinationId,
             });
             toast.success("협찬 상품 배송이 등록되었습니다.");
             setShipInfluencerSponsorProductModal(false);
@@ -198,10 +207,26 @@ const InfluencerList = () => {
                 productName: filters?.productName
             }
 
-            const response = await commonClient.get('/products/search', {params});
+            const response = await authClient.get('/products/search-with-options', {params});
 
             const items = response.data?.data?.items ?? [];
             setProductOptions(items.map((p: any) => ({ name: p.name, data: p, avatar: p.imageUrl })));
+            const combinationMap = new Map<number, ProductCombinationAttribute[]>();
+            items.forEach((product: any) => {
+                if (Array.isArray(product.attributeCombinations)) {
+                    product.attributeCombinations.forEach((combination: any) => {
+                        if (Array.isArray(combination.combinationsMapping)) {
+                            const attributes = combination.combinationsMapping.map((mapping: any) => ({
+                                combinationId: combination.id,
+                                attributeType: mapping.attribute.attributeType.name,
+                                attributeValue: mapping.attribute.attributeValue.value,
+                            }));
+                            combinationMap.set(product.id, attributes);
+                        }
+                    });
+                }
+            });
+            setCombinationAttribute(combinationMap);
         } catch (e) {
             if (e instanceof Error) {
                 console.error(e.stack);
@@ -478,9 +503,38 @@ const InfluencerList = () => {
                                     upperLabel={null}
                                     items={productOptions}
                                     selectedItem={selectedProduct}
-                                    onChange={(item) => setSelectedProduct(item)}
+                                    onChange={(item) => {
+                                        setSelectedProduct(item);
+                                        setSelectedCombinationId(null);
+                                    }}
                                 />
                             </div>
+                            {selectedProduct && combinationAttribute.get(selectedProduct.data.id) && (
+                                <div>
+                                    <label className="text-sm font-medium text-gray-700">옵션 선택</label>
+                                    <Select
+                                        upperLabel={null}
+                                        items={combinationAttribute.get(selectedProduct.data.id)!.map(attr => ({
+                                            name: `${attr.attributeType}: ${attr.attributeValue}`,
+                                            combId: attr.combinationId,
+                                        }))}
+                                        selectedItem={
+                                            selectedCombinationId
+                                                ? combinationAttribute
+                                                .get(selectedProduct.data.id)!
+                                                .map(attr => ({
+                                                    name: `${attr.attributeType}: ${attr.attributeValue}`,
+                                                    combId: attr.combinationId,
+                                                }))
+                                                .find(item => item.combId === selectedCombinationId) || null
+                                                : null
+                                        }
+                                        onChange={(item:any) => {
+                                            setSelectedCombinationId(item.combId);
+                                        }}
+                                    />
+                                </div>
+                            )}
                         </div>
 
                         {/* 수량 */}
