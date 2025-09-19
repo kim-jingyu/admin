@@ -10,6 +10,7 @@ import { randomString } from 'utils/math';
 import Checkbox from 'components/Form/Checkbox';
 import SpinnerMedium from 'components/Spinner/Medium';
 import { Search } from 'lucide-react';
+import {AxiosError} from "axios";
 
 const InfluencerSponsorshipProductList = () => {
 	// Input filter states
@@ -59,7 +60,17 @@ const InfluencerSponsorshipProductList = () => {
 		},
 		{ field: 'influencerShipmentId', label: 'ID', visible: true, creatable: false, editable: false },
 		{ field: 'influencerId', label: '인플루언서ID', visible: true, creatable: false, editable: false },
-		{ field: 'productId', label: '상품ID', visible: true, creatable: false, editable: false },
+        {
+            field: 'productIdCombined',
+            label: '상품ID',
+            visible: true,
+            render: (value: any, field: string, row: any) => (
+                <span>
+                    {row.productId} ({row.productBusinessId})
+                </span>
+            ),
+        },
+        { field: 'productName', label: '상품 이름', visible: true, creatable: false, editable: false },
         { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false },
 		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
 		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
@@ -162,6 +173,18 @@ const InfluencerSponsorshipProductList = () => {
 		}
 	};
 
+    const deleteInfluencerShipment = async () => {
+        if (!selectedIds || selectedIds.length === 0) return toast.error('삭제할 주문 건을 선택해주세요.');
+        if (selectedIds.length > 1) return toast.error('인플루언서 협찬 상품 배송은 한 번에 하나씩만 삭제할 수 있습니다.');
+        try {
+            await authClient.delete('/shipping/' + selectedIds[0]);
+        } catch (e) {
+            if (e instanceof AxiosError) {
+                toast.error(e.response?.data?.message);
+            }
+        }
+    }
+
 	return (
 		<Card>
 			<div className="p-3">
@@ -197,6 +220,7 @@ const InfluencerSponsorshipProductList = () => {
 						{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
 					</Button>
 					<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
+                    <Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
 				</div>
 				<PagingTable
 					columns={columns}
