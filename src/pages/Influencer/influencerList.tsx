@@ -322,22 +322,25 @@ const InfluencerList = () => {
     const openInfluencerSponsor = async () => {
       try {
           const response = await authClient.get(`/influencers/address/${selectedInfluencerId}`);
-          const data = response?.data?.data;
-          setForm({
-              ...form,
-              phoneNumber: data.phoneNumber,
-              shippingAddressZipCode: data.zipCode,
-              shippingAddress: `${data.state} ${data.city} ${data.street}`,
-              shippingAddressDetail: data.address,
-              quantity: '1',
-          })
-          setSelectedInfluencerName(data.name);
-          setSelectedInfluencerHuriName(data.huriName);
-          setShipInfluencerSponsorProductModal(true);
+          if (response?.status === 200) {
+              const data = response?.data?.data;
+              setForm({
+                  ...form,
+                  phoneNumber: data.phoneNumber,
+                  shippingAddressZipCode: data.zipCode,
+                  shippingAddress: `${data.state} ${data.city} ${data.street}`,
+                  shippingAddressDetail: data.address,
+                  quantity: '1',
+              })
+              setSelectedInfluencerName(data.name);
+              setSelectedInfluencerHuriName(data.huriName);
+          }
       } catch(e) {
           if (e instanceof AxiosError) {
-              console.error(e.message);
+              console.error(e?.response?.data?.message ?? e.message);
           }
+      } finally {
+          setShipInfluencerSponsorProductModal(true);
       }
     };
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
+import axios, {AxiosError} from "axios";
 import authClient from "apis/auth";
 import { commonClient } from "apis/common";
 import Card from "components/Card";
@@ -126,8 +126,10 @@ const InfluencerEditor = () => {
 			}
 			navigate(URI.INFLUENCER_LIST);
 		} catch (err) {
-			console.error(err);
-			toast.error(isEdit ? "인플루언서 수정에 실패했습니다." : "인플루언서 등록에 실패했습니다.");
+            if (err instanceof AxiosError) {
+                console.error(err);
+                toast.error(isEdit ? "인플루언서 수정에 실패했습니다." : err?.response?.data?.message || "인플루언서 등록에 실패했습니다.");
+            }
 		}
 	};
 
