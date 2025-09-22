@@ -57,7 +57,7 @@ const InfluencerSponsorshipProductList = () => {
 	// Table columns definition as required by PagingTable
 	const columns = [
 		{
-			field: 'seller',
+			field: 'checkbox',
 			label: '선택',
 			visible: true,
 			render: (value: any, field: string, row: any) => (
