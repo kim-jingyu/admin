@@ -271,7 +271,16 @@ const InfluencerList = () => {
 		...influencerListColumns,
 	];
 
-	const sentence = `추천 코드는 중복되지 않게 작성해주세요.`;
+	const sentence = `인플루언서ID 와 추천 코드는 중복되지 않게 작성해주세요. 특정 인플루언서를 왼쪽의 체크박스로 선택한 다음 '인플루언서 주소 등록' 후 '인플루언서 협찬 상품 배송'이 가능합니다.`;
+
+	const formattedSentence = sentence
+		.split(".")
+		.filter((s) => s.trim() !== "")
+		.map((s, i) => (
+			<React.Fragment key={i}>
+				{s.trim()}.<br />
+			</React.Fragment>
+		));
 
 	const handleCancel = () => {
 		setDeleteInfluencerPrompt(false);
@@ -303,52 +312,60 @@ const InfluencerList = () => {
     };
 
     const enrollInfluencerAddress = async () => {
-      try {
-          const response = await authClient.post(`/influencers/address/${selectedInfluencerId}`, addressForm);
+		if (!selectedInfluencerId) {
+			toast.warning("인플루언서를 선택해주세요.");
+			return;
+		}
+		try {
+			const response = await authClient.post(`/influencers/address/${selectedInfluencerId}`, addressForm);
 
-          if (response.status === 201) {
-              toast.success("인플루언서 주소가 성공적으로 등록되었습니다.");
-              setRefreshKey(randomString());
-              setInfluencerAddressModal(false);
-          }
-      } catch(e) {
-          if (e instanceof AxiosError) {
-              console.error(e.message);
-              toast.error('인플루언서 주소 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
-          }
-      }
+			if (response.status === 201) {
+				toast.success("인플루언서 주소가 성공적으로 등록되었습니다.");
+				setRefreshKey(randomString());
+				setInfluencerAddressModal(false);
+			}
+		} catch(e) {
+			if (e instanceof AxiosError) {
+				console.error(e.message);
+				toast.error('인플루언서 주소 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
+			}
+		}
     };
 
     const openInfluencerSponsor = async () => {
-      try {
-          const response = await authClient.get(`/influencers/address/${selectedInfluencerId}`);
-          if (response?.status === 200) {
-              const data = response?.data?.data;
-              setForm({
-                  ...form,
-                  phoneNumber: data.phoneNumber,
-                  shippingAddressZipCode: data.zipCode,
-                  shippingAddress: `${data.state} ${data.city} ${data.street}`,
-                  shippingAddressDetail: data.address,
-                  quantity: '1',
-              })
-              setSelectedInfluencerName(data.name);
-              setSelectedInfluencerHuriName(data.huriName);
-          }
-      } catch(e) {
-          if (e instanceof AxiosError) {
-              console.error(e?.response?.data?.message ?? e.message);
-          }
-      } finally {
-          setShipInfluencerSponsorProductModal(true);
-      }
+		if (!selectedInfluencerId) {
+			toast.warning("인플루언서를 선택해주세요.");
+			return;
+		}
+		try {
+			const response = await authClient.get(`/influencers/address/${selectedInfluencerId}`);
+			if (response?.status === 200) {
+				const data = response?.data?.data;
+				setForm({
+					...form,
+					phoneNumber: data.phoneNumber,
+					shippingAddressZipCode: data.zipCode,
+					shippingAddress: `${data.state} ${data.city} ${data.street}`,
+					shippingAddressDetail: data.address,
+					quantity: '1',
+				})
+				setSelectedInfluencerName(data.name);
+				setSelectedInfluencerHuriName(data.huriName);
+			}
+		} catch(e) {
+			if (e instanceof AxiosError) {
+				console.error(e?.response?.data?.message ?? e.message);
+			}
+		} finally {
+			setShipInfluencerSponsorProductModal(true);
+		}
     };
 
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>인플루언서목록</PageTitle>
-				<p className="text-sm text-gray-500 mb-4">{sentence}</p>
+				<p className="text-sm text-gray-500 mb-4">{formattedSentence}</p>
 				<div className="mb-6">
 					<div className="flex items-center px-3 py-2 border border-gray-300 rounded-md bg-white shadow-sm gap-3">
 						<Search className="w-4 h-4 text-gray-400" />
