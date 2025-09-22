@@ -71,6 +71,16 @@ const InfluencerSponsorshipProductList = () => {
             ),
         },
         { field: 'productName', label: '상품 이름', visible: true, creatable: false, editable: false },
+        {
+            field: 'attributes',
+            label: '상품 옵션',
+            visible: true,
+            render: (value: any, field: string, row: any) => (
+                <span>
+                    {row.attributes.sort((v1, v2) => v1.typeName.localeCompare(v2.typeName)).map((attr: any) => `${attr.valueName}`).join('/')}
+                </span>
+            ),
+        },
         { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false },
 		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
 		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
