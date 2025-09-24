@@ -33,8 +33,7 @@ interface ProductSearchRequest {
 
 interface ProductCombinationAttribute {
     combinationId: number;
-    attributeType: string;
-    attributeValue: string;
+    label: string
 }
 
 const InfluencerList = () => {
@@ -212,18 +211,27 @@ const InfluencerList = () => {
             const items = response.data?.data?.items ?? [];
             setProductOptions(items.map((p: any) => ({ name: p.name, data: p, avatar: p.imageUrl })));
             const combinationMap = new Map<number, ProductCombinationAttribute[]>();
+
             items.forEach((product: any) => {
                 if (Array.isArray(product.attributeCombinations)) {
+                    const productCombinations: ProductCombinationAttribute[] = [];
+
                     product.attributeCombinations.forEach((combination: any) => {
                         if (Array.isArray(combination.combinationsMapping)) {
-                            const attributes = combination.combinationsMapping.map((mapping: any) => ({
+                            const attributes = combination.combinationsMapping.map((mapping: any) =>
+                                `${mapping.attribute.attributeType.name}: ${mapping.attribute.attributeValue.value}`
+                            );
+
+                            const label = attributes.join(" / ");
+
+                            productCombinations.push({
                                 combinationId: combination.id,
-                                attributeType: mapping.attribute.attributeType.name,
-                                attributeValue: mapping.attribute.attributeValue.value,
-                            }));
-                            combinationMap.set(product.id, attributes);
+                                label,
+                            });
                         }
                     });
+
+                    combinationMap.set(product.id, productCombinations);
                 }
             });
             setCombinationAttribute(combinationMap);
@@ -532,7 +540,7 @@ const InfluencerList = () => {
                                     <Select
                                         upperLabel={null}
                                         items={combinationAttribute.get(selectedProduct.data.id)!.map(attr => ({
-                                            name: `${attr.attributeType}: ${attr.attributeValue}`,
+                                            name: attr.label,
                                             combId: attr.combinationId,
                                         }))}
                                         selectedItem={
@@ -540,13 +548,13 @@ const InfluencerList = () => {
                                                 ? combinationAttribute
                                                 .get(selectedProduct.data.id)!
                                                 .map(attr => ({
-                                                    name: `${attr.attributeType}: ${attr.attributeValue}`,
+                                                    name: attr.label,
                                                     combId: attr.combinationId,
                                                 }))
                                                 .find(item => item.combId === selectedCombinationId) || null
                                                 : null
                                         }
-                                        onChange={(item:any) => {
+                                        onChange={(item: any) => {
                                             setSelectedCombinationId(item.combId);
                                         }}
                                     />
