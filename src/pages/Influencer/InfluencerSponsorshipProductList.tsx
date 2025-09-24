@@ -199,6 +199,8 @@ const InfluencerSponsorshipProductList = () => {
         if (selectedIds.length > 1) return toast.error('인플루언서 협찬 상품 배송은 한 번에 하나씩만 삭제할 수 있습니다.');
         try {
             await authClient.delete('/shipping/' + selectedIds[0]);
+            toast.success('주문이 성공적으로 삭제되었습니다.');
+            setRefreshKey(_.uniqueId());
         } catch (e) {
             if (e instanceof AxiosError) {
                 toast.error(e.response?.data?.message);
