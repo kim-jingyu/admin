@@ -10,6 +10,15 @@ export const influencerListColumns: Column[] = [
 		creatable: true,
 		editable: false,
 	},
+    {
+        field: "isAddressEnrolled",
+        label: "주소 등록 여부",
+        visible: true,
+        creatable: true,
+        editable: false,
+        render: (value) => (value ? "○" : "✕"),
+        align: "center",
+    },
 	{
 		field: "email",
 		label: "이메일",

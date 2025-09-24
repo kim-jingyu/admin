@@ -474,7 +474,18 @@ const InfluencerList = () => {
             {shipInfluencerSponsorProductModal && (
                 <Modal
                     title="인플루언서 협찬 상품 배송"
-                    onClose={() => setShipInfluencerSponsorProductModal(false)}
+                    onClose={() => {
+                        setShipInfluencerSponsorProductModal(false);
+                        setForm({
+                            influencerId: "",
+                            productId: "",
+                            quantity: "",
+                            phoneNumber: "",
+                            shippingAddress: "",
+                            shippingAddressDetail: "",
+                            shippingAddressZipCode: "",
+                        });
+                    }}
                 >
                     <div className="p-6 space-y-5">
                         {/* 인플루언서 ID */}
@@ -616,7 +627,18 @@ const InfluencerList = () => {
                         {/* 버튼 */}
                         <div className="flex justify-end gap-3 pt-4 border-t">
                             <button
-                                onClick={() => setShipInfluencerSponsorProductModal(false)}
+                                onClick={() => {
+                                    setShipInfluencerSponsorProductModal(false);
+                                    setForm({
+                                        influencerId: "",
+                                        productId: "",
+                                        quantity: "",
+                                        phoneNumber: "",
+                                        shippingAddress: "",
+                                        shippingAddressDetail: "",
+                                        shippingAddressZipCode: "",
+                                    });
+                                }}
                                 className="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition"
                             >
                                 취소
@@ -732,7 +754,7 @@ const InfluencerList = () => {
                                     name="address"
                                     value={addressForm.address}
                                     placeholder="예) 304号室"
-                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, address: value }))}
+                                    onChange={(value) => setAddressForm((prev) => ({ ...prev, address: value === '' ? null : value }))}
                                 />
                             </div>
                         </div>
