@@ -14,6 +14,8 @@ import { toast } from "react-toastify";
 import { ShippingCompanyType } from "common/constant";
 import { useProductParams } from "contexts/ProductParamContext";
 import { SellerSearchSelect } from "components/Search/seller-search";
+import Input from "../../../components/Form/Input";
+import Button from "../../../components/Form/Button";
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -40,6 +42,7 @@ const OrderListPage = () => {
 	const [triggerDownload, setTriggerDownload] = useState(false);
 	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
 	const [selectedSeller, setSelectedSeller] = useState<any | null>(null);
+    const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -304,21 +307,45 @@ const OrderListPage = () => {
 			return (
 				<div className="space-x-2 mt-4">
 					{actions.map((action) => (
-						<button
-							key={action}
-							className={`px-3 py-1 rounded text-white ${
-								action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"
-							}`}
-							onClick={() => handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.status, selectedDetailItem.order.user.userId)}
-						>
-							{OrderItemStatuses.find((item) => item.code === action)?.label}
-						</button>
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                key={action}
+                                className={`px-3 py-1 rounded text-white ${action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"}`}
+                                onClick={() => handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.status, selectedDetailItem.order.user.userId)}
+                            >
+                                {OrderItemStatuses.find((item) => item.code === action)?.label}
+                            </button>
+                            <Button onButtonClicked={() => openUpdateShipmentModal()}>배송 정보 수정</Button>
+                        </div>
 					))}
 				</div>
 			);
 		},
 		[getAvailableAdminActions, handleAdminAction],
 	);
+
+    const openUpdateShipmentModal = () => {
+        setShowUpdateShipmentModal(true);
+    };
+
+    const updateShipmentInfo = async () => {
+        try {
+            await authClient.put(`/order-items/${selectedDetailItem.orderItemId}/shipment-info`, {
+                recipientName: selectedDetailItem.recipientName,
+                recipientHuriName: selectedDetailItem.recipientHuriName,
+                recipientPhone: selectedDetailItem.recipientPhone,
+                shippingAddressZipCode: selectedDetailItem.shippingAddressZipCode,
+                shippingAddress: selectedDetailItem.shippingAddress,
+                shippingAddressDetail: selectedDetailItem.shippingAddressDetail,
+            });
+            toast.info("배송 정보가 수정되었습니다.");
+            setRefreshKey(Date.now().toString());
+            setShowUpdateShipmentModal(false);
+        } catch (err) {
+            console.error("[DeliveryManagementPage] Failed to update shipment info:", err);
+            toast.error("배송 정보 수정 실패");
+        }
+    }
 
 	return (
 		<Card>
@@ -473,6 +500,45 @@ const OrderListPage = () => {
 					</div>
 				</Modal>
 			)}
+            {showUpdateShipmentModal && selectedDetailItem && (
+                <Modal title="배송 정보 수정" onClose={() => setShowUpdateShipmentModal(false)}>
+                    <div className="p-4 space-y-4">
+                        <Input
+                            label="수취인 이름(한자)"
+                            value={selectedDetailItem.recipientName || ""}
+                            onChange={(value) => setSelectedDetailItem((prev) => ({ ...prev, recipientName: value }))}
+                        />
+                        <Input
+                            label="수취인 이름(후리가나)"
+                            value={selectedDetailItem.recipientHuriName || ""}
+                            onChange={(value) => setSelectedDetailItem((prev) => ({ ...prev, recipientHuriName: value }))}
+                        />
+                        <Input
+                            label="수취인 연락처"
+                            value={selectedDetailItem.recipientPhone || ""}
+                            onChange={(value) => setSelectedDetailItem((prev) => ({ ...prev, recipientPhone: value }))}
+                        />
+                        <Input
+                            label="수취인 우편번호"
+                            value={selectedDetailItem.shippingAddressZipCode || ""}
+                            onChange={(value) => setSelectedDetailItem((prev) => ({ ...prev, shippingAddressZipCode: value }))}
+                        />
+                        <Input
+                            label="수취인 주소"
+                            value={selectedDetailItem.shippingAddress || ""}
+                            onChange={(value) => setSelectedDetailItem((prev) => ({ ...prev, shippingAddress: value }))}
+                        />
+                        <Input
+                            label="수취인 상세주소"
+                            value={selectedDetailItem.shippingAddressDetail || ""}
+                            onChange={(value) => setSelectedDetailItem((prev) => ({ ...prev, shippingAddressDetail: value }))}
+                        />
+                        <div className="flex flex-wrap gap-2">
+                            <Button onButtonClicked={() => updateShipmentInfo()}>수정</Button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
 		</Card>
 	);
 };

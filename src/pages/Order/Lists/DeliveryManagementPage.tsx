@@ -11,6 +11,7 @@ import { ShippingCompany, ShippingCompanyType} from "../../../common/constant";
 import {toast} from "react-toastify";
 import axios, { AxiosError } from "axios";
 import {commonClient} from "../../../apis/common";
+import Input from "../../../components/Form/Input";
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -36,6 +37,7 @@ const DeliveryManagementPage = () => {
 	const [downloadShippingCompanyType, setDownloadShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 	const [triggerDownload, setTriggerDownload] = useState(false);
+    const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -205,7 +207,31 @@ const DeliveryManagementPage = () => {
 		}
 	}
 
-	return (
+    const openUpdateShipmentModal = () => {
+        setShowUpdateShipmentModal(true);
+        setShowModal(false);
+    };
+
+    const updateShipmentInfo = async () => {
+        try {
+            await authClient.put(`/order-items/${selectedItem.orderItemId}/shipment-info`, {
+                recipientName: selectedItem.recipientName,
+                recipientHuriName: selectedItem.recipientHuriName,
+                recipientPhone: selectedItem.recipientPhone,
+                shippingAddressZipCode: selectedItem.shippingAddressZipCode,
+                shippingAddress: selectedItem.shippingAddress,
+                shippingAddressDetail: selectedItem.shippingAddressDetail,
+            });
+            toast.info("배송 정보가 수정되었습니다.");
+            setRefreshKey(Date.now().toString());
+            setShowUpdateShipmentModal(false);
+        } catch (err) {
+            console.error("[DeliveryManagementPage] Failed to update shipment info:", err);
+            toast.error("배송 정보 수정 실패");
+        }
+    }
+
+    return (
 		<Card>
 			<div className="p-4">
 				<PageTitle>배송/배송완료 관리</PageTitle>
@@ -298,6 +324,7 @@ const DeliveryManagementPage = () => {
 							{["DELIVERED"].includes(selectedItem.status) && (
 								<Button onButtonClicked={requestManualReturn}>반품 요청 처리</Button>
 							)}
+                            <Button onButtonClicked={() => openUpdateShipmentModal()}>배송 정보 수정</Button>
 						</div>
 					</div>
 				</Modal>
@@ -352,6 +379,45 @@ const DeliveryManagementPage = () => {
 					</div>
 				</Modal>
 			)}
+            {showUpdateShipmentModal && selectedItem && (
+                <Modal title="배송 정보 수정" onClose={() => setShowUpdateShipmentModal(false)}>
+                    <div className="p-4 space-y-4">
+                        <Input
+                            label="수취인 이름(한자)"
+                            value={selectedItem.recipientName || ""}
+                            onChange={(value) => setSelectedItem((prev) => ({ ...prev, recipientName: value }))}
+                        />
+                        <Input
+                            label="수취인 이름(후리가나)"
+                            value={selectedItem.recipientHuriName || ""}
+                            onChange={(value) => setSelectedItem((prev) => ({ ...prev, recipientHuriName: value }))}
+                        />
+                        <Input
+                            label="수취인 연락처"
+                            value={selectedItem.recipientPhone || ""}
+                            onChange={(value) => setSelectedItem((prev) => ({ ...prev, recipientPhone: value }))}
+                        />
+                        <Input
+                            label="수취인 우편번호"
+                            value={selectedItem.shippingAddressZipCode || ""}
+                            onChange={(value) => setSelectedItem((prev) => ({ ...prev, shippingAddressZipCode: value }))}
+                        />
+                        <Input
+                            label="수취인 주소"
+                            value={selectedItem.shippingAddress || ""}
+                            onChange={(value) => setSelectedItem((prev) => ({ ...prev, shippingAddress: value }))}
+                        />
+                        <Input
+                            label="수취인 상세주소"
+                            value={selectedItem.shippingAddressDetail || ""}
+                            onChange={(value) => setSelectedItem((prev) => ({ ...prev, shippingAddressDetail: value }))}
+                        />
+                        <div className="flex flex-wrap gap-2">
+                            <Button onButtonClicked={() => updateShipmentInfo()}>수정</Button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
 		</Card>
 	);
 };
