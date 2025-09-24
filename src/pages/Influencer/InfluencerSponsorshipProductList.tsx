@@ -10,6 +10,9 @@ import { randomString } from 'utils/math';
 import Checkbox from 'components/Form/Checkbox';
 import SpinnerMedium from 'components/Spinner/Medium';
 import { Search } from 'lucide-react';
+import {AxiosError} from "axios";
+import Modal from "../../components/Modal";
+import Input from "../../components/Form/Input";
 
 const InfluencerSponsorshipProductList = () => {
 	// Input filter states
@@ -32,6 +35,15 @@ const InfluencerSponsorshipProductList = () => {
 	const [allItemIds, setAllItemIds] = useState<number[]>([]);
 	const [isAllSelected, setIsAllSelected] = useState(false);
 	const [isSavingOne, setIsSavingOne] = useState(false);
+    const [updateModal, setUpdateModal] = useState(false);
+    const [updateForm, setUpdateForm] = useState({
+        recipientName: '',
+        recipientHuriName: '',
+        phoneNumber: '',
+        shippingAddress: '',
+        shippingAddressDetail: '',
+        shippingAddressZipCode: '',
+    });
 
 	// Debounce inputFilters to update searchFilters and refreshKey
 	useEffect(() => {
@@ -45,7 +57,7 @@ const InfluencerSponsorshipProductList = () => {
 	// Table columns definition as required by PagingTable
 	const columns = [
 		{
-			field: 'seller',
+			field: 'checkbox',
 			label: '선택',
 			visible: true,
 			render: (value: any, field: string, row: any) => (
@@ -59,7 +71,27 @@ const InfluencerSponsorshipProductList = () => {
 		},
 		{ field: 'influencerShipmentId', label: 'ID', visible: true, creatable: false, editable: false },
 		{ field: 'influencerId', label: '인플루언서ID', visible: true, creatable: false, editable: false },
-		{ field: 'productId', label: '상품ID', visible: true, creatable: false, editable: false },
+        {
+            field: 'productIdCombined',
+            label: '상품ID',
+            visible: true,
+            render: (value: any, field: string, row: any) => (
+                <span>
+                    {row.productId} ({row.productBusinessId})
+                </span>
+            ),
+        },
+        { field: 'productName', label: '상품 이름', visible: true, creatable: false, editable: false },
+        {
+            field: 'attributes',
+            label: '상품 옵션',
+            visible: true,
+            render: (value: any, field: string, row: any) => (
+                <span>
+                    {row.attributes.sort((v1, v2) => v1.typeName.localeCompare(v2.typeName)).map((attr: any) => `${attr.valueName}`).join('/')}
+                </span>
+            ),
+        },
         { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false },
 		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
 		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
@@ -162,7 +194,60 @@ const InfluencerSponsorshipProductList = () => {
 		}
 	};
 
-	return (
+    const deleteInfluencerShipment = async () => {
+        if (!selectedIds || selectedIds.length === 0) return toast.error('삭제할 주문 건을 선택해주세요.');
+        if (selectedIds.length > 1) return toast.error('인플루언서 협찬 상품 배송은 한 번에 하나씩만 삭제할 수 있습니다.');
+        try {
+            await authClient.delete('/shipping/' + selectedIds[0]);
+        } catch (e) {
+            if (e instanceof AxiosError) {
+                toast.error(e.response?.data?.message);
+            }
+        }
+    }
+
+    const updateInfluencerShipment = async () => {
+        if (!selectedIds || selectedIds.length === 0) return toast.error('수정할 주문 건을 선택해주세요.');
+        if (selectedIds.length > 1) return toast.error('인플루언서 협찬 상품 배송은 한 번에 하나씩만 수정할 수 있습니다.');
+        try {
+            await authClient.put('/shipping/influencer-shipments/' + selectedIds[0], updateForm);
+            toast.success('주문이 성공적으로 수정되었습니다.');
+            setUpdateModal(false);
+            setRefreshKey(_.uniqueId());
+        } catch (e) {
+            if (e instanceof AxiosError) {
+                toast.error(e.response?.data?.message);
+            }
+        }
+    }
+
+    const openUpdateModal = () => {
+        if (!selectedIds || selectedIds.length === 0) return toast.error('수정할 주문 건을 선택해주세요.');
+        if (selectedIds.length > 1) return toast.error('인플루언서 협찬 상품 배송은 한 번에 하나씩만 수정할 수 있습니다.');
+        const id = selectedIds[0];
+        const selectedItem = allItemIds.find((itemId) => itemId === id);
+        if (!selectedItem) return toast.error('선택한 주문을 찾을 수 없습니다.');
+        authClient.get('/shipping/influencer-shipments/' + id)
+            .then((response) => {
+                const data = response.data.data;
+                setUpdateForm({
+                    recipientName: data.recipientName || '',
+                    recipientHuriName: data.recipientHuriName || '',
+                    phoneNumber: data.phoneNumber || '',
+                    shippingAddress: data.shippingAddress || '',
+                    shippingAddressDetail: data.shippingAddressDetail || '',
+                    shippingAddressZipCode: data.shippingAddressZipCode || '',
+                });
+                setUpdateModal(true);
+            })
+            .catch((error) => {
+                if (error instanceof AxiosError) {
+                    toast.error(error.response?.data?.message || '주문 정보를 불러오는 데 실패했습니다.');
+                }
+            });
+    };
+
+    return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>인플루언서 협찬 상품 배송</PageTitle>
@@ -197,6 +282,8 @@ const InfluencerSponsorshipProductList = () => {
 						{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
 					</Button>
 					<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
+                    <Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
+                    <Button onButtonClicked={() => openUpdateModal()}>주문 수정</Button>
 				</div>
 				<PagingTable
 					columns={columns}
@@ -205,6 +292,50 @@ const InfluencerSponsorshipProductList = () => {
 					refreshKey={refreshKey}
 				/>
 			</div>
+            {updateModal && (
+                <Modal title={'주문 수정'} onClose={() => setUpdateModal(false)}>
+                    <div className="space-y-3">
+                        <Input
+                            label="수령인(한자)"
+                            value={updateForm.recipientName}
+                            onChange={(e) => setUpdateForm((prev) => ({ ...prev, recipientName: e.target.value }))}
+                        />
+                        <Input
+                            label="수령인(후리가나)"
+                            value={updateForm.recipientHuriName}
+                            onChange={(e) => setUpdateForm((prev) => ({ ...prev, recipientHuriName: e.target.value }))}
+                        />
+                        <Input
+                            label="연락처"
+                            value={updateForm.phoneNumber}
+                            onChange={(value) => setUpdateForm((prev) => ({ ...prev, phoneNumber: value }))}
+                        />
+                        <Input
+                            label="주소"
+                            value={updateForm.shippingAddress}
+                            onChange={(value) => setUpdateForm((prev) => ({ ...prev, shippingAddress: value }))}
+                        />
+                        <Input
+                            label="상세주소"
+                            value={updateForm.shippingAddressDetail}
+                            onChange={(value) => setUpdateForm((prev) => ({ ...prev, shippingAddressDetail: value }))}
+                        />
+                        <Input
+                            label="우편번호"
+                            value={updateForm.shippingAddressZipCode}
+                            onChange={(value) => setUpdateForm((prev) => ({ ...prev, shippingAddressZipCode: value }))}
+                        />
+                        <div className="flex justify-end space-x-2">
+                            <Button onButtonClicked={() => setUpdateModal(false)}>취소</Button>
+                            <Button
+                                onButtonClicked={() => updateInfluencerShipment()}
+                            >
+                                수정
+                            </Button>
+                        </div>
+                    </div>
+                </Modal>
+            )}
 		</Card>
 	);
 };

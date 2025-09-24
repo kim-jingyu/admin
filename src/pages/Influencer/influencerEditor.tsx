@@ -147,7 +147,7 @@ const InfluencerEditor = () => {
 		}
 	};
 
-	const sentence = `추천 코드는 중복되지 않게 작성해주세요.`;
+	const sentence = `인플루언서ID 와 추천 코드는 중복되지 않게 작성해주세요.`;
 
 	return (
 		<Card>
