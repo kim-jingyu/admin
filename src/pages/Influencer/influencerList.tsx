@@ -359,8 +359,8 @@ const InfluencerList = () => {
 			}
 		} catch(e) {
 			if (e instanceof AxiosError) {
-				console.error(e.message);
-				toast.error('인플루언서 주소 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
+				console.error(e.stack);
+				toast.error(e.response.data.message || '인플루언서 주소 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
 			}
 		}
     };
