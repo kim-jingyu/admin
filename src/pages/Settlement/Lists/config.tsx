@@ -39,8 +39,20 @@ export const settlementColumns: Column[] = [
 		render: (value: string) => formatJPY(value),
 	},
 	{
+		field: "platformCommissionVat",
+		label: "플랫폼 수수료 VAT(¥)",
+		visible: true,
+		render: (value: string) => formatJPY(value),
+	},
+	{
 		field: "pgFee",
 		label: "결제대행사 수수료(¥)",
+		visible: true,
+		render: (value: string) => formatJPY(value),
+	},
+	{
+		field: "pgFeeVat",
+		label: "결제대행사 수수료 VAT(¥)",
 		visible: true,
 		render: (value: string) => formatJPY(value),
 	},
