@@ -138,3 +138,103 @@ export const pointColumn: Column[] = [
 		render: formatDateTime,
 	},
 ];
+
+export const reviewColumns: Column[] = [
+    {
+        field: "reviewId",
+        label: "리뷰ID",
+        visible: true,
+    },
+    {
+        field: "user.userId",
+        label: "사용자ID",
+        visible: true,
+        render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "user.name",
+        label: "고객명",
+        visible: true,
+        render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "user.email",
+        label: "고객이메일",
+        visible: true,
+        render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "product.productId",
+        label: "상품ID",
+        visible: true,
+        creatable: true,
+        render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "product.name",
+        label: "상품명",
+        visible: true,
+        render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "rating",
+        label: "별점",
+        visible: true,
+        creatable: true,
+        render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "content",
+        label: "리뷰내용",
+        visible: true,
+        creatable: true,
+        render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "isHidden",
+        label: "노출여부",
+        visible: true,
+        render: (value) => (value === null || value === undefined ? "-" : value ? "숨김" : "노출"),
+        editable: true,
+        selectable: {
+            getOptions: () => [
+                { value: false, name: "노출" },
+                { value: true, name: "숨김" },
+            ],
+        },
+    },
+    {
+        field: "approvalStatus",
+        label: "승인상태",
+        visible: true,
+        render: (value) => {
+            if (!value) return "-";
+            if (value === "NORMAL") return "정상";
+            if (value === "REPORTED") return "신고됨";
+            if (value === "BLIND") return "블라인드 처리";
+            if (value === "REJECTED") return "거절";
+            return value;
+        },
+        editable: true,
+        selectable: {
+            getOptions: () => [
+                { value: "NORMAL", name: "정상" },
+                { value: "REPORTED", name: "신고됨" },
+                { value: "BLIND", name: "블라인드 처리" },
+                { value: "REJECTED", name: "거절" },
+            ],
+        },
+    },
+    {
+        field: "createdAt",
+        label: "작성일",
+        visible: true,
+        render: formatDateTime,
+    },
+    {
+        field: "updatedAt",
+        label: "수정일",
+        visible: true,
+        render: formatDateTime,
+    },
+];
