@@ -6,11 +6,14 @@ import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import IconButton from "../../../components/Form/Button/Icon";
 import papagoIcon from "../../../assets/logo/papago.png";
+import Select from "../../../components/Form/Select";
+import {ShippingType} from "../../../share/enum/shipping-type.enum";
 
 const SellerShippingEditor = () => {
 	const [shippingPolicy, setShippingPolicy] = useState({
 		minimumOrderAmount: 0,
 		shippingFee: 0,
+        shippingType: ShippingType.ETC,
 		freeShippingThreshold: null,
 		estimatedDeliveryTime: "",
 		returnPeriod: 7,
@@ -22,6 +25,18 @@ const SellerShippingEditor = () => {
 	const navigate = useNavigate();
 	const { sellerId } = useParams();
 
+    const shippingTypeLabels: Record<ShippingType, string> = {
+        [ShippingType.TRACXLOGIS_39F]: "39F 배송대행 (트랙스로지스)",
+        [ShippingType.TRACXLOGIS_SELLER]: "판매자 직접 배송 (트랙스로지스)",
+        [ShippingType.SHIPNERGY_SELLER]: "판매자 직접 배송 (쉽너지)",
+        [ShippingType.ETC]: "기타",
+    };
+
+    const shippingItems = Object.entries(shippingTypeLabels).map(([value, name]) => ({
+        name,  // 한국어로 보이는 값
+        value, // enum 값 (내부 데이터)
+    }));
+
 	useEffect(() => {
 		authClient
 			.get(`/shipping-policies/${sellerId}`)
@@ -31,6 +46,7 @@ const SellerShippingEditor = () => {
 					setShippingPolicy({
 						minimumOrderAmount: policy.minimumOrderAmount || 0,
 						shippingFee: policy.shippingFee || 0,
+                        shippingType: policy.shippingType || ShippingType.ETC,
 						freeShippingThreshold: policy.freeShippingThreshold,
 						estimatedDeliveryTime: policy.estimatedDeliveryTime || "",
 						returnPeriod: policy.returnPeriod || 7,
@@ -123,6 +139,25 @@ const SellerShippingEditor = () => {
 								min="0"
 							/>
 						</div>
+                        <div className="space-y-2">
+                            <Select
+                                upperLabel="배송유형 선택"
+                                items={shippingItems.map((item) => ({ name: item.name }))}
+                                selectedItem={{ name: shippingTypeLabels[shippingPolicy.shippingType] }}
+                                onChange={(item) => {
+                                    const selectedEntry = Object.entries(shippingTypeLabels).find(
+                                        ([, label]) => label === item.name
+                                    );
+                                    if (selectedEntry) {
+                                        const [value] = selectedEntry;
+                                        setShippingPolicy((prev) => ({
+                                            ...prev,
+                                            shippingType: value as ShippingType,
+                                        }));
+                                    }
+                                }}
+                            />
+                        </div>
 					</div>
 
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">

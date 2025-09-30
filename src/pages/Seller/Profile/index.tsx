@@ -5,13 +5,21 @@ import { formatCurrency } from "utils/strUtil"; // 통화 포맷팅 유틸리티
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
 import Button from "components/Form/Button";
+import { ShippingType } from "../../../share/enum/shipping-type.enum";
 
 const SellerProfile = () => {
 	const [profile, setProfile] = useState<any>(null); // any 대신 타입 정의 추천
 	const navigate = useNavigate();
 	const { sellerId } = useParams();
 
-	useEffect(() => {
+    const shippingTypeLabels: Record<ShippingType, string> = {
+        [ShippingType.TRACXLOGIS_39F]: "39F 배송대행 (트랙스로지스)",
+        [ShippingType.TRACXLOGIS_SELLER]: "판매자 직접 배송 (트랙스로지스)",
+        [ShippingType.SHIPNERGY_SELLER]: "판매자 직접 배송 (쉽너지)",
+        [ShippingType.ETC]: "기타",
+    };
+
+    useEffect(() => {
 		if (!sellerId) return;
 		authClient
 			.get(`/sellers/${sellerId}/store`)
@@ -168,7 +176,13 @@ const SellerProfile = () => {
 										<label className="block text-sm font-medium text-gray-600">무료 배송 기준(엔)</label>
 										<div className="text-gray-800">{profile.shippingPolicy.freeShippingThreshold ? `${formatCurrency(profile.shippingPolicy.freeShippingThreshold)}엔 이상` : '무료배송 없음'}</div>
 									</div>
-								</div>
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-medium text-gray-600">배송 유형</label>
+                                        <div className="text-gray-800">
+                                            {shippingTypeLabels[profile.shippingPolicy.shippingType as ShippingType]}
+                                        </div>
+                                    </div>
+                                </div>
 								<div className="space-y-4">
 									<div className="space-y-2">
 										<label className="block text-sm font-medium text-gray-600">예상 배송 기간</label>
