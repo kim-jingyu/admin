@@ -305,19 +305,17 @@ const OrderListPage = () => {
 			}
 
 			return (
-				<div className="space-x-2 mt-4">
+				<div className="flex flex-wrap items-center gap-2 mt-4">
 					{actions.map((action) => (
-                        <div className="flex flex-wrap gap-2">
-                            <button
-                                key={action}
-                                className={`px-3 py-1 rounded text-white ${action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"}`}
-                                onClick={() => handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.status, selectedDetailItem.order.user.userId)}
-                            >
-                                {OrderItemStatuses.find((item) => item.code === action)?.label}
-                            </button>
-                            <Button onButtonClicked={() => openUpdateShipmentModal()}>배송 정보 수정</Button>
-                        </div>
+                        <button
+                            key={action}
+                            className={`px-3 py-1 rounded text-white ${action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"}`}
+                            onClick={() => handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.status, selectedDetailItem.order.user.userId)}
+                        >
+                            {OrderItemStatuses.find((item) => item.code === action)?.label}
+                        </button>
 					))}
+                    <Button onButtonClicked={() => openUpdateShipmentModal()}>배송 정보 수정</Button>
 				</div>
 			);
 		},
