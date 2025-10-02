@@ -61,6 +61,10 @@ const menus = [
 				title: "포인트 내역",
 				to: "/user/point-history",
 			},
+            {
+                title: "리뷰관리",
+                to: "/user/review/management",
+            }
 		],
 	},
 	{

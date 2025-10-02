@@ -41,4 +41,6 @@ export const URI = {
 	SELLER_PROFILE: "/:sellerId/profile",
 	SELLER_PROFILE_EDITOR: "/:sellerId/profile/editor",
 	SELLER_PROFILE_SHIPPING_EDITOR: "/:sellerId/profile/shipping-editor",
+
+    USER_REVIEW_WRITE: "/user/review/write",
 };
