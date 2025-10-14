@@ -22,6 +22,7 @@ import ToggleSearchInput from "../../components/Form/Input/ToggleSearch";
 import IconButton from "../../components/Form/Button/Icon";
 import excelIcon from "../../assets/logo/excel.png";
 import moment from "moment/moment";
+import {useSearchParams} from "react-router-dom";
 
 
 interface FilterOption {
@@ -66,6 +67,8 @@ const InfluencerSponsorshipProductList = () => {
     const [filterSelections, setFilterSelections] = useState<Record<string, any>>({});
     const [dateRange, setDateRange] = useState<[string, string] | null>(null);
     const [dateRangeField, setDateRangeField] = useState<string | null>(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchText, setSearchText] = useState(searchParams.get("search_text") ?? "");
 
 	// Debounce inputFilters to update searchFilters and refreshKey
 	useEffect(() => {
@@ -340,6 +343,60 @@ const InfluencerSponsorshipProductList = () => {
         [stableRangePickerOptions],
     );
 
+    const handleExcelDownload = useCallback(() => {
+        const params = {
+            ...(searchText && { searchText }),
+            ...Object.fromEntries(
+                Object.entries(filterSelections)
+                    .filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
+                    .map(([field, value]) => [field, value.selected.value]),
+            ),
+            ...(dateRange &&
+                dateRangeField && {
+                    searchAtField: dateRangeField,
+                    searchAtStart: dateRange[0],
+                    searchAtEnd: dateRange[1],
+                }),
+        };
+
+        const stringParams = Object.entries(params).reduce(
+            (acc, [key, value]) => ({
+                ...acc,
+                [key]: String(value),
+            }),
+            {},
+        );
+        downloadXlsx('/excel/download', stringParams, 'download.xlsx');
+    }, [searchText, filterSelections, dateRange]);
+
+    const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
+        try {
+            const ret = await authClient.get(url, {
+                params,
+                timeout: 0,
+                responseType: "blob",
+                headers: {
+                    Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                },
+            });
+            const contentType = ret.headers["content-type"];
+            const blob = new Blob([ret.data], {
+                type: contentType || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = downloadUrl;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(downloadUrl);
+        } catch (error) {
+            console.error("[downloadXlsx] error:", error);
+            alert("엑셀 파일 다운로드에 실패했습니다.");
+        }
+    };
+
     return (
 		<Card>
 			<div className="p-3">
@@ -413,41 +470,34 @@ const InfluencerSponsorshipProductList = () => {
                                     />
                                 </div>
                             )}
-                            (
-                                <div className="min-w-36">
-                                    <ToggleSearchInput
-                                        upperLabel="검색"
-                                        upButtonLabel="적용"
-                                        downButtonLabel="해제"
-                                        initialValue={searchText}
-                                        initialIsUp={isEmpty(searchText)}
-                                        onToggle={(isUp, value) => setSearchText(isUp ? "" : value)}
-                                        placeholder="검색어 입력"
-                                    />
-                                </div>
-                            )}
+                            <div className="min-w-36">
+                                <ToggleSearchInput
+                                    upperLabel="검색"
+                                    upButtonLabel="적용"
+                                    downButtonLabel="해제"
+                                    initialValue={searchText}
+                                    initialIsUp={isEmpty(searchText)}
+                                    onToggle={(isUp, value) => setSearchText(isUp ? "" : value)}
+                                    placeholder="검색어 입력"
+                                />
+                            </div>
                         </div>
                         <div className="flex space-x-2">
-                            {children}
-                            {excelDownloadUrl && (
-                                <IconButton onButtonClicked={openDownloadModal ? openDownloadModal : handleExcelDownload}>
-                                    <img src={excelIcon} alt="excel" className="size-5" />
-                                </IconButton>
-                            )}
+                            <Button
+                                onButtonClicked={createTracxlogisOrder}
+                                disabled={isSavingOne}
+                            >
+                                {isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
+                            </Button>
+                            <Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
+                            <Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
+                            <Button onButtonClicked={() => openUpdateModal()}>주문 수정</Button>
+                            <IconButton onButtonClicked={handleExcelDownload}>
+                                <img src={excelIcon} alt="excel" className="size-5" />
+                            </IconButton>
                         </div>
                     </div>
                 </div>
-				<div className="flex justify-end space-x-2 mb-1">
-					<Button
-						onButtonClicked={createTracxlogisOrder}
-						disabled={isSavingOne}
-					>
-						{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
-					</Button>
-					<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
-                    <Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
-                    <Button onButtonClicked={() => openUpdateModal()}>주문 수정</Button>
-				</div>
 				<PagingTable
 					columns={columns}
 					fetchData={fetchData}
