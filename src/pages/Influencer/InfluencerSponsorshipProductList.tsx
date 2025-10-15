@@ -4,7 +4,7 @@ import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
 import authClient from 'apis/auth';
 import PagingTable from 'components/Table/Paging';
-import _, {isEmpty, isNil} from 'lodash';
+import _, {isEmpty, isEqual, isNil} from 'lodash';
 import Button from 'components/Form/Button';
 import { randomString } from 'utils/math';
 import Checkbox from 'components/Form/Checkbox';
@@ -23,6 +23,7 @@ import IconButton from "../../components/Form/Button/Icon";
 import excelIcon from "../../assets/logo/excel.png";
 import moment from "moment/moment";
 import {useSearchParams} from "react-router-dom";
+import {getOrderItemStatusLabel} from "../../common/labels";
 
 
 interface FilterOption {
@@ -69,6 +70,7 @@ const InfluencerSponsorshipProductList = () => {
     const [dateRangeField, setDateRangeField] = useState<string | null>(null);
     const [searchParams, setSearchParams] = useSearchParams();
     const [searchText, setSearchText] = useState(searchParams.get("search_text") ?? "");
+    const [filterParams, setFilterParams] = useState<Record<string, any>>({});
 
 	// Debounce inputFilters to update searchFilters and refreshKey
 	useEffect(() => {
@@ -78,6 +80,57 @@ const InfluencerSponsorshipProductList = () => {
 		}, 400);
 		return () => clearTimeout(handler);
 	}, [inputFilters]);
+
+    useEffect(() => {
+        const params = {
+            ...(searchText && { searchText }),
+            ...Object.fromEntries(
+                Object.entries(filterSelections)
+                    .filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
+                    .map(([field, value]) => [field, value.selected.value]),
+            ),
+            ...(dateRange &&
+                dateRangeField && {
+                    searchAtField: dateRangeField,
+                    searchAtStart: dateRange[0],
+                    searchAtEnd: dateRange[1],
+                }),
+        };
+
+        // Only update filterParams if it has changed
+        setFilterParams((prev) => {
+            if (!isEqual(prev, params)) {
+                updateUrlParams(params);
+                return params;
+            }
+            return prev;
+        });
+    }, [searchText, filterSelections, dateRange, dateRangeField]);
+
+    useEffect(() => {
+        setRefreshKey(_.uniqueId());
+    }, [filterParams, searchText, dateRange]);
+
+    const updateUrlParams = useCallback(
+        (params: Record<string, any>) => {
+            const newSearchParams = new URLSearchParams();
+
+            // 검색 텍스트
+            if (params.searchText) {
+                newSearchParams.set("search_text", params.searchText);
+            }
+
+            // 필터 파라미터들
+            Object.entries(params).forEach(([key, value]) => {
+                if (key !== "searchText" && value !== null && value !== undefined && value !== "") {
+                    newSearchParams.set(key, String(value));
+                }
+            });
+
+            setSearchParams(newSearchParams);
+        },
+        [setSearchParams],
+    );
 
 	// Table columns definition as required by PagingTable
 	const columns = [
@@ -118,7 +171,7 @@ const InfluencerSponsorshipProductList = () => {
                 </span>
             ),
         },
-        { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false },
+        { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false, render: (value) => getOrderItemStatusLabel(value) || "" },
 		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
 		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
 		{ field: 'phoneNumber', label: '연락처', visible: true, creatable: false, editable: false },
@@ -140,13 +193,15 @@ const InfluencerSponsorshipProductList = () => {
                 field: "status",
                 items: [
                     { name: "전체", value: "" },
+                    { name: "대기 중", value: "PENDING" },
+                    { name: "상품 준비 중", value: "PREPARING" },
                     { name: "배송 중", value: "SHIPPED" },
                     { name: "배송 완료", value: "DELIVERED" },
                     { name: "배송 실패", value: "DELIVERY_FAILED" },
                 ],
             },
         ],
-        []
+        [],
     );
 
     const rangePickerOptions = useMemo(
@@ -182,6 +237,7 @@ const InfluencerSponsorshipProductList = () => {
 			const params = {
 				page,
 				limit,
+                ...filterParams,
 				influencerId: filters?.influencerId || undefined,
 				recipientName: filters?.recipientName || undefined,
 				trackingNumber: filters?.trackingNumber || undefined,
