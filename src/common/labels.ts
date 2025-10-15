@@ -14,6 +14,10 @@ export const getOrderItemStatusLabel = (status: OrderItemStatus | string): strin
 	switch (status) {
 		case OrderItemStatus.PENDING:
 			return "결제 대기";
+        case OrderItemStatus.PAYMENT_WAITING:
+            return "입금 대기 중 (계좌이체)";
+        case OrderItemStatus.PAYMENT_EXPIRED:
+            return "기간 만료 (계좌이체)";
 		case OrderItemStatus.PAID:
 			return "결제 완료";
 		case OrderItemStatus.PREPARING:
