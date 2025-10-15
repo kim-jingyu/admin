@@ -23,7 +23,7 @@ import IconButton from "../../components/Form/Button/Icon";
 import excelIcon from "../../assets/logo/excel.png";
 import moment from "moment/moment";
 import {useSearchParams} from "react-router-dom";
-import {getOrderItemStatusLabel} from "../../common/labels";
+import {getInfluencerShipmentStatusLabel, getOrderItemStatusLabel} from "../../common/labels";
 
 
 interface FilterOption {
@@ -171,7 +171,7 @@ const InfluencerSponsorshipProductList = () => {
                 </span>
             ),
         },
-        { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false, render: (value) => getOrderItemStatusLabel(value) || "" },
+        { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false, render: (value) => getInfluencerShipmentStatusLabel(value) || "" },
 		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
 		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
 		{ field: 'phoneNumber', label: '연락처', visible: true, creatable: false, editable: false },
@@ -422,7 +422,7 @@ const InfluencerSponsorshipProductList = () => {
             }),
             {},
         );
-        downloadXlsx('/excel/download', stringParams, 'download.xlsx');
+        downloadXlsx('/shipping/influencer-shipments/excel', stringParams, 'influencer-shipments.xlsx');
     }, [searchText, filterSelections, dateRange]);
 
     const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
