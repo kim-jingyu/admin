@@ -59,11 +59,13 @@ const OrderListPage = () => {
 				field: "status",
 				items: [
 					{ name: "모든 상태", value: "" },
-					{ name: "결제 완료", value: "PAID" },
-					{ name: "배송 대기", value: "PREPARING" },
-					{ name: "배송 중", value: "SHIPPED" },
-					{ name: "배송 완료", value: "DELIVERED" },
-					{ name: "구매 확정", value: "CONFIRMED" },
+                    { name: "입금대기중", value: "PAYMENT_WAITING" },
+                    { name: "기간 만료", value: "PAYMENT_EXPIRED" },
+                    { name: "결제 완료", value: "PAID" },
+                    { name: "배송 대기", value: "PREPARING" },
+                    { name: "배송 중", value: "SHIPPED" },
+                    { name: "배송 완료", value: "DELIVERED" },
+                    { name: "구매 확정", value: "CONFIRMED" },
 					{ name: "취소 완료", value: "CANCELED" },
 					{ name: "반품 완료", value: "RETURNED" },
 					{ name: "교환 완료", value: "EXCHANGED" },
@@ -137,6 +139,9 @@ const OrderListPage = () => {
 		],
 		[OrderItemStatus.EXCHANGE_PICKUP_PENDING]: [OrderItemStatus.EXCHANGE_REDELIVERY],
 		[OrderItemStatus.PENDING]: [],
+		[OrderItemStatus.PAYMENT_WAITING]: [OrderItemStatus.PAYMENT_COMPLETED],
+		[OrderItemStatus.PAYMENT_EXPIRED]: [],
+        [OrderItemStatus.PAYMENT_COMPLETED]: [],
 		[OrderItemStatus.SHIPPED]: [OrderItemStatus.GET_SHIPPING_HISTORY],
 		[OrderItemStatus.CONFIRMED]: [],
 		[OrderItemStatus.CANCELED]: [OrderItemStatus.CANCEL_WITHDRAW],
@@ -226,6 +231,10 @@ const OrderListPage = () => {
 					await patchAndAlert("/order-items/exchange/request-pickup", { orderItemIds: [orderItemId] }, "교환 수거 요청이 처리되었습니다.");
 					break;
 
+                case OrderItemStatus.PAYMENT_COMPLETED:
+                    await patchAndAlert("/order-items/complete-payment", { orderItemId }, "결제 완료 상태로 변경되었습니다.");
+                    break;
+
 				case OrderItemStatus.EXCHANGE_REDELIVERY: {
 					const trackingNumber = prompt("운송장 번호를 입력하세요:");
 					const shippingCompanyType = prompt("택배사 유형을 입력하세요:");
@@ -283,8 +292,7 @@ const OrderListPage = () => {
 				case OrderItemStatus.RETURN_WITHDRAW:
 					await promptAndPatch("철회 사유를 입력하세요:", "/order-items/return/withdraw", orderItemId, "reason");
 					break;
-
-				case OrderItemStatus.EXCHANGE_WITHDRAW:
+                case OrderItemStatus.EXCHANGE_WITHDRAW:
 					await promptAndPatch("철회 사유를 입력하세요:", "/order-items/exchange/withdraw", orderItemId, "reason");
 					break;
 			}
