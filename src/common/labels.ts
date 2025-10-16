@@ -1,12 +1,13 @@
 import {
-	OrderActionStatus,
-	OrderActionType,
-	OrderCancelReason,
-	OrderCancelStatus,
-	OrderExchangeStatus,
-	OrderItemStatus,
-	OrderReturnReason,
-	OrderReturnStatus,
+    InfluencerShipmentStatus,
+    OrderActionStatus,
+    OrderActionType,
+    OrderCancelReason,
+    OrderCancelStatus,
+    OrderExchangeStatus,
+    OrderItemStatus,
+    OrderReturnReason,
+    OrderReturnStatus,
 } from "./enums";
 
 // 주문 아이템 상태
@@ -52,6 +53,23 @@ export const getOrderItemStatusLabel = (status: OrderItemStatus | string): strin
 		case OrderItemStatus.DELIVERY_FAILED:
 			return "배송 실패";
 
+		default:
+			return status;
+	}
+};
+
+export const getInfluencerShipmentStatusLabel = (status: InfluencerShipmentStatus | string): string => {
+	switch (status) {
+		case InfluencerShipmentStatus.PENDING:
+			return "대기 중";
+        case InfluencerShipmentStatus.PREPARING:
+            return "상품 준비 중";
+        case InfluencerShipmentStatus.SHIPPED:
+            return "배송 중";
+        case InfluencerShipmentStatus.DELIVERED:
+            return "배송 완료";
+        case InfluencerShipmentStatus.DELIVERY_FAILED:
+            return "배송 실패"
 		default:
 			return status;
 	}
