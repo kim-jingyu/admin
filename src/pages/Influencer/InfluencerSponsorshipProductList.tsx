@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
 import authClient from 'apis/auth';
 import PagingTable from 'components/Table/Paging';
-import _ from 'lodash';
+import _, {isEmpty, isEqual, isNil} from 'lodash';
 import Button from 'components/Form/Button';
 import { randomString } from 'utils/math';
 import Checkbox from 'components/Form/Checkbox';
@@ -13,6 +13,27 @@ import { Search } from 'lucide-react';
 import {AxiosError} from "axios";
 import Modal from "../../components/Modal";
 import Input from "../../components/Form/Input";
+import GeneralTaskList from "../../containers/Task/GeneralTaskList";
+import {YearMonthPicker} from "../../utils/components/YearMonth";
+import {formatYearMonth} from "../../utils/date";
+import Select from "../../components/Form/Select";
+import RangeDatePicker from "../../components/Form/Datepicker/Range";
+import ToggleSearchInput from "../../components/Form/Input/ToggleSearch";
+import IconButton from "../../components/Form/Button/Icon";
+import excelIcon from "../../assets/logo/excel.png";
+import moment from "moment/moment";
+import {useSearchParams} from "react-router-dom";
+import {getInfluencerShipmentStatusLabel, getOrderItemStatusLabel} from "../../common/labels";
+
+
+interface FilterOption {
+    placeholder?: string;
+    label: string;
+    field: string;
+    items?: Array<{ name: string; value: any }>;
+    type?: string;
+    fetchItems?: () => Promise<Array<{ name: string; value: any }>>;
+}
 
 const InfluencerSponsorshipProductList = () => {
 	// Input filter states
@@ -44,6 +65,12 @@ const InfluencerSponsorshipProductList = () => {
         shippingAddressDetail: '',
         shippingAddressZipCode: '',
     });
+    const [filterSelections, setFilterSelections] = useState<Record<string, any>>({});
+    const [dateRange, setDateRange] = useState<[string, string] | null>(null);
+    const [dateRangeField, setDateRangeField] = useState<string | null>(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchText, setSearchText] = useState(searchParams.get("search_text") ?? "");
+    const [filterParams, setFilterParams] = useState<Record<string, any>>({});
 
 	// Debounce inputFilters to update searchFilters and refreshKey
 	useEffect(() => {
@@ -53,6 +80,57 @@ const InfluencerSponsorshipProductList = () => {
 		}, 400);
 		return () => clearTimeout(handler);
 	}, [inputFilters]);
+
+    useEffect(() => {
+        const params = {
+            ...(searchText && { searchText }),
+            ...Object.fromEntries(
+                Object.entries(filterSelections)
+                    .filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
+                    .map(([field, value]) => [field, value.selected.value]),
+            ),
+            ...(dateRange &&
+                dateRangeField && {
+                    searchAtField: dateRangeField,
+                    searchAtStart: dateRange[0],
+                    searchAtEnd: dateRange[1],
+                }),
+        };
+
+        // Only update filterParams if it has changed
+        setFilterParams((prev) => {
+            if (!isEqual(prev, params)) {
+                updateUrlParams(params);
+                return params;
+            }
+            return prev;
+        });
+    }, [searchText, filterSelections, dateRange, dateRangeField]);
+
+    useEffect(() => {
+        setRefreshKey(_.uniqueId());
+    }, [filterParams, searchText, dateRange]);
+
+    const updateUrlParams = useCallback(
+        (params: Record<string, any>) => {
+            const newSearchParams = new URLSearchParams();
+
+            // 검색 텍스트
+            if (params.searchText) {
+                newSearchParams.set("search_text", params.searchText);
+            }
+
+            // 필터 파라미터들
+            Object.entries(params).forEach(([key, value]) => {
+                if (key !== "searchText" && value !== null && value !== undefined && value !== "") {
+                    newSearchParams.set(key, String(value));
+                }
+            });
+
+            setSearchParams(newSearchParams);
+        },
+        [setSearchParams],
+    );
 
 	// Table columns definition as required by PagingTable
 	const columns = [
@@ -81,6 +159,7 @@ const InfluencerSponsorshipProductList = () => {
                 </span>
             ),
         },
+        { field: 'sellerName', label: '판매자', visible: true, creatable: false, editable: false },
         { field: 'productName', label: '상품 이름', visible: true, creatable: false, editable: false },
         {
             field: 'attributes',
@@ -92,7 +171,7 @@ const InfluencerSponsorshipProductList = () => {
                 </span>
             ),
         },
-        { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false },
+        { field: 'influencerShipmentStatus', label: '상태', visible: true, creatable: false, editable: false, render: (value) => getInfluencerShipmentStatusLabel(value) || "" },
 		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
 		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
 		{ field: 'phoneNumber', label: '연락처', visible: true, creatable: false, editable: false },
@@ -106,6 +185,32 @@ const InfluencerSponsorshipProductList = () => {
 		{ field: 'deliveredAt', label: '배송완료일', visible: true, creatable: false, editable: false },
 		{ field: 'createdAt', label: '생성일', visible: true, creatable: false, editable: false },
 	];
+
+    const filters: FilterOption[] = useMemo(
+        () => [
+            {
+                label: "상태",
+                field: "status",
+                items: [
+                    { name: "전체", value: "" },
+                    { name: "대기 중", value: "PENDING" },
+                    { name: "상품 준비 중", value: "PREPARING" },
+                    { name: "배송 중", value: "SHIPPED" },
+                    { name: "배송 완료", value: "DELIVERED" },
+                    { name: "배송 실패", value: "DELIVERY_FAILED" },
+                ],
+            },
+        ],
+        [],
+    );
+
+    const rangePickerOptions = useMemo(
+        () => [
+            { label: "모든 날짜", field: "" },
+            { label: "주문일", field: "created_at" },
+        ],
+        []
+    );
 
 	const onCheckboxChanged = useCallback(
 		(checked: boolean, id: number) => {
@@ -132,6 +237,7 @@ const InfluencerSponsorshipProductList = () => {
 			const params = {
 				page,
 				limit,
+                ...filterParams,
 				influencerId: filters?.influencerId || undefined,
 				recipientName: filters?.recipientName || undefined,
 				trackingNumber: filters?.trackingNumber || undefined,
@@ -249,6 +355,104 @@ const InfluencerSponsorshipProductList = () => {
             });
     };
 
+    const downloadUrl = useMemo(() => {
+        const params = new URLSearchParams();
+        // if (downloadShippingCompanyType) {
+        //     params.set("shippingCompanyType", downloadShippingCompanyType);
+        // }
+        return `/order-items/delivery/excel?${params.toString()}`;
+    }, []);
+
+    const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
+
+    const handleFilterChange = useCallback(
+        (field: string) => (item: any) => {
+            setFilterSelections((prev) => {
+                const newSelections = { ...prev };
+                newSelections[field] = { ...newSelections[field], selected: item };
+                return newSelections;
+            });
+        },
+        [],
+    );
+
+    const memoizedFilterItems = useMemo(() => {
+        const result: Record<string, Array<{ name: string; value: any }>> = {};
+        filters.forEach((filter) => {
+            if (filter.items) {
+                result[filter.field] = filter.items;
+            }
+        });
+        return result;
+    }, [filters]);
+
+    const handleDateRangeChange = useCallback((range: [Date, Date]) => {
+        if (range.some((date) => isNil(date))) return;
+        setDateRange([moment(range[0]).format("YYYY-MM-DD"), moment(range[1]).format("YYYY-MM-DD")]);
+    }, []);
+
+    const handleDateRangeFieldChange = useCallback(
+        (option: string) => {
+            const field = stableRangePickerOptions.find((opt) => opt.label === option)?.field;
+            setDateRangeField(field || null);
+        },
+        [stableRangePickerOptions],
+    );
+
+    const handleExcelDownload = useCallback(() => {
+        const params = {
+            ...(searchText && { searchText }),
+            ...Object.fromEntries(
+                Object.entries(filterSelections)
+                    .filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
+                    .map(([field, value]) => [field, value.selected.value]),
+            ),
+            ...(dateRange &&
+                dateRangeField && {
+                    searchAtField: dateRangeField,
+                    searchAtStart: dateRange[0],
+                    searchAtEnd: dateRange[1],
+                }),
+        };
+
+        const stringParams = Object.entries(params).reduce(
+            (acc, [key, value]) => ({
+                ...acc,
+                [key]: String(value),
+            }),
+            {},
+        );
+        downloadXlsx('/shipping/influencer-shipments/excel', stringParams, 'influencer-shipments.xlsx');
+    }, [searchText, filterSelections, dateRange]);
+
+    const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
+        try {
+            const ret = await authClient.get(url, {
+                params,
+                timeout: 0,
+                responseType: "blob",
+                headers: {
+                    Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                },
+            });
+            const contentType = ret.headers["content-type"];
+            const blob = new Blob([ret.data], {
+                type: contentType || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = downloadUrl;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(downloadUrl);
+        } catch (error) {
+            console.error("[downloadXlsx] error:", error);
+            alert("엑셀 파일 다운로드에 실패했습니다.");
+        }
+    };
+
     return (
 		<Card>
 			<div className="p-3">
@@ -276,22 +480,86 @@ const InfluencerSponsorshipProductList = () => {
 						/>
 					</div>
 				</div>
-				<div className="flex justify-end space-x-2 mb-1">
-					<Button
-						onButtonClicked={createTracxlogisOrder}
-						disabled={isSavingOne}
-					>
-						{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
-					</Button>
-					<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
-                    <Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
-                    <Button onButtonClicked={() => openUpdateModal()}>주문 수정</Button>
-				</div>
+                <div className="overflow-auto">
+                    <div className="flex pb-2 space-x-2 justify-between items-end">
+                        <div className="flex space-x-2">
+                            {filters.map((filter) => {
+                                return (
+                                    <div key={filter.field}>
+                                        {filter.type === "yearMonth" && (
+                                            <YearMonthPicker
+                                                upperLabel={filter.label}
+                                                selectedDt={
+                                                    filterSelections[filter.field]?.selected?.value
+                                                        ? new Date(filterSelections[filter.field].selected.value)
+                                                        : null
+                                                }
+                                                onDtChanged={(date) => {
+                                                    const formattedDate = formatYearMonth(date);
+                                                    handleFilterChange(filter.field)({
+                                                        value: formattedDate,
+                                                        name: formattedDate,
+                                                    });
+                                                }}
+                                                placeholderText={filter.placeholder}
+                                            />
+                                        )}
+                                        {filter.type !== "yearMonth" && (
+                                            <Select
+                                                upperLabel={filter.label}
+                                                items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
+                                                selectedItem={filterSelections[filter.field]?.selected}
+                                                onChange={handleFilterChange(filter.field)}
+                                            />
+                                        )}
+                                    </div>
+                                );
+                            })}
+                            {stableRangePickerOptions.length > 0 && (
+                                <div className="z-50">
+                                    <RangeDatePicker
+                                        upperLabel="날짜"
+                                        onRangeChanged={handleDateRangeChange}
+                                        options={stableRangePickerOptions.map((opt) => opt.label)}
+                                        hideRange={!dateRangeField}
+                                        onOptionChanged={handleDateRangeFieldChange}
+                                    />
+                                </div>
+                            )}
+                            <div className="min-w-36">
+                                <ToggleSearchInput
+                                    upperLabel="검색"
+                                    upButtonLabel="적용"
+                                    downButtonLabel="해제"
+                                    initialValue={searchText}
+                                    initialIsUp={isEmpty(searchText)}
+                                    onToggle={(isUp, value) => setSearchText(isUp ? "" : value)}
+                                    placeholder="검색어 입력"
+                                />
+                            </div>
+                        </div>
+                        <div className="flex space-x-2">
+                            <Button
+                                onButtonClicked={createTracxlogisOrder}
+                                disabled={isSavingOne}
+                            >
+                                {isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
+                            </Button>
+                            <Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
+                            <Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
+                            <Button onButtonClicked={() => openUpdateModal()}>주문 수정</Button>
+                            <IconButton onButtonClicked={handleExcelDownload}>
+                                <img src={excelIcon} alt="excel" className="size-5" />
+                            </IconButton>
+                        </div>
+                    </div>
+                </div>
 				<PagingTable
 					columns={columns}
 					fetchData={fetchData}
 					additionalParams={searchFilters}
-					refreshKey={refreshKey}
+                    refreshKey={refreshKey}
+                    windowSize={50}
 				/>
 			</div>
             {updateModal && (
