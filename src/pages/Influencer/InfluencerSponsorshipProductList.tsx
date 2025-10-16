@@ -559,7 +559,7 @@ const InfluencerSponsorshipProductList = () => {
 					fetchData={fetchData}
 					additionalParams={searchFilters}
                     refreshKey={refreshKey}
-                    windowSize={20}
+                    windowSize={50}
 				/>
 			</div>
             {updateModal && (
