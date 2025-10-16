@@ -168,3 +168,12 @@ export enum OrderReturnReason {
 	DELAYED = "DELAYED", // 배송 지연
 	ETC = "ETC", // 기타
 }
+
+export enum InfluencerShipmentStatus {
+    PENDING = 'PENDING',
+    PREPARING = 'PREPARING',
+    SHIPPED = 'SHIPPED',
+    DELIVERED = 'DELIVERED',
+    DELIVERY_FAILED = 'DELIVERY_FAILED',
+    RETURN_REQUESTED = 'RETURN_REQUESTED',
+}
