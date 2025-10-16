@@ -21,6 +21,7 @@ const ReviewWriteForm = () => {
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
+    const [reviewerName, setReviewerName] = useState<string>("");
     const MAX_IMAGE_COUNT = 10;
 
     const validateImageFile = (file: File): { isValid: boolean; error?: string } => {
@@ -116,6 +117,7 @@ const ReviewWriteForm = () => {
             rating,
             content,
             images: imageUrls,
+            reviewerName,
         };
 
         try {
@@ -261,6 +263,20 @@ const ReviewWriteForm = () => {
                                     )}
                                 </div>
                             )}
+                        </div>
+
+                        <div className="space-y-6">
+                            <div className="bg-white p-6 rounded-lg shadow-md border">
+                                <label className="block text-sm font-semibold text-gray-900 mb-3">리뷰어 이름 입력(옵션)</label>
+                                <div className="flex gap-2">
+                                    <input
+                                        value={reviewerName}
+                                        onChange={(e) => setReviewerName(e.target.value)}
+                                        className="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+                                        placeholder="緋村 剣心"
+                                    />
+                                </div>
+                            </div>
                         </div>
 
                         {/* 별점 선택 */}

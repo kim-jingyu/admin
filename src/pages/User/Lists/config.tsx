@@ -191,6 +191,12 @@ export const reviewColumns: Column[] = [
         render: (value) => (!value ? "-" : value),
     },
     {
+        field: "reviewerName",
+        label: "리뷰어 이름",
+        visible: true,
+        editable: true,
+    },
+    {
         field: "isHidden",
         label: "노출여부",
         visible: true,
