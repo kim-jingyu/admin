@@ -139,7 +139,7 @@ const OrderListPage = () => {
 		],
 		[OrderItemStatus.EXCHANGE_PICKUP_PENDING]: [OrderItemStatus.EXCHANGE_REDELIVERY],
 		[OrderItemStatus.PENDING]: [],
-		[OrderItemStatus.PAYMENT_WAITING]: [OrderItemStatus.PAYMENT_COMPLETED],
+		[OrderItemStatus.PAYMENT_WAITING]: [OrderItemStatus.PAYMENT_COMPLETED, OrderItemStatus.PAYMENT_EXPIRED],
 		[OrderItemStatus.PAYMENT_EXPIRED]: [],
         [OrderItemStatus.PAYMENT_COMPLETED]: [],
 		[OrderItemStatus.SHIPPED]: [OrderItemStatus.GET_SHIPPING_HISTORY],
@@ -235,7 +235,11 @@ const OrderListPage = () => {
                     await patchAndAlert("/order-items/complete-payment", { orderItemId }, "결제 완료 상태로 변경되었습니다.");
                     break;
 
-				case OrderItemStatus.EXCHANGE_REDELIVERY: {
+                case OrderItemStatus.PAYMENT_EXPIRED:
+                    await patchAndAlert("/order-items/expire-account-transfer", { orderItemId }, "기간 만료(계좌 이체) 상태로 변경되었습니다.")
+                    break;
+
+                case OrderItemStatus.EXCHANGE_REDELIVERY: {
 					const trackingNumber = prompt("운송장 번호를 입력하세요:");
 					const shippingCompanyType = prompt("택배사 유형을 입력하세요:");
 					const shippingCompany = prompt("택배사를 입력하세요:");
