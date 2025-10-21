@@ -73,7 +73,7 @@ export type OrderItemStatusType = {
 export const OrderItemStatuses: OrderItemStatusType[] = [
 	{ code: OrderItemStatus.PENDING, label: "결제 전" },
     { code: OrderItemStatus.PAYMENT_WAITING, label: "입금대기중" },
-    { code: OrderItemStatus.PAYMENT_EXPIRED, label: "기간 만료" },
+    { code: OrderItemStatus.PAYMENT_EXPIRED, label: "기간 만료(계좌 이체)" },
     { code: OrderItemStatus.PAYMENT_COMPLETED, label: "입금 확인" },
     { code: OrderItemStatus.PAID, label: "결제 완료" },
     { code: OrderItemStatus.PREPARING, label: "상품 준비 중" },
