@@ -13,6 +13,8 @@ import { randomString } from "utils/math";
 import Checkbox from "components/Form/Checkbox";
 import { ShippingCompanyType } from "common/constant";
 import Input from "../../../components/Form/Input";
+import {isYesterday} from "../../../utils/date";
+import {toast} from "react-toastify";
 
 const CancelManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
@@ -66,11 +68,13 @@ const CancelManagementPage = () => {
 		[memoizedSellerFilterOptions]
 	);
 
-	const onCheckboxChanged = useCallback((checked: boolean, id: number) => {
+	const onCheckboxChanged = useCallback((checked: boolean, row: any) => {
 		if (checked) {
-            setSelectedId(id);
+            setSelectedId(row.orderItemId);
+            setSelectedDetailItem(row);
         } else {
             setSelectedId(null);
+            setSelectedDetailItem(null);
         }
 	}, []);
 
@@ -84,7 +88,9 @@ const CancelManagementPage = () => {
 		} catch (err) {
 			console.error("[CancelManagementPage] Failed to fetch actions:", err);
 			alert("상세 정보를 불러오는 데 실패했습니다.");
-		}
+		} finally {
+            setSelectedDetailItem(null);
+        }
 	}, []);
 
 	const columnInfosWithTask = useMemo(
@@ -97,7 +103,7 @@ const CancelManagementPage = () => {
 					<div className="flex items-center space-x-1.5">
 						<Checkbox
 							checked={selectedId === row.orderItemId}
-							onChange={(checked) => onCheckboxChanged(checked, row.orderItemId)}
+							onChange={(checked) => onCheckboxChanged(checked, row)}
 						/>
 						<IconButton paddingClassName="px-2 py-1" onButtonClicked={() => openDetailModal(row)}>
 							<div className="text-xs">상세보기</div>
@@ -162,8 +168,11 @@ const CancelManagementPage = () => {
 
 	const handleOpenRefundComplete = useCallback(async () => {
 		if (!selectedId) return alert("주문을 선택하세요.");
+        if (isYesterday(new Date(selectedDetailItem.createdAt))) {
+            return toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
+        }
         if (!refundAmount || isNaN(Number(refundAmount)) || Number(refundAmount) <= 0) {
-            return alert("유효한 취소 금액을 입력하세요.");
+            return toast.error("유효한 취소 금액을 입력하세요.");
         }
 		if (!window.confirm("취소 완료 처리하시겠습니까?")) return;
 		try {
@@ -178,7 +187,7 @@ const CancelManagementPage = () => {
 			console.error("[CancelManagementPage] Failed to complete refund:", err);
 			alert("취소 완료 처리 실패");
 		}
-	}, [refundAmount, selectedId]);
+	}, [refundAmount, selectedId, selectedDetailItem?.createdAt]);
 
 	const handleOpenChangeReason = useCallback(() => {
 		if (!selectedId) return alert("주문을 선택하세요.");

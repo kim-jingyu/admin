@@ -1,21 +1,21 @@
 import authClient from "apis/auth";
-import { getOrderActionReasonLabel, getOrderActionStatusLabel } from "common/labels";
+import {getOrderActionReasonLabel, getOrderActionStatusLabel} from "common/labels";
 import Card from "components/Card";
 import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
-import { formatDateTime } from "components/Table/Simple/presets";
+import {formatDateTime} from "components/Table/Simple/presets";
 import PageTitle from "components/Title/Page";
 import GeneralTaskList from "containers/Task/GeneralTaskList";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { columns } from "./config";
-import { OrderItemStatus, OrderItemStatuses } from "../../../common/enums";
-import { commonClient } from "../../../apis/common";
-import { toast } from "react-toastify";
-import { ShippingCompanyType } from "common/constant";
-import { useProductParams } from "contexts/ProductParamContext";
-import { SellerSearchSelect } from "components/Search/seller-search";
+import React, {useCallback, useMemo, useState} from "react";
+import {columns} from "./config";
+import {OrderItemStatus, OrderItemStatuses} from "../../../common/enums";
+import {toast} from "react-toastify";
+import {ShippingCompanyType} from "common/constant";
+import {useProductParams} from "contexts/ProductParamContext";
+import {SellerSearchSelect} from "components/Search/seller-search";
 import Input from "../../../components/Form/Input";
 import Button from "../../../components/Form/Button";
+import {isYesterday} from "../../../utils/date";
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -43,6 +43,9 @@ const OrderListPage = () => {
 	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
 	const [selectedSeller, setSelectedSeller] = useState<any | null>(null);
     const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
+    const [refundAmount, setRefundAmount] = useState<string | null>(null);
+    const [showRefundAmountModal, setShowRefundAmountModal] = useState(false);
+    const [pendingAction, setPendingAction] = useState<OrderItemStatus>();
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -162,7 +165,7 @@ const OrderListPage = () => {
 
 	const patchAndAlert = async (url: string, data: any, message: string) => {
 		await authClient.patch(url, data);
-		alert(message);
+		toast.success(message);
 	};
 
 	const promptAndPatch = async (message: string, url: string, orderItemId: number, key: string) => {
@@ -188,7 +191,7 @@ const OrderListPage = () => {
 		}
 	};
 
-	const handleAdminAction = useCallback(async (action: OrderItemStatus, orderItemId: number, status: string, userId: string) => {
+	const handleAdminAction = useCallback(async (action: OrderItemStatus, orderItemId: number, userId: string) => {
 		try {
 			switch (action) {
 				case OrderItemStatus.CANCEL_REQUESTED:
@@ -200,7 +203,7 @@ const OrderListPage = () => {
 					break;
 
 				case OrderItemStatus.CANCELED:
-					await patchAndAlert("/order-items/cancel/refund-complete", { orderItemId: orderItemId }, "취소 완료되었습니다.");
+					await patchAndAlert("/order-items/cancel/refund-complete", { orderItemId, refundAmount: Number(refundAmount) }, "취소 완료되었습니다.");
 					break;
 
 				case OrderItemStatus.RETURN_REQUESTED:
@@ -307,9 +310,26 @@ const OrderListPage = () => {
 			console.error("[OrderListPage] Admin action failed:", err);
 			alert("처리에 실패했습니다.");
 		}
-	}, []);
+	}, [refundAmount]);
 
-	const renderAdminActionButtons = useCallback(
+    const processOrderAction = (action: OrderItemStatus, selectedDetailItem: any) => {
+        return () => {
+            setPendingAction(action);
+
+            if (action === OrderItemStatus.CANCELED) {
+                if (isYesterday(new Date(selectedDetailItem.createdAt))) {
+                    return toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
+                }
+
+                setShowRefundAmountModal(true);
+                return;
+            }
+
+            void handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.order.user.userId)
+        };
+    }
+
+    const renderAdminActionButtons = useCallback(
 		(selectedDetailItem: any) => {
 			const actions = getAvailableAdminActions(selectedDetailItem.status);
 			if (actions.length === 0) {
@@ -322,7 +342,7 @@ const OrderListPage = () => {
                         <button
                             key={action}
                             className={`px-3 py-1 rounded text-white ${action.includes("WITHDRAW") ? "bg-red-500" : action.includes("REDELIVERY") ? "bg-green-500" : "bg-blue-500"}`}
-                            onClick={() => handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.status, selectedDetailItem.order.user.userId)}
+                            onClick={processOrderAction(action, selectedDetailItem)}
                         >
                             {OrderItemStatuses.find((item) => item.code === action)?.label}
                         </button>
@@ -331,7 +351,7 @@ const OrderListPage = () => {
 				</div>
 			);
 		},
-		[getAvailableAdminActions, handleAdminAction],
+		[getAvailableAdminActions],
 	);
 
     const openUpdateShipmentModal = () => {
@@ -546,6 +566,24 @@ const OrderListPage = () => {
                         <div className="flex flex-wrap gap-2">
                             <Button onButtonClicked={() => updateShipmentInfo()}>수정</Button>
                         </div>
+                    </div>
+                </Modal>
+            )}
+
+            {showRefundAmountModal && (
+                <Modal title={'취소 금액 입력'} onClose={() => setShowRefundAmountModal(false)}>
+                    <div className="p-4 space-y-4">
+                        <Input label="취소 금액" value={refundAmount ?? ''} onChange={(value) => setRefundAmount(value)} />
+                        <Button onButtonClicked={() => {
+                            if (!pendingAction) return;
+                            if (!refundAmount || isNaN(Number(refundAmount)) || Number(refundAmount) <= 0) {
+                                return toast.error("유효한 취소 금액을 입력하세요.");
+                            }
+                            void handleAdminAction(pendingAction, selectedDetailItem.orderItemId, selectedDetailItem.order.user.userId)
+                            setShowRefundAmountModal(false);
+                            setRefundAmount(null);
+                            setPendingAction(null);
+                        }}>취소 완료</Button>
                     </div>
                 </Modal>
             )}
