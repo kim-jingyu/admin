@@ -15,6 +15,7 @@ interface DashboardData {
   returnedOrdersCount: number;
   preparingOrdersCount: number;
   deliveryFailedOrdersCount: number;
+  paymentWaitingOrdersCount: number;
   paidOrdersPrice: number;
   preparingOrdersPrice: number;
   deliveryFailedOrdersPrice: number;
@@ -24,6 +25,7 @@ interface DashboardData {
   canceledOrdersPrice: number;
   exchangedOrdersPrice: number;
   confirmedOrdersPrice: number;
+  paymentWaitingOrdersPrice: number;
   paidOrdersPriceWithShippingFee: number;
   preparingOrdersPriceWithShippingFee: number;
   deliveryFailedOrdersPriceWithShippingFee: number;
@@ -33,6 +35,7 @@ interface DashboardData {
   canceledOrdersPriceWithShippingFee: number;
   exchangedOrdersPriceWithShippingFee: number;
   confirmedOrdersPriceWithShippingFee: number;
+  paymentWaitingOrdersPriceWithShippingFee: number;
   commissionInfo: Array<{
     yearMonth: string;
     sellers: Record<string, number>;
@@ -81,6 +84,7 @@ const Home = () => {
 
 					<h2 className="text-xl font-semibold text-gray-800 mb-2">📦 주문 건수</h2>
 					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8">
+						<Card title="⏳ 입금 대기 중(계좌이체)" value={dashboardData.paymentWaitingOrdersCount} />
 						<Card title="💳 결제 완료" value={dashboardData.paidOrdersCount} />
 						<Card title="🕓 상품 준비 중" value={dashboardData.preparingOrdersCount} />
 						<Card title="🚚 배송 중" value={dashboardData.shippedOrdersCount} />
@@ -94,6 +98,7 @@ const Home = () => {
 
 					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액</h2>
 					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+						<Card title="⏳ 입금 대기 중(계좌이체)" value={`${(dashboardData.paymentWaitingOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="💳 결제 금액" value={`${(dashboardData.paidOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="🕓 상품 준비 중 금액" value={`${(dashboardData.preparingOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="🚚 배송 중 금액" value={`${(dashboardData.shippedOrdersPrice ?? 0).toLocaleString()}엔`} />
@@ -107,6 +112,7 @@ const Home = () => {
 
 					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액 (배송비 포함)</h2>
 					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8">
+						<Card title="⏳ 입금 대기 중(계좌이체)+배송비" value={`${(dashboardData.paymentWaitingOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
 						<Card title="💳 결제 금액+배송비" value={`${(dashboardData.paidOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
 						<Card title="🕓 준비 중 금액+배송비" value={`${(dashboardData.preparingOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
 						<Card title="🚚 배송 중 금액+배송비" value={`${(dashboardData.shippedOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
