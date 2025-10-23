@@ -5,6 +5,7 @@ import PageTitle from "components/Title/Page";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import {AxiosError} from "axios";
 
 const AttributeValueEditorPage = () => {
 	const { id } = useParams();
@@ -130,8 +131,10 @@ const AttributeValueEditorPage = () => {
 			}
 			handleNavigateBack();
 		} catch (err) {
-			console.error(err);
-			toast.error(isEditMode ? "속성 값 수정 실패" : "속성 값 생성 실패");
+            if (err instanceof AxiosError) {
+                console.error(err);
+                toast.error(err.response.data.message);
+            }
 		}
 	};
 
