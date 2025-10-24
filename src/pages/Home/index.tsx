@@ -130,7 +130,7 @@ const Home = () => {
 						<Card title="❌ 주문 취소" value={dashboardData.canceledOrdersCount} />
 					</div>
 
-					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액 - 총 {totalOrdersPrice}엔</h2>
+					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액 - 총 {totalOrdersPrice.toLocaleString()}엔</h2>
 					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
 						<Card title="⏳ 입금 대기 중(계좌이체)" value={`${(dashboardData.paymentWaitingOrdersPrice ?? 0).toLocaleString()}엔`} />
 						<Card title="💳 결제 금액" value={`${(dashboardData.paidOrdersPrice ?? 0).toLocaleString()}엔`} />
@@ -144,7 +144,7 @@ const Home = () => {
 						<Card title="❌ 취소 금액" value={`${(dashboardData.canceledOrdersPrice ?? 0).toLocaleString()}엔`} />
 					</div>
 
-					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액 (배송비 포함) - 총 {totalOrdersPriceWithShippingFee}엔</h2>
+					<h2 className="text-xl font-semibold text-gray-800 mb-2">💰 주문 금액 (배송비 포함) - 총 {totalOrdersPriceWithShippingFee.toLocaleString()}엔</h2>
 					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8">
 						<Card title="⏳ 입금 대기 중(계좌이체)+배송비" value={`${(dashboardData.paymentWaitingOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
 						<Card title="💳 결제 금액+배송비" value={`${(dashboardData.paidOrdersPriceWithShippingFee ?? 0).toLocaleString()}엔`} />
