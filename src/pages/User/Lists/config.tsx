@@ -1,6 +1,7 @@
-import { Column } from "components/Table/Simple";
-import { formatDateTime } from "components/Table/Simple/presets";
-import { PointHistoryTypeToKo } from "enum/point-history.enum";
+import {Column} from "components/Table/Simple";
+import {formatDateTime} from "components/Table/Simple/presets";
+import {PointHistoryTypeToKo} from "enum/point-history.enum";
+import {VisibilityStatus} from "../../../share/enum/visibility-status.enum";
 
 export const columns: Column[] = [
 	{
@@ -188,7 +189,7 @@ export const reviewColumns: Column[] = [
         label: "리뷰내용",
         visible: true,
         creatable: true,
-        render: (value) => (!value ? "-" : value),
+        render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
     },
     {
         field: "reviewerName",
@@ -197,15 +198,15 @@ export const reviewColumns: Column[] = [
         editable: true,
     },
     {
-        field: "isHidden",
+        field: "visibilityStatus",
         label: "노출여부",
         visible: true,
-        render: (value) => (value === null || value === undefined ? "-" : value ? "숨김" : "노출"),
+        render: (value) => (value === VisibilityStatus.VISIBLE ? '노출' : '숨김'),
         editable: true,
         selectable: {
             getOptions: () => [
-                { value: false, name: "노출" },
-                { value: true, name: "숨김" },
+                { value: VisibilityStatus.VISIBLE, name: "노출" },
+                { value: VisibilityStatus.HIDDEN, name: "숨김" },
             ],
         },
     },
