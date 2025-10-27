@@ -2,6 +2,9 @@ import {Column} from "components/Table/Simple";
 import {formatDateTime} from "components/Table/Simple/presets";
 import {PointHistoryTypeToKo} from "enum/point-history.enum";
 import {VisibilityStatus} from "../../../share/enum/visibility-status.enum";
+import {STORE_DOMAIN} from "../../../common/config";
+import {Link} from "react-router-dom";
+import React from "react";
 
 export const columns: Column[] = [
 	{
@@ -166,10 +169,16 @@ export const reviewColumns: Column[] = [
     },
     {
         field: "product.productId",
-        label: "상품ID",
+        label: "상품번호",
         visible: true,
-        creatable: true,
-        render: (value) => (!value ? "-" : value),
+        render: (value, field, row) => {
+            const url = STORE_DOMAIN + "/product/" + value;
+            return (
+                <Link to={url} target="_blank" className="inline-block text-rose-600 px-6 py-2 rounded transition">
+                    {`${row.product.id} (${row.product.productId})`}
+                </Link>
+            );
+        },
     },
     {
         field: "product.name",
