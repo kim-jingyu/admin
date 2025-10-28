@@ -14,14 +14,17 @@ export type ProductParams = {
 type ProductParamContextType = {
 	productParams: ProductParams;
 	setProductParams: React.Dispatch<React.SetStateAction<ProductParams>>;
+    selectedSeller: any;
+    setSelectedSeller: React.Dispatch<React.SetStateAction<any>>;
 };
 
 const ProductParamContext = createContext<ProductParamContextType | undefined>(undefined);
 
 export const ProductParamProvider = ({ children, value: initialValue }: { children: React.ReactNode; value?: ProductParams }) => {
 	const [productParams, setProductParams] = useState<ProductParams>(initialValue);
+    const [selectedSeller, setSelectedSeller] = useState(null);
 
-	return <ProductParamContext.Provider value={{ productParams, setProductParams }}>{children}</ProductParamContext.Provider>;
+	return <ProductParamContext.Provider value={{ productParams, setProductParams, selectedSeller, setSelectedSeller }}>{children}</ProductParamContext.Provider>;
 };
 
 export const useProductParams = () => {
