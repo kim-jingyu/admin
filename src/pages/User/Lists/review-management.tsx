@@ -19,6 +19,7 @@ const ReviewManagement = () => {
     const [deleteTarget, setDeleteTarget] = useState<any>(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
+    const [rating, setRating] = useState<number>(5);
 
     const [inputFilters, setInputFilters] = useState({
         productId: '',
@@ -126,6 +127,7 @@ const ReviewManagement = () => {
 
     const openDetailModal = useCallback(async (row: any) => {
         setSelectedDetailItem(row);
+        setRating(row.rating);
         setShowDetailModal(true);
     }, []);
 
@@ -219,13 +221,51 @@ const ReviewManagement = () => {
             )}
 
             {showDetailModal && selectedDetailItem && (
-                <Modal title="주문 상세 내역" onClose={() => setShowDetailModal(false)}>
-                    <div className="p-4 space-y-4">
-                        <p>리뷰 ID: {selectedDetailItem.reviewId}</p>
-                        <p>리뷰어 이름: {selectedDetailItem.reviewerName}</p>
-                        <p className="whitespace-pre-wrap break-words">
-                            리뷰 내용: {selectedDetailItem.content}
-                        </p>
+                <Modal
+                    title="주문 상세 내역"
+                    onClose={() => {
+                        setShowDetailModal(false);
+                        setRating(5);
+                    }}
+                >
+                    <div className="p-6 space-y-6 text-gray-800">
+                        <div className="space-y-2">
+                            <p>
+                                <span className="font-semibold text-gray-700">리뷰 ID:</span>{" "}
+                                {selectedDetailItem.reviewId}
+                            </p>
+                            <p>
+                                <span className="font-semibold text-gray-700">리뷰어 이름:</span>{" "}
+                                {selectedDetailItem.reviewerName}
+                            </p>
+                        </div>
+
+                        <div>
+                            <p className="font-semibold text-gray-700 mb-2">별점</p>
+                            <div className="flex space-x-2 bg-gray-50 p-3 rounded-lg">
+                                {[1, 2, 3, 4, 5].map((num) => (
+                                    <button
+                                        key={num}
+                                        disabled
+                                        className={`flex h-10 w-10 items-center justify-center rounded-full transition-all focus:outline-none ${
+                                            rating >= num
+                                                ? "bg-yellow-400 text-white"
+                                                : "bg-gray-200 text-gray-400"
+                                        }`}
+                                    >
+                                        ⭐
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <p className="font-semibold text-gray-700 mb-1">리뷰 내용</p>
+                            <hr className="border-gray-300 mb-3" />
+                            <div className="whitespace-pre-wrap break-words leading-relaxed text-gray-700">
+                                {selectedDetailItem.content}
+                            </div>
+                        </div>
                     </div>
                 </Modal>
             )}
