@@ -19,25 +19,36 @@ import { ProductStatusEnum } from "common/enums";
 import { STORE_DOMAIN } from "common/config";
 import { SellerSearchSelect } from "components/Search/seller-search";
 import {randomString} from "../../../utils/math";
-import {isPending} from "@reduxjs/toolkit";
 
 const RANGE_PICKER_OPTIONS = [
 	{ label: "모든 날짜", field: "" },
 	{ label: "등록일", field: "created_at" },
 ];
 
-export default function ProductLists({ disableStatusFilter = false }) {
-	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
+export default function ProductLists({ disableStatusFilter = false, defaultFilter = {}, }) {
+    const {
+        productParams: additionalParams,
+        setProductParams: setAdditionalParams,
+        selectedSeller,
+        setSelectedSeller
+    } = useProductParams();
+
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [isActiveChecked, setIsActiveChecked] = useState(null);
 	const [isSoldOutChecked, setIsSoldOutChecked] = useState(null);
 	const [status, setStatus] = useState(null);
-	const [selectedSeller, setSelectedSeller] = useState<any>(null);
 
 	const location = useLocation();
 	const navigate = useNavigate();
+
+    useEffect(() => {
+        setAdditionalParams((prev) => ({
+            ...defaultFilter,
+            ...prev,
+        }));
+    }, [defaultFilter, setAdditionalParams]);
 
 	const fetchStatus = useCallback(async () => {
 		const options = [
@@ -336,6 +347,7 @@ export default function ProductLists({ disableStatusFilter = false }) {
 					onSellerChange={(seller) => {
 						setSelectedSeller(seller);
 						setAdditionalParams((prev) => ({
+                            ...defaultFilter,
 							...prev,
 							sellerId: seller ? seller.sellerId : null,
 						}));
