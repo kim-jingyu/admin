@@ -219,7 +219,7 @@ const OrderListPage = () => {
 					break;
 
 				case OrderItemStatus.RETURNED:
-					await patchAndAlert("/order-items/return/refund-complete", { orderItemId: orderItemId }, "반품 완료되었습니다.");
+					await patchAndAlert("order-items/return/complete", { orderItemIds: [orderItemId] }, "반품 완료되었습니다.");
 					break;
 
 				case OrderItemStatus.CONFIRMED:
