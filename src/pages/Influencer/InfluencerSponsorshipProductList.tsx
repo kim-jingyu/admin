@@ -22,8 +22,9 @@ import ToggleSearchInput from "../../components/Form/Input/ToggleSearch";
 import IconButton from "../../components/Form/Button/Icon";
 import excelIcon from "../../assets/logo/excel.png";
 import moment from "moment/moment";
-import {useSearchParams} from "react-router-dom";
+import {Link, useSearchParams} from "react-router-dom";
 import {getInfluencerShipmentStatusLabel, getOrderItemStatusLabel} from "../../common/labels";
+import {STORE_DOMAIN} from "../../common/config";
 
 
 interface FilterOption {
@@ -150,14 +151,17 @@ const InfluencerSponsorshipProductList = () => {
 		{ field: 'influencerShipmentId', label: 'ID', visible: true, creatable: false, editable: false },
 		{ field: 'influencerId', label: '인플루언서ID', visible: true, creatable: false, editable: false },
         {
-            field: 'productIdCombined',
+            field: 'productBusinessId',
             label: '상품ID',
             visible: true,
-            render: (value: any, field: string, row: any) => (
-                <span>
-                    {row.productId} ({row.productBusinessId})
-                </span>
-            ),
+            render: (value, field, row) => {
+                const url = STORE_DOMAIN + "/product/" + value;
+                return (
+                    <Link to={url} target="_blank" className="inline-block text-rose-600 px-6 py-2 rounded transition">
+                        {`${row.productId} (${row.productBusinessId})`}
+                    </Link>
+                );
+            },
         },
         { field: 'sellerName', label: '판매자', visible: true, creatable: false, editable: false },
         { field: 'productName', label: '상품 이름', visible: true, creatable: false, editable: false },

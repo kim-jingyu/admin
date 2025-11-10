@@ -91,7 +91,7 @@ export const columns: Column[] = [
 		field: "order.paymentMethod",
 		label: "결제 방법",
 		visible: true,
-		render: (value) => (value === "CREDIT_CARD" ? "신용카드" : value || "미지정"),
+		render: mapPaymentMethod,
 	},
 	{
 		field: "price",
