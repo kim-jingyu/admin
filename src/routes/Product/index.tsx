@@ -16,60 +16,56 @@ import ProductQuantityManagementListPage from "pages/Product/Lists/ProductQuanti
 import ProductQuantityEditorPage from "pages/Product/Editor/ProductQuantityEditorPage";
 
 export default () => (
-	<Routes>
-		<Route path="/editor" element={<ProductEditor />}>
-			<Route path=":productId" element={<ProductLists />}></Route>
-		</Route>
-		<Route
-			path="/lists"
-			element={
-				<ProductParamProvider value={{ isLatest: true }} key="on-sale">
-					<ProductLists disableStatusFilter={true} key="lists" />
-				</ProductParamProvider>
-			}
-		></Route>
-		<Route
-			path="/approval"
-			element={
-				<ProductParamProvider value={{ statusList: "PENDING", isLatest: true, isDisplayed: false }} key="pending">
-					<ProductLists disableStatusFilter={true} key="approval" />
-				</ProductParamProvider>
-			}
-		></Route>
-		<Route
-			path="/all-version"
-			element={
-				<ProductParamProvider value={{ statusList: undefined, isLatest: undefined, isDisplayed: undefined }} key="all-version">
-					<ProductLists disableStatusFilter={false} key="all-versions" />
-				</ProductParamProvider>
-			}
-		></Route>
-		<Route path={URI.TRANSLATION_EDITOR}>
-			<Route
-				path=":productId"
-				element={
-					<ApprovalProvider>
-						<ProductTranslation />
-					</ApprovalProvider>
-				}
-			/>
-		</Route>
-		<Route path="/recommend" element={<RecommendProductList />}></Route>
-		<Route
-			path="/quantity/management"
-			element={
-				<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-management-list-provider">
-					<ProductQuantityManagementListPage />
-				</ProductParamProvider>
-			}
-		/>
-		<Route
-			path="/quantity/editor/:productId"
-			element={
-				<ProductParamProvider value={{ status: "ON_SALE" }} key="quantity-management-editor">
-					<ProductQuantityEditorPage />
-				</ProductParamProvider>
-			}
-		/>
-	</Routes>
+    <ProductParamProvider value={{ isLatest: true }}>
+        <Routes>
+            <Route path="/editor" element={<ProductEditor />}>
+                <Route path=":productId" element={<ProductLists />} />
+            </Route>
+
+            {/* ✅ 개별 Route에서 Provider 제거 */}
+            <Route
+                path="/lists"
+                element={<ProductLists disableStatusFilter={true} key="lists" />}
+            />
+
+            <Route
+                path="/approval"
+                element={
+                    <ProductLists
+                        disableStatusFilter={true}
+                        key="approval"
+                        defaultFilter={{ statusList: "PENDING", isDisplayed: false }}
+                    />
+                }
+            />
+
+            <Route
+                path="/all-version"
+                element={<ProductLists disableStatusFilter={false} key="all-versions" />}
+            />
+
+            <Route path={URI.TRANSLATION_EDITOR}>
+                <Route
+                    path=":productId"
+                    element={
+                        <ApprovalProvider>
+                            <ProductTranslation />
+                        </ApprovalProvider>
+                    }
+                />
+            </Route>
+
+            <Route path="/recommend" element={<RecommendProductList />} />
+
+            <Route
+                path="/quantity/management"
+                element={<ProductQuantityManagementListPage />}
+            />
+
+            <Route
+                path="/quantity/editor/:productId"
+                element={<ProductQuantityEditorPage />}
+            />
+        </Routes>
+    </ProductParamProvider>
 );
