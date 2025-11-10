@@ -179,6 +179,11 @@ export const orderItemSettlementColumns = [
 ];
 
 export const dailyPurchaseColumns: Column[] = [
+    {
+        field: "influencerDailySettlementId",
+        label: "정산ID",
+        visible: true,
+    },
 	{
 		field: "influencerName",
 		label: "인플루언서닉네임",
@@ -253,6 +258,11 @@ export const dailyPurchaseColumns: Column[] = [
 ];
 
 export const monthlyColumns: Column[] = [
+    {
+        field: "influencerMonthlySettlementId",
+        label: "정산ID",
+        visible: true,
+    },
 	{
 		field: "influencerName",
 		label: "인플루언서닉네임",
