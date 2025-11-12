@@ -1,14 +1,13 @@
-import { render } from "@testing-library/react";
-import { STORE_DOMAIN } from "common/config";
-import { getOrderItemStatusLabel } from "common/labels";
-import { Column } from "components/Table/Simple";
-import { formatDateTime } from "components/Table/Simple/presets";
+import {STORE_DOMAIN} from "common/config";
+import {getOrderItemStatusLabel} from "common/labels";
+import {Column} from "components/Table/Simple";
+import {formatDateTime} from "components/Table/Simple/presets";
 import React from "react";
-import { Link } from "react-router-dom";
-import { mapOrderStatus } from "share/enum/order-status.enum";
-import { mapPaymentMethod } from "share/enum/payment-method.enum";
-import { mapPaymentStatus } from "share/enum/payment-status.enum";
-import { formatCurrency } from "utils/strUtil";
+import {Link} from "react-router-dom";
+import {mapOrderStatus} from "share/enum/order-status.enum";
+import {mapPaymentMethod} from "share/enum/payment-method.enum";
+import {mapPaymentStatus} from "share/enum/payment-status.enum";
+import {formatCurrency} from "utils/strUtil";
 
 export const columns: Column[] = [
 	{
@@ -94,10 +93,18 @@ export const columns: Column[] = [
 		render: mapPaymentMethod,
 	},
 	{
-		field: "price",
-		label: "상품가",
+		field: "finalPrice",
+		label: "판매가",
 		visible: true,
-		render: (value) => formatCurrency(Number(value) || 0, "ja"), // 기본값 0, 일본 엔화로 포맷
+		render: (value, field, row) => {
+            if (Number(row.influencerDiscountPrice)) {
+                return formatCurrency(Number(row.influencerDiscountPrice) || 0, 'ja');
+            }
+
+            const price = Number(row.price) || 0;
+            const discountAmount = Number(row.discountAmount) || 0;
+            return formatCurrency(price - discountAmount, 'ja');
+        },
 		align: "right",
 	},
 	{
