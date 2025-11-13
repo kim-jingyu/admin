@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from "react";
 import authClient from "../../apis/auth";
 import logo from "assets/logo/logo-no-background.png";
+import {OrderItemStatus} from "../../common/enums";
 
 interface DashboardData {
   sellerCount: number;
@@ -54,7 +55,6 @@ const Home = () => {
 
     const makeTotalData = (dashboardResponse) => {
         const orderStatuses = [
-            "paymentWaiting",
             "paid",
             "preparing",
             "shipped",

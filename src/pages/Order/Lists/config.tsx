@@ -114,6 +114,20 @@ export const columns: Column[] = [
 		render: (value) => formatCurrency(Number(value) || 0, "ja"), // shippingGroup.shippingFee 사용
 		align: "right",
 	},
+    {
+        field: 'order.usedPoints',
+        label: '사용 포인트',
+        visible: true,
+        render: (value) => formatCurrency(Number(value) || 0, 'ja'),
+        align: 'center',
+    },
+    {
+        field: 'order.finalPayment',
+        label: '최종 결제 금액',
+        visible: true,
+        render: (value) => formatCurrency(Number(value) || 0, 'ja'),
+        align: 'center',
+    },
 	// {
 	// 	field: "order.finalPayment",
 	// 	label: "최종 결제금액",
