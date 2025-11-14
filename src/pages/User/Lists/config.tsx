@@ -5,6 +5,7 @@ import {VisibilityStatus} from "../../../share/enum/visibility-status.enum";
 import {STORE_DOMAIN} from "../../../common/config";
 import {Link} from "react-router-dom";
 import React from "react";
+import {SizeInfo} from "../../../share/enum/size-info.enum";
 
 export const columns: Column[] = [
 	{
@@ -168,6 +169,28 @@ export const reviewColumns: Column[] = [
         render: (value) => (!value ? "-" : value),
     },
     {
+        field: 'height',
+        label: '키',
+        visible: true,
+        editable: true,
+        render: (value, field, row) => {
+            if (row?.height) return row?.height;
+            if (row?.user?.userBodyInfo?.height) return row?.user?.userBodyInfo?.height;
+            return '';
+        }
+    },
+    {
+        field: 'weight',
+        label: '몸무게',
+        visible: true,
+        editable: true,
+        render: (value, field, row) => {
+            if (row?.weight) return row?.weight;
+            if (row?.user?.userBodyInfo?.weight) return row?.user?.userBodyInfo?.weight;
+            return '';
+        }
+    },
+    {
         field: "product.productId",
         label: "상품번호",
         visible: true,
@@ -191,13 +214,36 @@ export const reviewColumns: Column[] = [
         label: "별점",
         visible: true,
         creatable: true,
+        editable: true,
         render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "sizeInfo",
+        label: "사이즈 정보",
+        visible: true,
+        creatable: true,
+        editable: true,
+        selectable: {
+            getOptions: () => [
+                { value: SizeInfo.SMALL, name: "작음" },
+                { value: SizeInfo.FIT, name: "잘 맞음" },
+                { value: SizeInfo.BIG, name: "큼" }
+            ],
+        },
+        render: (value) => {
+            if (value === SizeInfo.SMALL) return '작음';
+            if (value === SizeInfo.FIT) return '잘 맞음';
+            if (value === SizeInfo.BIG) return '큼';
+            return '';
+        },
     },
     {
         field: "content",
         label: "리뷰내용",
         visible: true,
         creatable: true,
+        editable: true,
+        textarea: true,
         render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
     },
     {
@@ -245,12 +291,14 @@ export const reviewColumns: Column[] = [
         field: "createdAt",
         label: "작성일",
         visible: true,
+        editable: true,
         render: formatDateTime,
     },
     {
         field: "updatedAt",
         label: "수정일",
         visible: true,
+        editable: true,
         render: formatDateTime,
     },
 ];

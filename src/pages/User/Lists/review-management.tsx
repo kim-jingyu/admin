@@ -11,6 +11,8 @@ import {URI} from "../../../common/path";
 import Modal from "../../../components/Modal";
 import {Search} from "lucide-react";
 import IconButton from "../../../components/Form/Button/Icon";
+import {AxiosError} from "axios";
+import {SizeInfo} from "../../../share/enum/size-info.enum";
 
 const ReviewManagement = () => {
     const [refreshKey, setRefreshKey] = useState(_.uniqueId());
@@ -79,17 +81,31 @@ const ReviewManagement = () => {
 
     const onEdit = useCallback(async (param) => {
         try {
+            if ((param.height || param.weight) && param.user.userId !== 'ADMIN_39F') {
+                toast.error('일반 사용자는 키, 몸무게 수정이 불가능합니다.')
+                return false;
+            }
+
             const data = {
                 visibilityStatus: param.visibilityStatus,
                 approvalStatus: param.approvalStatus,
                 reviewerName: param.reviewerName,
+                rating: Number(param.rating),
+                content: param.content,
+                createdAt: param.createdAt,
+                updatedAt: param.updatedAt,
+                userBodyInfoRequest: { height: Number(param.height), weight: Number(param.weight) },
+                sizeInfo: param.sizeInfo,
             };
             await authClient.patch(`/reviews/${param.reviewId}`, data);
             setRefreshKey(_.uniqueId());
+            toast.success('리뷰 수정에 성공했습니다.');
             return true;
         } catch (e) {
-            console.error('[onEdit] error', e);
-            toast.error('리뷰 수정에 실패했습니다. ' + (e.response?.data?.message || ''));
+            if (e instanceof AxiosError) {
+                console.error('[onEdit] error', e.stack);
+                toast.error(e.response.data.message);
+            }
             return false;
         }
     }, []);
@@ -151,6 +167,21 @@ const ReviewManagement = () => {
         [openDetailModal],
     );
 
+    const getApprovalStatus = (value: string) => {
+        if (value === 'NORMAL') return '정상';
+        if (value === 'REPORTED') return '신고됨';
+        if (value === 'BLIND') return '블라인드 처리';
+        if (value === 'REJECTED') return '거절';
+        return value;
+    };
+
+    const translateSizeInfo = (value) => {
+        if (value === SizeInfo.SMALL) return '작음';
+        if (value === SizeInfo.FIT) return '잘 맞음';
+        if (value === SizeInfo.BIG) return '큼';
+        return '';
+    };
+
     return (
         <Card>
             <div className="p-3">
@@ -178,6 +209,11 @@ const ReviewManagement = () => {
                         />
                     </div>
                 </div>
+
+                <p className="mt-2 mb-2 rounded-lg bg-yellow-50 border border-yellow-300 text-yellow-800 text-sm px-4 py-3">
+                    ※ 키·몸무게 관련 리뷰 수정은 <strong>ADMIN_39F</strong> 계정만 수행할 수 있습니다.
+                </p>
+
                 <PagingTable
                     refreshKey={refreshKey}
                     fetchData={fetchData}
@@ -258,6 +294,41 @@ const ReviewManagement = () => {
                                 ))}
                             </div>
                         </div>
+
+                        {/* 리뷰 정보 섹션 */}
+                        <section className="space-y-4">
+                            <h2 className="text-xl font-semibold text-gray-700">리뷰 정보</h2>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span className="text-gray-600 font-medium">작성자</span>
+                                    <div className="mt-1 text-gray-800">{selectedDetailItem.reviewerName}</div>
+                                </div>
+                                <div>
+                                    <span className="text-gray-600 font-medium">별점</span>
+                                    <div className="mt-1 text-gray-800">{selectedDetailItem.rating}점</div>
+                                </div>
+                                <div>
+                                    <span className="text-gray-600 font-medium">작성일</span>
+                                    <div className="mt-1 text-gray-800">{new Date(selectedDetailItem.createdAt).toLocaleString()}</div>
+                                </div>
+                                <div>
+                                    <span className="text-gray-600 font-medium">상태</span>
+                                    <div className="mt-1 text-gray-800">{getApprovalStatus(selectedDetailItem.approvalStatus)}</div>
+                                </div>
+                                <div>
+                                    <span className="text-gray-600 font-medium">키</span>
+                                    <div className="mt-1 text-gray-800">{selectedDetailItem?.height}cm</div>
+                                </div>
+                                <div>
+                                    <span className="text-gray-600 font-medium">몸무게</span>
+                                    <div className="mt-1 text-gray-800">{selectedDetailItem?.weight}kg</div>
+                                </div>
+                                <div>
+                                    <span className="text-gray-600 font-medium">사이즈 정보</span>
+                                    <div className="mt-1 text-gray-800">{translateSizeInfo(selectedDetailItem?.sizeInfo)}</div>
+                                </div>
+                            </div>
+                        </section>
 
                         <div>
                             <p className="font-semibold text-gray-700 mb-1">리뷰 내용</p>

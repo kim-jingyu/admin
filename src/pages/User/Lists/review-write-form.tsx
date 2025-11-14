@@ -5,6 +5,15 @@ import SmartImg from "../../../common/SmartImg";
 import { toast } from "react-toastify";
 import { uploadCdnImg } from "../../../utils/file";
 import authClient from "../../../apis/auth";
+import Input from "../../../components/Form/Input";
+import Select, {SelectItem} from "../../../components/Form/Select";
+import {SizeInfo} from "../../../share/enum/size-info.enum";
+
+const sizeInfos: SelectItem[] = [
+    { name: '작음', data: SizeInfo.SMALL },
+    { name: '잘 맞음', data: SizeInfo.FIT },
+    { name: '큼', data: SizeInfo.BIG },
+]
 
 const ReviewWriteForm = () => {
     const { orderId, orderItemId } = useParams<{ orderId: string; orderItemId: string }>();
@@ -22,6 +31,9 @@ const ReviewWriteForm = () => {
     const [hasMore, setHasMore] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
     const [reviewerName, setReviewerName] = useState<string>("");
+    const [reviewerHeight, setReviewerHeight] = useState<string>("");
+    const [reviewerWeight, setReviewerWeight] = useState<string>("");
+    const [selectedSizeInfo, setSelectedSizeInfo] = useState<SelectItem>(null);
     const MAX_IMAGE_COUNT = 10;
 
     const validateImageFile = (file: File): { isValid: boolean; error?: string } => {
@@ -118,6 +130,8 @@ const ReviewWriteForm = () => {
             content,
             images: imageUrls,
             reviewerName,
+            userBodyInfoRequest: { height: Number(reviewerHeight), weight: Number(reviewerWeight) },
+            sizeInfo: selectedSizeInfo?.data,
         };
 
         try {
@@ -275,6 +289,33 @@ const ReviewWriteForm = () => {
                                         className="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
                                         placeholder="緋村 剣心"
                                     />
+                                </div>
+                            </div>
+                            <div className="bg-white p-6 rounded-lg shadow-md border">
+                                <label className="block text-sm font-semibold text-gray-900 mb-3">리뷰어 키, 몸무게, 사이즈 정보 입력(옵션)</label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        label={'키'}
+                                        value={reviewerHeight}
+                                        onChange={(value) => setReviewerHeight(value)}
+                                        className="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+                                        placeholder="ex) 180"
+                                    />
+                                    <Input
+                                        label={'몸무게'}
+                                        value={reviewerWeight}
+                                        onChange={(value) => setReviewerWeight(value)}
+                                        className="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+                                        placeholder="ex) 80"
+                                    />
+                                </div>
+                                <div className="mt-3">
+                                    <Select
+                                        upperLabel={'사이즈 정보'}
+                                        items={sizeInfos}
+                                        selectedItem={selectedSizeInfo}
+                                        onChange={(item) => setSelectedSizeInfo(item)}
+                                    ></Select>
                                 </div>
                             </div>
                         </div>
