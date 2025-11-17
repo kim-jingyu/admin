@@ -41,6 +41,7 @@ const PointHistory = () => {
 		setAdditionalParams((prev) => ({ ...prev, ...params }));
 		setRefreshKey(Date.now().toString());
 	}, []);
+    const [pointGiveModalOpen, setPointGiveModalOpen] = useState<boolean>();
 
 	const FILTERS = useMemo(() => {
 		return [
@@ -73,34 +74,10 @@ const PointHistory = () => {
 	}, [additionalParams, handleFilterChange]);
 
 	useEffect(() => {
-		if (selectedUserId !== "") {
+		if (pointGiveModalOpen) {
 			void getUserPoint();
 		}
-	}, [selectedUserId]);
-
-	const columnsWithCheckbox = useMemo(
-		() => [
-			{
-				field: "checkbox",
-				label: "",
-				visible: true,
-				width: " 40",
-				render: (value: any, field: string, row: any) => (
-					<input
-						type="checkbox"
-						checked={selectedUserId === row.user.userId}
-						onChange={(e) => {
-							setSelectedUserId((prev) =>
-								e.target.checked ? row.user.userId : "",
-							);
-						}}
-					/>
-				),
-			},
-			...pointColumn,
-		] as Column[],
-		[selectedUserId],
-	);
+	}, [pointGiveModalOpen]);
 
 	const givePoint = async () => {
 		try {
@@ -157,12 +134,12 @@ const PointHistory = () => {
 	}
 
 	const modalClose = () => {
-		setSelectedUserId("");
+        setPointGiveModalOpen(false);
 		setPointToGive("");
 		setPointToRevoke("")
 	}
 
-	const sentenceOnList = '• 검색창에서 사용자 ID, 고객명, 이메일 검색이 가능합니다. • 체크박스를 선택할 경우, 사용자에 대한 포인트 관리를 할 수 있습니다.';
+	const sentenceOnList = '• 검색창에서 사용자 ID, 고객명, 이메일 검색이 가능합니다.';
 	const sentenceOnManagement = '※ 포인트를 변경하는 사유는 사용자에게 노출되므로 주의하여 작성바랍니다.';
 
 	const formattedOnList = sentenceOnList
@@ -174,23 +151,38 @@ const PointHistory = () => {
 
 	return (
 		<Card>
-			<div className="p-3">
-				<PageTitle>포인트 내역 목록</PageTitle>
-				<p style={{ color: "gray", fontSize: "13px" }}>{formattedOnList}</p>
+            <div className="p-6 bg-white rounded-lg shadow-md">
 
+                <div className="flex justify-between items-center mb-6 pb-4 border-b">
+
+                    <PageTitle>포인트 내역 목록</PageTitle>
+
+                    <div className="flex flex-col items-end">
+                        <Input
+                            value={selectedUserId}
+                            onChange={(value) => setSelectedUserId(value)}
+                            withButton={true}
+                            buttonLabel={'포인트 지급'}
+                            onButtonClicked={() => setPointGiveModalOpen(true)}
+                            placeholder="사용자 ID로 검색..."
+                        />
+                    </div>
+                </div>
+
+                <p style={{ color: "gray", fontSize: "13px" }}>{formattedOnList}</p>
 				<GeneralTaskList
-					columns={columnsWithCheckbox}
+					columns={pointColumn}
 					fetchDataUrl="/points"
 					filters={FILTERS}
 					excelDownloadUrl="/points/export"
 					excelFileName="point-history.xlsx"
 					randomKeyExternal={refreshKey}
-					windowSize={20}
+					windowSize={30}
 					additionalParams={additionalParams}
 					showSearchInput={true}
 				></GeneralTaskList>
 			</div>
-			{selectedUserId && (
+			{pointGiveModalOpen && (
 				<Modal title={'포인트 관리'} onClose={modalClose}>
 					<div className="mb-3">현재 포인트: {userPoint}</div>
 					<div className="mb-5">
