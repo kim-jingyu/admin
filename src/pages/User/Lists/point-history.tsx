@@ -43,12 +43,38 @@ const PointHistory = () => {
 	}, []);
 
 	const FILTERS = useMemo(() => {
-		return [];
+		return [
+            {
+                label: "상태",
+                field: "type",
+                items: [
+                    { name: "전체", value: "" },
+                    { name: "적립", value: "ADD" },
+                    { name: "사용", value: "USE" },
+                    { name: "대기", value: "PENDING" },
+                    { name: "만료", value: "EXPIRED" },
+                    { name: "철회", value: "REVOKED" },
+                ],
+            },
+            {
+                label: "상세 사항",
+                field: "detailType",
+                items: [
+                    { name: "전체", value: "" },
+                    { name: "라인 친구 추가시, 포인트 적립", value: "ADD_LINE_FRIEND" },
+                    { name: "구매 확정시, 포인트 적립", value: "ADD_PURCHASE_CONFIRM" },
+                    { name: "리뷰 작성시, 포인트 적립", value: "ADD_REVIEW_WRITE" },
+                    { name: "리뷰 삭제시, 포인트 회수", value: "REVOKED_REVIEW_DELETE" },
+                    { name: "회원 가입시, 포인트 적립", value: "ADD_SIGNUP" },
+                    { name: "포인트 사용시, 포인트 차감", value: "USE_PURCHASE_POINT" },
+                ],
+            }
+        ]
 	}, [additionalParams, handleFilterChange]);
 
 	useEffect(() => {
 		if (selectedUserId !== "") {
-			getUserPoint();
+			void getUserPoint();
 		}
 	}, [selectedUserId]);
 
