@@ -94,7 +94,10 @@ const ReviewManagement = () => {
                 content: param.content,
                 createdAt: param.createdAt,
                 updatedAt: param.updatedAt,
-                userBodyInfoRequest: { height: Number(param.height), weight: Number(param.weight) },
+                userBodyInfoRequest: {
+                    ...(param.height != null && { height: Number(param.height) }),
+                    ...(param.weight != null && { weight: Number(param.weight) })
+                },
                 sizeInfo: param.sizeInfo,
             };
             await authClient.patch(`/reviews/${param.reviewId}`, data);
@@ -317,11 +320,11 @@ const ReviewManagement = () => {
                                 </div>
                                 <div>
                                     <span className="text-gray-600 font-medium">키</span>
-                                    <div className="mt-1 text-gray-800">{selectedDetailItem?.height}cm</div>
+                                    <div className="mt-1 text-gray-800">{selectedDetailItem?.height ?? selectedDetailItem?.user?.userBodyInfo?.height}cm</div>
                                 </div>
                                 <div>
                                     <span className="text-gray-600 font-medium">몸무게</span>
-                                    <div className="mt-1 text-gray-800">{selectedDetailItem?.weight}kg</div>
+                                    <div className="mt-1 text-gray-800">{selectedDetailItem?.weight ?? selectedDetailItem?.user?.userBodyInfo?.weight}kg</div>
                                 </div>
                                 <div>
                                     <span className="text-gray-600 font-medium">사이즈 정보</span>
