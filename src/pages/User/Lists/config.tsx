@@ -1,11 +1,12 @@
 import {Column} from "components/Table/Simple";
 import {formatDateTime} from "components/Table/Simple/presets";
 import {PointHistoryTypeToKo} from "enum/point-history.enum";
-import {VisibilityStatus} from "../../../share/enum/visibility-status.enum";
+import {mapReviewVisibilityToKo, VisibilityStatus} from "../../../share/enum/visibility-status.enum";
 import {STORE_DOMAIN} from "../../../common/config";
 import {Link} from "react-router-dom";
 import React from "react";
 import {SizeInfo} from "../../../share/enum/size-info.enum";
+import {mapReviewStatusToKo, ReviewStatus} from "../../../share/enum/review-status";
 
 export const columns: Column[] = [
 	{
@@ -256,12 +257,13 @@ export const reviewColumns: Column[] = [
         field: "visibilityStatus",
         label: "노출여부",
         visible: true,
-        render: (value) => (value === VisibilityStatus.VISIBLE ? '노출' : '숨김'),
+        render: mapReviewVisibilityToKo,
         editable: true,
         selectable: {
             getOptions: () => [
                 { value: VisibilityStatus.VISIBLE, name: "노출" },
                 { value: VisibilityStatus.HIDDEN, name: "숨김" },
+                { value: VisibilityStatus.RESERVED, name: "예약" },
             ],
         },
     },
@@ -269,21 +271,14 @@ export const reviewColumns: Column[] = [
         field: "approvalStatus",
         label: "승인상태",
         visible: true,
-        render: (value) => {
-            if (!value) return "-";
-            if (value === "NORMAL") return "정상";
-            if (value === "REPORTED") return "신고됨";
-            if (value === "BLIND") return "블라인드 처리";
-            if (value === "REJECTED") return "거절";
-            return value;
-        },
+        render: mapReviewStatusToKo,
         editable: true,
         selectable: {
             getOptions: () => [
-                { value: "NORMAL", name: "정상" },
-                { value: "REPORTED", name: "신고됨" },
-                { value: "BLIND", name: "블라인드 처리" },
-                { value: "REJECTED", name: "거절" },
+                { value: ReviewStatus.NORMAL, name: "정상" },
+                { value: ReviewStatus.REPORTED, name: "신고됨" },
+                { value: ReviewStatus.BLIND, name: "블라인드 처리" },
+                { value: ReviewStatus.REJECTED, name: "거절" },
             ],
         },
     },
