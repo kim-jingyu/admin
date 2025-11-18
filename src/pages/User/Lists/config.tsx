@@ -1,6 +1,6 @@
 import {Column} from "components/Table/Simple";
 import {formatDateTime} from "components/Table/Simple/presets";
-import {PointHistoryTypeToKo} from "enum/point-history.enum";
+import {PointHistoryDetailTypeToKo, PointHistoryTypeToKo} from "enum/point-history.enum";
 import {VisibilityStatus} from "../../../share/enum/visibility-status.enum";
 import {STORE_DOMAIN} from "../../../common/config";
 import {Link} from "react-router-dom";
@@ -100,6 +100,13 @@ export const columns: Column[] = [
 ];
 
 export const pointColumn: Column[] = [
+    {
+        field: "pointHistoryId",
+        label: "포인트 히스토리 ID",
+        visible: true,
+        render: (value) => (!value ? "-" : value),
+        align: "center",
+    },
 	{
 		field: "user.userId",
 		label: "사용자ID",
@@ -124,6 +131,12 @@ export const pointColumn: Column[] = [
 		visible: true,
 		render: (value) => (!value ? "-" : PointHistoryTypeToKo[value]),
 	},
+    {
+        field: "detailType",
+        label: "상세 사항",
+        visible: true,
+        render: (value) => (!value ? "-" : PointHistoryDetailTypeToKo[value]),
+    },
 	{
 		field: "points",
 		label: "변동",
