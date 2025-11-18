@@ -13,6 +13,7 @@ export enum PointHistoryDetailType {
     REVOKED_REVIEW_DELETE = 'REVOKED_REVIEW_DELETE',
     ADD_SIGNUP = 'ADD_SIGNUP',
     USE_PURCHASE_POINT = 'USE_PURCHASE_POINT',
+    PENDING_ON_PURCHASE = 'PENDING_ON_PURCHASE',
 }
 
 export enum PointHistoryTypeToKo {
@@ -30,4 +31,5 @@ export enum PointHistoryDetailTypeToKo {
     REVOKED_REVIEW_DELETE = '리뷰 삭제시, 포인트 회수',
     ADD_SIGNUP = '회원 가입시, 포인트 적립',
     USE_PURCHASE_POINT = '포인트 사용시, 포인트 차감',
+    PENDING_ON_PURCHASE = '구매시, 포인트 적립 대기',
 }
