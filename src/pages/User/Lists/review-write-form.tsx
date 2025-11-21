@@ -1,10 +1,36 @@
-import React, { useState, useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import React, {useMemo, useState} from "react";
+import {useNavigate, useParams} from "react-router-dom";
 import Card from "../../../components/Card";
 import SmartImg from "../../../common/SmartImg";
-import { toast } from "react-toastify";
-import { uploadCdnImg } from "../../../utils/file";
+import {toast} from "react-toastify";
+import {uploadCdnImg} from "../../../utils/file";
 import authClient from "../../../apis/auth";
+import Input from "../../../components/Form/Input";
+import Select, {SelectItem} from "../../../components/Form/Select";
+import {SizeInfo} from "../../../share/enum/size-info.enum";
+import {ReviewStatus} from "../../../share/enum/review-status";
+import {VisibilityStatus} from "../../../share/enum/visibility-status.enum";
+import {CustomDatePickerInput} from "../../../components/Form/Datepicker";
+import DatePicker from "react-datepicker";
+
+const sizeInfos: SelectItem[] = [
+    { name: '작음', data: SizeInfo.SMALL },
+    { name: '잘 맞음', data: SizeInfo.FIT },
+    { name: '큼', data: SizeInfo.BIG },
+]
+
+const reviewStatusOptions: SelectItem[] = [
+    { name: '정상', data: ReviewStatus.NORMAL },
+    { name: '신고됨', data: ReviewStatus.REPORTED },
+    { name: '블라인드 처리', data: ReviewStatus.BLIND },
+    { name: '거절', data: ReviewStatus.REJECTED },
+];
+
+const reviewVisibilityOptions: SelectItem[] = [
+    { name: '노출', data: VisibilityStatus.VISIBLE },
+    { name: '숨김', data: VisibilityStatus.HIDDEN },
+    { name: '예약', data: VisibilityStatus.RESERVED },
+]
 
 const ReviewWriteForm = () => {
     const { orderId, orderItemId } = useParams<{ orderId: string; orderItemId: string }>();
@@ -22,6 +48,12 @@ const ReviewWriteForm = () => {
     const [hasMore, setHasMore] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
     const [reviewerName, setReviewerName] = useState<string>("");
+    const [reviewerHeight, setReviewerHeight] = useState<string>("");
+    const [reviewerWeight, setReviewerWeight] = useState<string>("");
+    const [selectedSizeInfo, setSelectedSizeInfo] = useState<SelectItem>(null);
+    const [reviewStatus, setReviewStatus] = useState<SelectItem>(null);
+    const [reviewVisibilityStatus, setReviewVisibilityStatus] = useState<SelectItem>(null);
+    const [reserveDate, setReserveDate] = useState<Date>(new Date());
     const MAX_IMAGE_COUNT = 10;
 
     const validateImageFile = (file: File): { isValid: boolean; error?: string } => {
@@ -118,6 +150,11 @@ const ReviewWriteForm = () => {
             content,
             images: imageUrls,
             reviewerName,
+            userBodyInfoRequest: { height: Number(reviewerHeight), weight: Number(reviewerWeight) },
+            sizeInfo: selectedSizeInfo?.data,
+            visibilityStatus: reviewVisibilityStatus?.data,
+            approvalStatus: reviewStatus?.data,
+            createdAt: reserveDate,
         };
 
         try {
@@ -171,6 +208,8 @@ const ReviewWriteForm = () => {
 
         event.target.value = "";
     };
+
+    const onDataChanged = (value: string | null) => setReserveDate(value ? new Date(value) : new Date());
 
     return (
         <Card>
@@ -276,6 +315,63 @@ const ReviewWriteForm = () => {
                                         placeholder="緋村 剣心"
                                     />
                                 </div>
+                                <div className="flex gap-2 mt-3">
+                                    <Select
+                                        upperLabel={'리뷰 승인 상태'}
+                                        items={reviewStatusOptions}
+                                        selectedItem={reviewStatus}
+                                        onChange={(item) => setReviewStatus(item)}
+                                    />
+                                </div>
+                                <div className="flex gap-2 mt-3">
+                                    <Select
+                                        upperLabel={'리뷰 노출 상태'}
+                                        items={reviewVisibilityOptions}
+                                        selectedItem={reviewVisibilityStatus}
+                                        onChange={(item) => setReviewVisibilityStatus(item)}
+                                    />
+                                </div>
+                                <div className="flex gap-2 mt-3">
+                                    {reviewVisibilityStatus?.data === VisibilityStatus.RESERVED && (
+                                        <DatePicker
+                                            selected={reserveDate}
+                                            onChange={(date: Date) => onDataChanged(date.toISOString())}
+                                            showTimeSelect
+                                            timeIntervals={5}
+                                            timeFormat="HH:mm"
+                                            dateFormat="yyyy-MM-dd HH:mm:ss"
+                                            customInput={<CustomDatePickerInput />}
+                                        />
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="bg-white p-6 rounded-lg shadow-md border">
+                                <label className="block text-sm font-semibold text-gray-900 mb-3">리뷰어 키, 몸무게, 사이즈 정보 입력(옵션)</label>
+                                <div className="flex gap-2">
+                                    <Input
+                                        label={'키'}
+                                        value={reviewerHeight}
+                                        onChange={(value) => setReviewerHeight(value)}
+                                        className="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+                                        placeholder="ex) 180"
+                                    />
+                                    <Input
+                                        label={'몸무게'}
+                                        value={reviewerWeight}
+                                        onChange={(value) => setReviewerWeight(value)}
+                                        className="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+                                        placeholder="ex) 80"
+                                    />
+                                </div>
+                                <div className="mt-3">
+                                    <Select
+                                        upperLabel={'사이즈 정보'}
+                                        items={sizeInfos}
+                                        selectedItem={selectedSizeInfo}
+                                        onChange={(item) => setSelectedSizeInfo(item)}
+                                    ></Select>
+                                </div>
                             </div>
                         </div>
 
@@ -353,7 +449,7 @@ const ReviewWriteForm = () => {
                                 onClick={handleSubmit}
                                 className="w-full bg-rose-400 hover:bg-rose-500 text-white py-3 px-6 rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-rose-300 font-medium text-lg shadow-md hover:shadow-lg"
                             >
-                                리뷰 제출
+                                {reviewVisibilityStatus?.data === VisibilityStatus.RESERVED ? '리뷰 예약' : '리뷰 제출'}
                             </button>
                         </div>
                     </div>

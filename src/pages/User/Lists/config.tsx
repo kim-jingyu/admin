@@ -1,10 +1,12 @@
 import {Column} from "components/Table/Simple";
 import {formatDateTime} from "components/Table/Simple/presets";
-import {PointHistoryTypeToKo} from "enum/point-history.enum";
-import {VisibilityStatus} from "../../../share/enum/visibility-status.enum";
+import {PointHistoryDetailTypeToKo, PointHistoryTypeToKo} from "enum/point-history.enum";
+import {mapReviewVisibilityToKo, VisibilityStatus} from "../../../share/enum/visibility-status.enum";
 import {STORE_DOMAIN} from "../../../common/config";
 import {Link} from "react-router-dom";
 import React from "react";
+import {SizeInfo} from "../../../share/enum/size-info.enum";
+import {mapReviewStatusToKo, ReviewStatus} from "../../../share/enum/review-status";
 
 export const columns: Column[] = [
 	{
@@ -99,6 +101,13 @@ export const columns: Column[] = [
 ];
 
 export const pointColumn: Column[] = [
+    {
+        field: "pointHistoryId",
+        label: "포인트 히스토리 ID",
+        visible: true,
+        render: (value) => (!value ? "-" : value),
+        align: "center",
+    },
 	{
 		field: "user.userId",
 		label: "사용자ID",
@@ -123,6 +132,12 @@ export const pointColumn: Column[] = [
 		visible: true,
 		render: (value) => (!value ? "-" : PointHistoryTypeToKo[value]),
 	},
+    {
+        field: "detailType",
+        label: "상세 사항",
+        visible: true,
+        render: (value) => (!value ? "-" : PointHistoryDetailTypeToKo[value]),
+    },
 	{
 		field: "points",
 		label: "변동",
@@ -168,6 +183,28 @@ export const reviewColumns: Column[] = [
         render: (value) => (!value ? "-" : value),
     },
     {
+        field: 'height',
+        label: '키',
+        visible: true,
+        editable: true,
+        render: (value, field, row) => {
+            if (row?.height) return row?.height;
+            if (row?.user?.userBodyInfo?.height) return row?.user?.userBodyInfo?.height;
+            return '';
+        }
+    },
+    {
+        field: 'weight',
+        label: '몸무게',
+        visible: true,
+        editable: true,
+        render: (value, field, row) => {
+            if (row?.weight) return row?.weight;
+            if (row?.user?.userBodyInfo?.weight) return row?.user?.userBodyInfo?.weight;
+            return '';
+        }
+    },
+    {
         field: "product.productId",
         label: "상품번호",
         visible: true,
@@ -191,13 +228,36 @@ export const reviewColumns: Column[] = [
         label: "별점",
         visible: true,
         creatable: true,
+        editable: true,
         render: (value) => (!value ? "-" : value),
+    },
+    {
+        field: "sizeInfo",
+        label: "사이즈 정보",
+        visible: true,
+        creatable: true,
+        editable: true,
+        selectable: {
+            getOptions: () => [
+                { value: SizeInfo.SMALL, name: "작음" },
+                { value: SizeInfo.FIT, name: "잘 맞음" },
+                { value: SizeInfo.BIG, name: "큼" }
+            ],
+        },
+        render: (value) => {
+            if (value === SizeInfo.SMALL) return '작음';
+            if (value === SizeInfo.FIT) return '잘 맞음';
+            if (value === SizeInfo.BIG) return '큼';
+            return '';
+        },
     },
     {
         field: "content",
         label: "리뷰내용",
         visible: true,
         creatable: true,
+        editable: true,
+        textarea: true,
         render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
     },
     {
@@ -210,12 +270,13 @@ export const reviewColumns: Column[] = [
         field: "visibilityStatus",
         label: "노출여부",
         visible: true,
-        render: (value) => (value === VisibilityStatus.VISIBLE ? '노출' : '숨김'),
+        render: mapReviewVisibilityToKo,
         editable: true,
         selectable: {
             getOptions: () => [
                 { value: VisibilityStatus.VISIBLE, name: "노출" },
                 { value: VisibilityStatus.HIDDEN, name: "숨김" },
+                { value: VisibilityStatus.RESERVED, name: "예약" },
             ],
         },
     },
@@ -223,21 +284,14 @@ export const reviewColumns: Column[] = [
         field: "approvalStatus",
         label: "승인상태",
         visible: true,
-        render: (value) => {
-            if (!value) return "-";
-            if (value === "NORMAL") return "정상";
-            if (value === "REPORTED") return "신고됨";
-            if (value === "BLIND") return "블라인드 처리";
-            if (value === "REJECTED") return "거절";
-            return value;
-        },
+        render: mapReviewStatusToKo,
         editable: true,
         selectable: {
             getOptions: () => [
-                { value: "NORMAL", name: "정상" },
-                { value: "REPORTED", name: "신고됨" },
-                { value: "BLIND", name: "블라인드 처리" },
-                { value: "REJECTED", name: "거절" },
+                { value: ReviewStatus.NORMAL, name: "정상" },
+                { value: ReviewStatus.REPORTED, name: "신고됨" },
+                { value: ReviewStatus.BLIND, name: "블라인드 처리" },
+                { value: ReviewStatus.REJECTED, name: "거절" },
             ],
         },
     },
@@ -245,12 +299,14 @@ export const reviewColumns: Column[] = [
         field: "createdAt",
         label: "작성일",
         visible: true,
+        editable: true,
         render: formatDateTime,
     },
     {
         field: "updatedAt",
         label: "수정일",
         visible: true,
+        editable: true,
         render: formatDateTime,
     },
 ];
