@@ -222,6 +222,11 @@ const ProductTranslation = () => {
 				name: translatedFields.find((field) => field.key === 'name')?.translatedValue,
 				description: translatedFields.find((field) => field.key === 'description')?.translatedValue,
 				contents: quillEditor?.getContents()?.ops,
+				manufacturingOptions: translatedManufacturingOptions.map((option) => ({
+					manufacturingOptionId: option.manufacturingOptionId,
+					title: option.title,
+					description: option.description,
+				})),
 			};
 
 			await authClient.post(`/products/${productId}/approve`);
@@ -591,6 +596,7 @@ const ProductTranslation = () => {
 														<ShortWriteForm
 															value={transOpt.title}
 															field={`opt_trans_${idx}_title`}
+															label={'옵션명'}
 															placeholder={`(원본: ${manufacturingOptions[idx]?.title})`}
 															showFieldLabel={true}
 															onDataChanged={(val) =>
@@ -600,6 +606,7 @@ const ProductTranslation = () => {
 														<ShortWriteForm
 															value={transOpt.description}
 															field={`opt_trans_${idx}_desc`}
+															label={'설명'}
 															placeholder={`(원본: ${manufacturingOptions[idx]?.description})`}
 															showFieldLabel={true}
 															onDataChanged={(val) =>
