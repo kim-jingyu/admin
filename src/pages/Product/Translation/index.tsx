@@ -441,9 +441,6 @@ const ProductTranslation = () => {
 													key={field.key}
 													className="bg-white p-3 rounded border border-gray-200/60"
 												>
-													<label className="text-xs font-semibold text-gray-400 mb-1 block uppercase tracking-wider">
-														{field.key}
-													</label>
 													<ShortFieldViewer
 														value={field.original}
 														field={field.key}
@@ -553,18 +550,18 @@ const ProductTranslation = () => {
 
 												<div className="space-y-3">
 													<div>
-														<span className="text-xs text-gray-400 block mb-1">Title</span>
 														<ShortFieldViewer
 															value={opt.title}
 															field={`opt_${idx}_title`}
+															label={'옵션명'}
 															withPapago={true}
 														/>
 													</div>
 													<div>
-														<span className="text-xs text-gray-400 block mb-1">Description</span>
 														<ShortFieldViewer
 															value={opt.description}
 															field={`opt_${idx}_desc`}
+															label={'설명'}
 															withPapago={true}
 														/>
 													</div>

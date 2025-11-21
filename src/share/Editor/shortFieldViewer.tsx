@@ -4,7 +4,14 @@ import IconButton from 'components/Form/Button/Icon';
 import _ from 'lodash';
 import React from 'react';
 
-const ShortFieldViewer = ({ field, value, label, withPapago = false }) => {
+interface ShortFieldViewerProps {
+	field: string;
+	value: string | null | undefined;
+	withPapago?: boolean;
+	label?: string;
+}
+
+const ShortFieldViewer = ({ field, value, withPapago = false, label }: ShortFieldViewerProps) => {
 	if (_.isNil(field) || _.isNil(value)) {
 		return null;
 	}
@@ -12,7 +19,7 @@ const ShortFieldViewer = ({ field, value, label, withPapago = false }) => {
 		<div className="flex flex-col space-y-2">
 			<div key="name">
 				<div className="flex justify-between items-end mb-[1.5px]">
-					<h1 className="font-semibold text-sm">{field}</h1>
+					<h1 className="font-semibold text-sm">{label || field}</h1>
 				</div>
 				<div className="shadow-sm ring-1 ring-inset ring-gray-300 w-full rounded-md">
 					<div className="relative px-2 py-1.5 flex justify-between items-center">
