@@ -13,6 +13,7 @@ import Select, { SelectItem } from "../../../components/Form/Select";
 import { PointHistoryDetailType, PointHistoryType } from "../../../enum/point-history.enum";
 import Tabs from "../../../components/Tabs";
 import Tab from "../../../components/Tabs/Tab";
+import ConfirmModal from "../../../components/Modal/Confirm/ConfirmModal";
 
 interface FilterParams {
 	page: number;
@@ -109,6 +110,8 @@ const PointHistory = () => {
 		setRefreshKey(Date.now().toString());
 	}, []);
 	const [pointGiveModalOpen, setPointGiveModalOpen] = useState<boolean>();
+	const [giveUserPointModal, setGiveUserPointModal] = useState(false);
+	const [revokeUserPointModal, setRevokeUserPointModal] = useState(false);
 
 	const FILTERS = useMemo(() => {
 		return [
@@ -212,6 +215,8 @@ const PointHistory = () => {
 
 	const modalClose = () => {
 		setPointGiveModalOpen(false);
+		setGiveUserPointModal(false);
+		setRevokeUserPointModal(false);
 		setPointToGive("");
 		setPointToRevoke("");
 		setDescription("");
@@ -223,6 +228,9 @@ const PointHistory = () => {
 	const sentenceOnManagement = "※ 포인트를 변경하는 사유는 사용자에게 노출되므로 주의하여 작성바랍니다.";
 
 	const isCustomInput = selectedEtcReason?.name === "직접 입력";
+
+	const onGivePoint = () => setGiveUserPointModal(true);
+	const onRevokePoint = () => setRevokeUserPointModal(true);
 
 	return (
 		<Card>
@@ -296,7 +304,7 @@ const PointHistory = () => {
 									value={pointToGive}
 									onChange={setPointToGive}
 									withButton={true}
-									onButtonClicked={givePoint}
+									onButtonClicked={onGivePoint}
 									buttonLabel={"포인트 적립"}
 								></Input>
 							</div>
@@ -328,7 +336,7 @@ const PointHistory = () => {
 									value={pointToRevoke}
 									onChange={setPointToRevoke}
 									withButton={true}
-									onButtonClicked={revokePoint}
+									onButtonClicked={onRevokePoint}
 									buttonLabel={"포인트 소멸"}
 								></Input>
 							</div>
@@ -365,7 +373,7 @@ const PointHistory = () => {
 									value={pointToGive}
 									onChange={setPointToGive}
 									withButton={true}
-									onButtonClicked={givePoint}
+									onButtonClicked={onGivePoint}
 									buttonLabel={"포인트 적립"}
 								></Input>
 								<Input
@@ -375,7 +383,7 @@ const PointHistory = () => {
 									value={pointToRevoke}
 									onChange={setPointToRevoke}
 									withButton={true}
-									onButtonClicked={revokePoint}
+									onButtonClicked={onRevokePoint}
 									buttonLabel={"포인트 소멸"}
 								></Input>
 							</div>
@@ -383,6 +391,9 @@ const PointHistory = () => {
 					</Tabs>
 				</Modal>
 			)}
+
+			{giveUserPointModal && <ConfirmModal phrase={"포인트 적립"} onClose={modalClose} onConfirm={givePoint} />}
+			{revokeUserPointModal && <ConfirmModal phrase={"포인트 회수"} onClose={modalClose} onConfirm={revokePoint} />}
 		</Card>
 	);
 };
