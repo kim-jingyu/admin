@@ -413,7 +413,7 @@ const PreSaleProductEditorPage = () => {
 							onChange={handleChange}
 							required
 							className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-							placeholder="예: 12월 25일부터 순차 배송"
+							placeholder="예) 12월 25일부터 순차 배송"
 						/>
 					</div>
 
@@ -422,7 +422,7 @@ const PreSaleProductEditorPage = () => {
 							htmlFor="discountPrice"
 							className="text-sm font-semibold text-gray-700"
 						>
-							예약 판매 할인가
+							예약 판매 할인가(円) <span className="text-red-500">*</span>
 						</label>
 						<input
 							type="number"
@@ -431,7 +431,7 @@ const PreSaleProductEditorPage = () => {
 							value={formData.discountPrice}
 							onChange={handleChange}
 							className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-							placeholder="숫자만 입력 (선택사항)"
+							placeholder="예) 2000"
 						/>
 					</div>
 
