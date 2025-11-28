@@ -1,12 +1,12 @@
 import Card from 'components/Card';
 import PageTitle from '../../../components/Title/Page';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import GeneralTaskList from '../../../containers/Task/GeneralTaskList';
 import IconButton from '../../../components/Form/Button/Icon';
 import { URI } from '../../../common/path';
 import { influencerListColumns } from '../../Influencer/config';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import _, { isEmpty, isNil } from 'lodash';
+import _, { isEmpty, isEqual, isNil } from 'lodash';
 import PagingTable from '../../../components/Table/Paging';
 import authClient from '../../../apis/auth';
 import { toast } from 'react-toastify';
@@ -18,6 +18,7 @@ import ToggleSearchInput from '../../../components/Form/Input/ToggleSearch';
 import Button from '../../../components/Form/Button';
 import moment from 'moment';
 import { preSaleProductColumns } from './config';
+import ConfirmModal from '../../../components/Modal/Confirm/ConfirmModal';
 
 interface FilterOption {
 	placeholder?: string;
@@ -33,20 +34,20 @@ const PreSaleProductListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [searchFilters, setSearchFilters] = useState({});
 
-	const [selectedIds, setSelectedIds] = useState<number[]>([]);
-	const [allItemIds, setAllItemIds] = useState<number[]>([]);
-	const [isAllSelected, setIsAllSelected] = useState(false);
 	const [filterSelections, setFilterSelections] = useState<Record<string, any>>({});
 	const [dateRange, setDateRange] = useState<[string, string] | null>(null);
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [searchText, setSearchText] = useState(searchParams.get('search_text') ?? '');
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({});
+	const [deletePreSaleProductPrompt, setDeletePreSaleProductPrompt] = useState(false);
+	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 
 	const rangePickerOptions = useMemo(
 		() => [
 			{ label: '모든 날짜', field: '' },
-			{ label: '주문일', field: 'created_at' },
+			{ label: '예약 시작 날짜', field: 'reserve_start_date' },
+			{ label: '예약 종료 날짜', field: 'reserve_end_date' },
 		],
 		[],
 	);
@@ -58,11 +59,9 @@ const PreSaleProductListPage = () => {
 				field: 'status',
 				items: [
 					{ name: '전체', value: '' },
-					{ name: '대기 중', value: 'PENDING' },
-					{ name: '상품 준비 중', value: 'PREPARING' },
-					{ name: '배송 중', value: 'SHIPPED' },
-					{ name: '배송 완료', value: 'DELIVERED' },
-					{ name: '배송 실패', value: 'DELIVERY_FAILED' },
+					{ name: '판매 대기', value: 'PENDING' },
+					{ name: '판매중', value: 'ACTIVE' },
+					{ name: '판매 종료', value: 'ENDED' },
 				],
 			},
 		],
@@ -71,8 +70,8 @@ const PreSaleProductListPage = () => {
 
 	const columnInfosWithTask = [
 		{
-			field: 'task',
-			label: '작업',
+			field: 'edit',
+			label: '수정',
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
@@ -85,8 +84,95 @@ const PreSaleProductListPage = () => {
 				</IconButton>
 			),
 		},
+		{
+			field: 'delete',
+			label: '삭제',
+			visible: true,
+			render: (value, field, row) => (
+				<IconButton
+					paddingClassName="px-2 py-1"
+					onButtonClicked={async () => {
+						await onDelete(row.preSaleProductId);
+					}}
+				>
+					<div className="text-xs">삭제</div>
+				</IconButton>
+			),
+		},
 		...preSaleProductColumns,
 	];
+
+	useEffect(() => {
+		const params = {
+			...(searchText && { searchText }),
+			...Object.fromEntries(
+				Object.entries(filterSelections)
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== '')
+					.map(([field, value]) => [field, value.selected.value]),
+			),
+			...(dateRange &&
+				dateRangeField && {
+					searchAtField: dateRangeField,
+					searchAtStart: dateRange[0],
+					searchAtEnd: dateRange[1],
+				}),
+		};
+
+		// Only update filterParams if it has changed
+		setFilterParams((prev) => {
+			if (!isEqual(prev, params)) {
+				updateUrlParams(params);
+				return params;
+			}
+			return prev;
+		});
+	}, [searchText, filterSelections, dateRange, dateRangeField]);
+
+	useEffect(() => {
+		setRefreshKey(_.uniqueId());
+	}, [filterParams, searchText, dateRange]);
+
+	const updateUrlParams = useCallback(
+		(params: Record<string, any>) => {
+			const newSearchParams = new URLSearchParams();
+
+			// 검색 텍스트
+			if (params.searchText) {
+				newSearchParams.set('search_text', params.searchText);
+			}
+
+			// 필터 파라미터들
+			Object.entries(params).forEach(([key, value]) => {
+				if (key !== 'searchText' && value !== null && value !== undefined && value !== '') {
+					newSearchParams.set(key, String(value));
+				}
+			});
+
+			setSearchParams(newSearchParams);
+		},
+		[setSearchParams],
+	);
+
+	const onDelete = async (preSaleProductId: string) => {
+		setDeletePreSaleProductPrompt(true);
+		setDeleteTarget(Number(preSaleProductId));
+		return false;
+	};
+
+	const deletePreSaleProduct = async () => {
+		try {
+			if (!deleteTarget) return;
+			await authClient.delete(`/pre-sale-products/${deleteTarget}`);
+			toast.success('예약 상품이 성공적으로 삭제되었습니다');
+			setRefreshKey(_.uniqueId());
+		} catch (e) {
+			console.error('[onDelete] error', e);
+			toast.error('예약 상품 삭제에 실패했습니다');
+		} finally {
+			setDeletePreSaleProductPrompt(false);
+			setDeleteTarget(null);
+		}
+	};
 
 	const fetchData = async (page: number, limit: number, filters?: any) => {
 		try {
@@ -94,16 +180,9 @@ const PreSaleProductListPage = () => {
 				page,
 				limit,
 				...filterParams,
-				influencerId: filters?.influencerId || undefined,
-				recipientName: filters?.recipientName || undefined,
-				trackingNumber: filters?.trackingNumber || undefined,
 			};
-			// Remove undefined params
 			Object.keys(params).forEach((key) => params[key] === undefined && delete params[key]);
 			const res = await authClient.get('/pre-sale-products', { params });
-			// Assume the API returns { data: { items: [], total: number } }
-			const ids = res.data.data.items.map((item) => item.influencerShipmentId);
-			setAllItemIds((prev) => (JSON.stringify(prev) === JSON.stringify(ids) ? prev : ids));
 			return {
 				items: res.data?.data.items || [],
 				page,
@@ -149,14 +228,6 @@ const PreSaleProductListPage = () => {
 			setDateRangeField(field || null);
 		},
 		[stableRangePickerOptions],
-	);
-
-	const toggleAll = useCallback(
-		(checked: boolean) => {
-			setIsAllSelected(checked);
-			setSelectedIds(checked ? [...allItemIds] : []);
-		},
-		[allItemIds],
 	);
 
 	return (
@@ -224,7 +295,6 @@ const PreSaleProductListPage = () => {
 						</div>
 						<div className="flex space-x-2">
 							<Button onButtonClicked={() => navigate(URI.PRE_SALE_PRODUCT_EDITOR)}>예약 상품 등록</Button>
-							<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
 						</div>
 					</div>
 				</div>
@@ -234,9 +304,17 @@ const PreSaleProductListPage = () => {
 					fetchData={fetchData}
 					additionalParams={searchFilters}
 					refreshKey={refreshKey}
-					windowSize={50}
+					windowSize={20}
 				/>
 			</div>
+
+			{deletePreSaleProductPrompt && (
+				<ConfirmModal
+					phrase={'삭제'}
+					onClose={() => setDeletePreSaleProductPrompt(false)}
+					onConfirm={deletePreSaleProduct}
+				></ConfirmModal>
+			)}
 		</Card>
 	);
 };
