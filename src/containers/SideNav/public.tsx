@@ -122,7 +122,7 @@ const menus = [
 			},
 			{
 				title: '예약상품목록',
-				to: '/product/pre-sale-product/lists',
+				to: '/product/pre-sale-product/list',
 			},
 			{
 				title: '상품검수',

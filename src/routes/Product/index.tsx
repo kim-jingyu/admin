@@ -52,7 +52,7 @@ export default () => (
 			</Route>
 
 			<Route
-				path="/pre-sale-product/lists"
+				path="/pre-sale-product/list"
 				element={<PreSaleProductListPage />}
 			/>
 

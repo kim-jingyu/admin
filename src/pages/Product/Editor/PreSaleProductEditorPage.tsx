@@ -158,7 +158,7 @@ const PreSaleProductEditorPage = () => {
 			const preSaleProductId = response.data.data.preSaleProductId;
 			toast.success(`${preSaleProductId}번 예약 상품이 등록되었습니다.`);
 
-			navigate('/product/pre-sale-product/lists');
+			navigate('/product/pre-sale-product/list');
 		} catch (e) {
 			if (e instanceof AxiosError) {
 				toast.error(e.message);
@@ -239,7 +239,7 @@ const PreSaleProductEditorPage = () => {
 									</button>
 								</div>
 
-								{results.length > 0 && (
+								{results?.length > 0 && (
 									<div className="mt-4 border rounded-lg max-h-72 overflow-auto divide-y divide-gray-100 bg-white shadow-inner">
 										{results.map((p) => {
 											const name = p?.name || '';
