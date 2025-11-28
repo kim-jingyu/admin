@@ -197,7 +197,8 @@ const PreSaleProductEditorPage = () => {
 									</div>
 									<div>
 										<div className="font-bold text-gray-800">{selectedProduct.name}</div>
-										<div className="text-xs text-gray-500">ID: {selectedProduct.productId}</div>
+										<div className="text-xs text-gray-500">Product Auto ID: {selectedProduct.id}</div>
+										<div className="text-xs text-gray-500">Product ID: {selectedProduct.productId}</div>
 									</div>
 								</div>
 								<button
@@ -206,7 +207,7 @@ const PreSaleProductEditorPage = () => {
 										setSelectedProduct(null);
 										setFormData((prev) => ({ ...prev, productAutoId: '' }));
 									}}
-									className="text-xs text-gray-500 underline hover:text-red-500"
+									className={`text-xs text-gray-500 underline hover:text-red-500 ${isEditMode ? 'hidden' : ''}`}
 								>
 									변경하기
 								</button>
@@ -242,15 +243,16 @@ const PreSaleProductEditorPage = () => {
 									<div className="mt-4 border rounded-lg max-h-72 overflow-auto divide-y divide-gray-100 bg-white shadow-inner">
 										{results.map((p) => {
 											const name = p?.name || '';
-											const pid = p?.productId;
+											const productAutoId = p?.id;
+											const productId = p?.productId;
 											const img = p?.mainImage ?? p?.images?.[0]?.url;
 											return (
 												<button
-													key={`${pid}-${p?.id}`}
+													key={`${productAutoId}-${productId}`}
 													type="button"
 													onClick={() => handleSelectProduct(p)}
 													className={`w-full flex items-center gap-3 p-3 text-left hover:bg-gray-50 transition-colors ${
-														selectedProduct?.productId === pid ? 'bg-rose-50' : ''
+														selectedProduct?.id === productAutoId ? 'bg-rose-50' : ''
 													}`}
 												>
 													<div className="w-12 h-12 bg-gray-100 rounded overflow-hidden flex items-center justify-center shrink-0">
@@ -266,7 +268,8 @@ const PreSaleProductEditorPage = () => {
 													</div>
 													<div className="flex-1">
 														<div className="font-medium text-gray-800">{name}</div>
-														<div className="text-xs text-gray-500">ProductId: {pid}</div>
+														<div className="text-xs text-gray-500">ProductAutoId: {productAutoId}</div>
+														<div className="text-xs text-gray-500">ProductId: {productId}</div>
 													</div>
 												</button>
 											);
@@ -307,7 +310,8 @@ const PreSaleProductEditorPage = () => {
 								<div className="flex justify-between items-start">
 									<div>
 										<p className="text-xs text-gray-500 mb-1">
-											ID: {selectedProduct.id} <span className="mx-1">|</span> ProdID: {selectedProduct.productId}
+											Product Auto ID: {selectedProduct.id} <span className="mx-1">|</span> Product ID:{' '}
+											{selectedProduct.productId}
 										</p>
 										<h3 className="text-lg font-bold text-gray-900 leading-tight truncate">{selectedProduct.name}</h3>
 									</div>
