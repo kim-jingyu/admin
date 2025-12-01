@@ -35,9 +35,10 @@ interface ManufacturingOption {
 }
 
 interface TranslatedManufacturingOption {
-	manufacturingOptionId: number;
+	manufacturingOptionTranslationId: number;
 	title: string;
-	description: string;
+	locale: string;
+	description?: string | null;
 }
 
 const ProductTranslation = () => {
@@ -82,11 +83,15 @@ const ProductTranslation = () => {
 			const options = product?.manufacturingOptions || [];
 			setManufacturingOptions(options);
 
+			console.log('options: ', options);
+
+			const translatedOptions = options?.map((o) => o.translations[0]) || [];
 			setTranslatedManufacturingOptions(
-				options.map((opt: any) => ({
-					manufacturingOptionId: opt.manufacturingOptionId,
-					title: '',
-					description: '',
+				translatedOptions.map((opt: any) => ({
+					manufacturingOptionTranslationId: opt.manufacturingOptionTranslationId,
+					title: opt.title,
+					description: opt.description,
+					locale: opt.locale,
 				})),
 			);
 
@@ -144,9 +149,10 @@ const ProductTranslation = () => {
 				description: translatedFields.find((field) => field.key === 'description')?.translatedValue,
 				contents: quillEditor?.getContents()?.ops,
 				manufacturingOptions: translatedManufacturingOptions.map((option) => ({
-					manufacturingOptionId: option.manufacturingOptionId,
+					manufacturingOptionId: option.manufacturingOptionTranslationId,
 					title: option.title,
 					description: option.description,
+					locale: option.locale,
 				})),
 			};
 
@@ -223,9 +229,10 @@ const ProductTranslation = () => {
 				description: translatedFields.find((field) => field.key === 'description')?.translatedValue,
 				contents: quillEditor?.getContents()?.ops,
 				manufacturingOptions: translatedManufacturingOptions.map((option) => ({
-					manufacturingOptionId: option.manufacturingOptionId,
+					manufacturingOptionId: option.manufacturingOptionTranslationId,
 					title: option.title,
 					description: option.description,
+					locale: option.locale,
 				})),
 			};
 
@@ -293,13 +300,18 @@ const ProductTranslation = () => {
 		}
 	};
 
-	const handleOptionTranslationChange = (index: number, field: 'title' | 'description', value: string, manufacturingOptionId: number) => {
+	const handleOptionTranslationChange = (
+		index: number,
+		field: 'title' | 'description',
+		value: string,
+		manufacturingOptionTranslationId: number,
+	) => {
 		const newOptions = [...translatedManufacturingOptions];
 
 		newOptions[index] = {
 			...newOptions[index],
 			[field]: value,
-			manufacturingOptionId,
+			manufacturingOptionTranslationId,
 		};
 
 		setTranslatedManufacturingOptions(newOptions);
