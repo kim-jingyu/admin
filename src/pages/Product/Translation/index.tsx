@@ -35,6 +35,7 @@ interface ManufacturingOption {
 }
 
 interface TranslatedManufacturingOption {
+	manufacturingOptionId: number;
 	manufacturingOptionTranslationId: number;
 	title: string;
 	locale: string;
@@ -83,15 +84,12 @@ const ProductTranslation = () => {
 			const options = product?.manufacturingOptions || [];
 			setManufacturingOptions(options);
 
-			console.log('options: ', options);
-
-			const translatedOptions = options?.map((o) => o.translations[0]) || [];
 			setTranslatedManufacturingOptions(
-				translatedOptions.map((opt: any) => ({
-					manufacturingOptionTranslationId: opt.manufacturingOptionTranslationId,
-					title: opt.title,
-					description: opt.description,
-					locale: opt.locale,
+				options.map((opt: any) => ({
+					manufacturingOptionId: '',
+					title: '',
+					description: '',
+					locale: DEFAULT_LOCALE,
 				})),
 			);
 
@@ -149,7 +147,7 @@ const ProductTranslation = () => {
 				description: translatedFields.find((field) => field.key === 'description')?.translatedValue,
 				contents: quillEditor?.getContents()?.ops,
 				manufacturingOptions: translatedManufacturingOptions.map((option) => ({
-					manufacturingOptionId: option.manufacturingOptionTranslationId,
+					manufacturingOptionId: option.manufacturingOptionId,
 					title: option.title,
 					description: option.description,
 					locale: option.locale,
@@ -229,7 +227,7 @@ const ProductTranslation = () => {
 				description: translatedFields.find((field) => field.key === 'description')?.translatedValue,
 				contents: quillEditor?.getContents()?.ops,
 				manufacturingOptions: translatedManufacturingOptions.map((option) => ({
-					manufacturingOptionId: option.manufacturingOptionTranslationId,
+					manufacturingOptionId: option.manufacturingOptionId,
 					title: option.title,
 					description: option.description,
 					locale: option.locale,
@@ -300,18 +298,13 @@ const ProductTranslation = () => {
 		}
 	};
 
-	const handleOptionTranslationChange = (
-		index: number,
-		field: 'title' | 'description',
-		value: string,
-		manufacturingOptionTranslationId: number,
-	) => {
+	const handleOptionTranslationChange = (index: number, field: 'title' | 'description', value: string, manufacturingOptionId: number) => {
 		const newOptions = [...translatedManufacturingOptions];
 
 		newOptions[index] = {
 			...newOptions[index],
 			[field]: value,
-			manufacturingOptionTranslationId,
+			manufacturingOptionId,
 		};
 
 		setTranslatedManufacturingOptions(newOptions);
@@ -594,11 +587,11 @@ const ProductTranslation = () => {
 										<p className="text-sm text-gray-400 text-center py-4">번역할 옵션이 없습니다.</p>
 									) : (
 										translatedManufacturingOptions.map((transOpt, idx) => {
-											const currentId = manufacturingOptions[idx]?.manufacturingOptionId;
+											const manufacturingOptionId = manufacturingOptions[idx]?.manufacturingOptionId;
 
 											return (
 												<div
-													key={currentId || idx}
+													key={manufacturingOptionId || idx}
 													className="p-4 rounded border border-blue-100 bg-blue-50/30"
 												>
 													<div className="space-y-4">
@@ -609,7 +602,12 @@ const ProductTranslation = () => {
 															placeholder={`(원본: ${manufacturingOptions[idx]?.title})`}
 															showFieldLabel={true}
 															onDataChanged={(val) =>
-																handleOptionTranslationChange(idx, 'title', val[`opt_trans_${idx}_title`], currentId)
+																handleOptionTranslationChange(
+																	idx,
+																	'title',
+																	val[`opt_trans_${idx}_title`],
+																	manufacturingOptionId,
+																)
 															}
 														/>
 														<ShortWriteForm
@@ -623,7 +621,7 @@ const ProductTranslation = () => {
 																	idx,
 																	'description',
 																	val[`opt_trans_${idx}_desc`],
-																	currentId,
+																	manufacturingOptionId,
 																)
 															}
 														/>
