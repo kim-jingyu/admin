@@ -1,19 +1,19 @@
-import { AdminClient } from "apis/admin";
-import authClient from "apis/auth";
-import Card from "components/Card";
-import Select from "components/Form/Select";
-import PagingTable from "components/Table/Paging";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import PageTitle from "components/Title/Page";
-import _ from "lodash";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import { formatYearMonth } from "utils/date";
-import { applySellerSelectable } from "utils/helper";
-import { YearMonthPicker } from "../../../utils/components/YearMonth";
-import { feeListColumns } from "./config";
-import { SellerSearchSelect } from "components/Search/seller-search";
+import { AdminClient } from 'apis/admin';
+import authClient from 'apis/auth';
+import Card from 'components/Card';
+import Select from 'components/Form/Select';
+import PagingTable from 'components/Table/Paging';
+import { voidPagingTableData } from 'components/Table/Paging/helper';
+import PageTitle from 'components/Title/Page';
+import _ from 'lodash';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { formatYearMonth } from 'utils/date';
+import { applySellerSelectable } from 'utils/helper';
+import { YearMonthPicker } from '../../../utils/components/YearMonth';
+import { feeListColumns } from './config';
+import { SellerSearchSelect } from 'components/Search/seller-search';
 
 interface FilterParams {
 	sellerId?: number;
@@ -36,8 +36,8 @@ const FeeList = () => {
 				setSellerInfos(infos);
 			})
 			.catch((error) => {
-				console.error("[getSellerInfos] error", error);
-				toast.error("판매자 정보를 불러오는데 실패했습니다.");
+				console.error('[getSellerInfos] error', error);
+				toast.error('판매자 정보를 불러오는데 실패했습니다.');
 			});
 	}, []);
 
@@ -68,8 +68,8 @@ const FeeList = () => {
 					total: ret.data.data.total || 0,
 				};
 			} catch (e) {
-				console.error("[fetchData] error", e);
-				toast.error("수수료 목록을 불러오는데 실패했습니다.");
+				console.error('[fetchData] error', e);
+				toast.error('수수료 목록을 불러오는데 실패했습니다.');
 				return voidPagingTableData;
 			}
 		},
@@ -93,11 +93,11 @@ const FeeList = () => {
 				return false;
 			}
 			await authClient.post(`/seller-commission-rates`, convertedData);
-			toast.success("수수료 등록에 성공하였습니다.");
+			toast.success('수수료 등록에 성공하였습니다.');
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
-			console.error("[onCreate] error", e);
-			toast.error("수수료 등록에 실패했습니다.");
+			console.error('[onCreate] error', e);
+			toast.error('수수료 등록에 실패했습니다.');
 		}
 		return true;
 	};
@@ -105,42 +105,42 @@ const FeeList = () => {
 	const onEdit = async (data) => {
 		try {
 			if (_.isNil(data.commissionRateId)) {
-				throw new Error("feeId is required");
+				throw new Error('feeId is required');
 			}
 			const convertedData = convertDataTypes(data);
 			if (validate(convertedData)) {
 				return false;
 			}
-			await authClient.put(`/seller-commission-rates/${data.commissionRateId}`, _.omit(convertedData, ["commissionRateId"]));
-			toast.success("수수료 정보가 수정되었습니다.");
+			await authClient.put(`/seller-commission-rates/${data.commissionRateId}`, _.omit(convertedData, ['commissionRateId']));
+			toast.success('수수료 정보가 수정되었습니다.');
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
-			console.error("[onEdit] error", e);
-			toast.error("수수료 정보 수정에 실패했습니다.");
+			console.error('[onEdit] error', e);
+			toast.error('수수료 정보 수정에 실패했습니다.');
 		}
 		return true;
 	};
 
 	const validate = (data) => {
 		if (!data.sellerId) {
-			toast.warn("판매자를 선택해주세요.");
+			toast.warn('판매자를 선택해주세요.');
 			return true;
 		}
 		if (!data.commissionRate) {
-			toast.warn("수수료를 입력해주세요");
+			toast.warn('수수료를 입력해주세요');
 			return true;
 		}
 		if (!data.yearMonth) {
-			toast.warn("날짜를 선택해주세요.");
+			toast.warn('날짜를 선택해주세요.');
 			return true;
 		}
 		const yearMonthRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
 		if (!yearMonthRegex.test(data.yearMonth)) {
-			toast.warn("날짜 형식이 올바르지 않습니다. 예: 2025-05");
+			toast.warn('날짜 형식이 올바르지 않습니다. 예: 2025-05');
 			return true;
 		}
 		if (!data.description) {
-			toast.warn("상세 설명을 작성해주세요.");
+			toast.warn('상세 설명을 작성해주세요.');
 			return true;
 		}
 		return false;
@@ -204,6 +204,7 @@ const FeeList = () => {
 					isCrudable={true}
 					onCreate={onCreate}
 					onEdit={onEdit}
+					isDeletable={false}
 					windowSize={30}
 				/>
 			</div>
