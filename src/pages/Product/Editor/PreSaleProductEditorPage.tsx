@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import PageTitle from '../../../components/Title/Page';
 import authClient from '../../../apis/auth';
@@ -369,9 +369,10 @@ const PreSaleProductEditorPage = () => {
 								판매 시작일 <span className="text-red-500">*</span>
 							</label>
 							<input
-								type="date"
+								type="datetime-local"
 								id="startDate"
 								name="startDate"
+								step="1"
 								value={formData.startDate}
 								onChange={handleChange}
 								required
@@ -387,9 +388,10 @@ const PreSaleProductEditorPage = () => {
 								판매 종료일 <span className="text-red-500">*</span>
 							</label>
 							<input
-								type="date"
+								type="datetime-local"
 								id="endDate"
 								name="endDate"
+								step="1"
 								value={formData.endDate}
 								onChange={handleChange}
 								required
