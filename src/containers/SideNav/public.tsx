@@ -82,6 +82,10 @@ const menus = [
 				title: '쿠폰',
 				to: '/promotion/coupon',
 			},
+			{
+				title: '팝업 배너',
+				to: '/promotion/pop-up-banner',
+			},
 		],
 	},
 	{
