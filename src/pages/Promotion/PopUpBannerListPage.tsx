@@ -72,7 +72,7 @@ const PopUpBannerListPage = () => {
 	const onDelete = async (popUpBannerId: number) => {
 		try {
 			await authClient.delete(`pop-up-banners/${popUpBannerId}`);
-			toast.success('예약 상품 배너가 성공적으로 삭제되었습니다');
+			toast.success('팝업 배너가 성공적으로 삭제되었습니다');
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			if (e instanceof AxiosError) {
@@ -85,7 +85,7 @@ const PopUpBannerListPage = () => {
 	return (
 		<Card>
 			<div className="p-3">
-				<PageTitle>예약 상품 배너 목록</PageTitle>
+				<PageTitle>팝업 배너 목록</PageTitle>
 
 				<div className="overflow-auto flex pb-2 space-x-2 justify-end items-end">
 					<div className="flex space-x-2">
