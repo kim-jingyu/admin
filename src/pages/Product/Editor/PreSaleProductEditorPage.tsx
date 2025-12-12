@@ -5,6 +5,7 @@ import PageTitle from '../../../components/Title/Page';
 import authClient from '../../../apis/auth';
 import { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
+import { uploadCdnImg } from '../../../utils/file';
 
 interface CreatePreSaleProductRequest {
 	productAutoId: number | '';
@@ -12,6 +13,7 @@ interface CreatePreSaleProductRequest {
 	endDate: string;
 	scheduledShipmentDate: string;
 	discountPrice: string;
+	bannerImageUrl: string;
 }
 
 export interface ProductSearchResult {
@@ -58,6 +60,7 @@ const PreSaleProductEditorPage = () => {
 		endDate: '',
 		scheduledShipmentDate: '',
 		discountPrice: '',
+		bannerImageUrl: '',
 	});
 
 	const [query, setQuery] = useState('');
@@ -84,12 +87,30 @@ const PreSaleProductEditorPage = () => {
 				endDate: item.endDate,
 				scheduledShipmentDate: item.scheduledShipmentDate,
 				discountPrice: item.discountPrice,
+				bannerImageUrl: item.bannerImageUrl,
 			});
 			setSelectedProduct(item.product);
 		} catch (e) {
 			if (e instanceof AxiosError) {
 				toast.error(e.message);
 				console.error(e.stack);
+			}
+		}
+	};
+
+	const handleBannerImageUpload = async (e) => {
+		const file = e.target.files[0];
+		if (file) {
+			try {
+				const uploadedUrl = await uploadCdnImg(file, 'preSaleProduct');
+				if (uploadedUrl) {
+					setFormData((prev) => ({ ...prev, bannerImageUrl: uploadedUrl }));
+				}
+			} catch (e) {
+				if (e instanceof AxiosError) {
+					console.error(e.stack);
+					toast.error(e.message);
+				}
 			}
 		}
 	};
@@ -150,6 +171,7 @@ const PreSaleProductEditorPage = () => {
 				discountPrice: Number(formData.discountPrice) || 0,
 				startDate: formData.startDate,
 				endDate: formData.endDate,
+				bannerImageUrl: formData.bannerImageUrl,
 			};
 
 			const response = isEditMode
@@ -359,6 +381,26 @@ const PreSaleProductEditorPage = () => {
 							</div>
 						</div>
 					)}
+
+					<div>
+						<div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+							<label className="block text-gray-700 font-semibold">배너 이미지</label>
+							<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 1200*628</span>
+						</div>
+						{formData.bannerImageUrl && (
+							<img
+								src={formData.bannerImageUrl}
+								alt="배너 이미지"
+								className="w-32 h-32 object-cover rounded mt-2"
+							/>
+						)}
+						<input
+							type="file"
+							accept="image/*"
+							onChange={handleBannerImageUpload}
+							className="w-full border-gray-300 rounded-lg shadow-sm mt-2"
+						/>
+					</div>
 
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<div className="flex flex-col gap-2">
