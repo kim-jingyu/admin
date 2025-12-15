@@ -22,6 +22,7 @@ export const URI = {
 	EDITOR: '/editor',
 	BANNER_EDITOR: '/promotion/banner/editor',
 	BANNER_TRANSLATION_EDITOR: '/promotion/banner/translation/editor',
+	POP_UP_BANNER_EDITOR: '/promotion/pop-up-banner/editor',
 
 	TRANSLATION_EDITOR: '/translation/editor',
 	SELLER_TRANSLATION_EDITOR: '/seller/translation/editor',
