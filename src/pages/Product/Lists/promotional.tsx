@@ -61,7 +61,7 @@ const PromotionalProductLists = () => {
     const fetchModalProducts = async (page = 1, search = searchText) => {
         try {
             const res = await authClient.get("/products", {
-                params: { page, limit: modalPageSize, statusList: "ON_SALE,PENDING", isDisplayed: true, excludeRecommended: true, searchText: search },
+                params: { page, limit: modalPageSize, statusList: "ON_SALE,PENDING", isDisplayed: true, excludeRecommended: false, searchText: search, excludePromotion:true },
             });
             setModalProducts(res.data.data.items);
             setModalTotal(res.data.data.total);
