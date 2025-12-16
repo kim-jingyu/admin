@@ -141,6 +141,10 @@ const menus = [
 				to: '/product/recommend',
 			},
 			{
+				title: '프로모션상품목록',
+				to: '/product/promotion',
+			},
+			{
 				title: '재고관리',
 				to: '/product/quantity/management',
 			},
