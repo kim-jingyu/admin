@@ -16,6 +16,8 @@ import ProductQuantityManagementListPage from 'pages/Product/Lists/ProductQuanti
 import ProductQuantityEditorPage from 'pages/Product/Editor/ProductQuantityEditorPage';
 import PreSaleProductListPage from '../../pages/Product/Lists/PreSaleProductListPage';
 import PreSaleProductEditorPage from '../../pages/Product/Editor/PreSaleProductEditorPage';
+import PromotinalProductLists from 'pages/Product/Lists/promotional';
+import PromotionalProductLists from 'pages/Product/Lists/promotional';
 
 export default () => (
 	<ProductParamProvider value={{ isLatest: true }}>
@@ -93,6 +95,10 @@ export default () => (
 				element={<RecommendProductList />}
 			/>
 
+			<Route
+				path="/promotion"
+				element={<PromotionalProductLists />}
+			/>
 			<Route
 				path="/quantity/management"
 				element={<ProductQuantityManagementListPage />}
