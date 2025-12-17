@@ -1,133 +1,138 @@
-import {STORE_DOMAIN} from "common/config";
-import {getOrderItemStatusLabel} from "common/labels";
-import {Column} from "components/Table/Simple";
-import {formatDateTime} from "components/Table/Simple/presets";
-import React from "react";
-import {Link} from "react-router-dom";
-import {mapOrderStatus} from "share/enum/order-status.enum";
-import {mapPaymentMethod} from "share/enum/payment-method.enum";
-import {mapPaymentStatus} from "share/enum/payment-status.enum";
-import {formatCurrency} from "utils/strUtil";
+import { STORE_DOMAIN } from 'common/config';
+import { getOrderItemStatusLabel } from 'common/labels';
+import { Column } from 'components/Table/Simple';
+import { formatDateTime } from 'components/Table/Simple/presets';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { mapOrderStatus } from 'share/enum/order-status.enum';
+import { mapPaymentMethod } from 'share/enum/payment-method.enum';
+import { mapPaymentStatus } from 'share/enum/payment-status.enum';
+import { formatCurrency } from 'utils/strUtil';
+import { redeliveryToKoMap } from '../../../common/enums';
 
 export const columns: Column[] = [
 	{
-		field: "orderItemId",
-		label: "주문상세ID",
+		field: 'orderItemId',
+		label: '주문상세ID',
 		visible: true,
 	},
 	{
-		field: "order.orderId",
-		label: "주문ID",
+		field: 'order.orderId',
+		label: '주문ID',
 		visible: true,
 	},
 	{
-		field: "order.mbrRefNo",
-		label: "주문번호",
+		field: 'order.mbrRefNo',
+		label: '주문번호',
 		visible: true,
 	},
 	{
-		field: "status",
-		label: "상태",
+		field: 'status',
+		label: '상태',
 		visible: true,
-		render: (value) => getOrderItemStatusLabel(value) || "",
+		render: (value) => getOrderItemStatusLabel(value) || '',
 	},
 	{
-		field: "seller.name",
-		label: "판매자",
+		field: 'seller.name',
+		label: '판매자',
 		visible: true,
 	},
 	{
-		field: "product.productId",
-		label: "상품번호",
+		field: 'product.productId',
+		label: '상품번호',
 		visible: true,
 		render: (value, field, row) => {
-			const url = STORE_DOMAIN + "/product/" + value;
+			const url = STORE_DOMAIN + '/product/' + value;
 			return (
-				<Link to={url} target="_blank" className="inline-block text-rose-600 px-6 py-2 rounded transition">
+				<Link
+					to={url}
+					target="_blank"
+					className="inline-block text-rose-600 px-6 py-2 rounded transition"
+				>
 					{`${row.product.id} (${row.product.productId})`}
 				</Link>
 			);
 		},
 	},
 	{
-		field: "product.name",
-		label: "주문 상품",
+		field: 'product.name',
+		label: '주문 상품',
 		visible: true,
 	},
 	{
-		field: "productOptionValue",
-		label: "옵션",
+		field: 'productOptionValue',
+		label: '옵션',
 		visible: true,
 		render: (value, field, row) => {
 			const combinationMap = row.attributeCombination?.combinationsMapping ?? [];
 			const isEnglish = (str: string) => /^[a-zA-Z]/.test(str);
 			combinationMap.sort((a, b) => {
-				const aName = a.attribute?.attributeType?.name ?? "";
-				const bName = b.attribute?.attributeType?.name ?? "";
+				const aName = a.attribute?.attributeType?.name ?? '';
+				const bName = b.attribute?.attributeType?.name ?? '';
 				const aIsEng = isEnglish(aName);
 				const bIsEng = isEnglish(bName);
 				if (aIsEng && !bIsEng) return -1;
 				if (!aIsEng && bIsEng) return 1;
-				return aName.localeCompare(bName, "en");
+				return aName.localeCompare(bName, 'en');
 			});
-			return combinationMap.map((item) => `${item.attribute?.attributeValue?.value ?? "-"}`).join("/");
+			return combinationMap.map((item) => `${item.attribute?.attributeValue?.value ?? '-'}`).join('/');
 		},
 	},
 	{
-		field: "quantity",
-		label: "수량",
+		field: 'quantity',
+		label: '수량',
 		visible: true,
 	},
 	{
-		field: "influencer",
-		label: "인플루언서",
+		field: 'influencer',
+		label: '인플루언서',
 		visible: true,
 		render: (value, field, row) => {
-			return row.influencer?.name ?? "";
+			return row.influencer?.name ?? '';
 		},
 	},
 	{
-		field: "order.paymentMethod",
-		label: "결제 방법",
+		field: 'order.paymentMethod',
+		label: '결제 방법',
 		visible: true,
 		render: mapPaymentMethod,
 	},
 	{
-		field: "finalPrice",
-		label: "판매가",
+		field: 'finalPrice',
+		label: '판매가',
 		visible: true,
 		render: (value, field, row) => {
-            if (Number(row.influencerDiscountPrice)) {
-                return formatCurrency(Number(row.influencerDiscountPrice) || 0, 'ja');
-            }
+			if (Number(row.influencerDiscountPrice)) {
+				return formatCurrency(Number(row.influencerDiscountPrice) || 0, 'ja');
+			}
 
-            const price = Number(row.price) || 0;
-            const discountAmount = Number(row.discountAmount) || 0;
-            return formatCurrency(price - discountAmount, 'ja');
-        },
-		align: "right",
+			const price = Number(row.price) || 0;
+			const discountAmount = Number(row.discountAmount) || 0;
+			return formatCurrency(price - discountAmount, 'ja');
+		},
+		align: 'right',
 	},
 	{
-		field: "order.shippingFee",
-		label: "배송비",
+		field: 'order.shippingFee',
+		label: '배송비',
 		visible: true,
-		render: (value) => formatCurrency(Number(value) || 0, "ja"), // shippingGroup.shippingFee 사용
-		align: "right",
+		render: (value) => formatCurrency(Number(value) || 0, 'ja'), // shippingGroup.shippingFee 사용
+		align: 'right',
 	},
-    {
-        field: 'order.usedPoints',
-        label: '사용 포인트',
-        visible: true,
-        render: (value) => formatCurrency(Number(value) || 0, 'ja'),
-        align: 'center',
-    },
-    {
-        field: 'order.finalPayment',
-        label: '최종 결제 금액',
-        visible: true,
-        render: (value) => formatCurrency(Number(value) || 0, 'ja'),
-        align: 'center',
-    },
+	{
+		field: 'order.usedPoints',
+		label: '사용 포인트',
+		visible: true,
+		render: (value) => formatCurrency(Number(value) || 0, 'ja'),
+		align: 'center',
+	},
+	{
+		field: 'order.finalPayment',
+		label: '최종 결제 금액',
+		visible: true,
+		render: (value) => formatCurrency(Number(value) || 0, 'ja'),
+		align: 'center',
+	},
 	// {
 	// 	field: "order.finalPayment",
 	// 	label: "최종 결제금액",
@@ -136,171 +141,278 @@ export const columns: Column[] = [
 	// 	align: "right",
 	// },
 	{
-		field: "order.user.userId",
-		label: "구매자",
+		field: 'order.user.userId',
+		label: '구매자',
 		visible: true,
 	},
 	{
-		field: "recipientName",
-		label: "수령인(한자)",
+		field: 'recipientName',
+		label: '수령인(한자)',
 		visible: true,
 	},
 	{
-		field: "recipientHuriName",
-		label: "수령인(후리가나)",
+		field: 'recipientHuriName',
+		label: '수령인(후리가나)',
 		visible: true,
 	},
 	{
-		field: "recipientPhone",
-		label: "연락처",
+		field: 'recipientPhone',
+		label: '연락처',
 		visible: true,
 	},
 	{
-		field: "shippingAddress",
-		label: "배송지",
+		field: 'shippingAddress',
+		label: '배송지',
 		visible: true,
-		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
-	},
-    {
-		field: "shippingAddressDetail",
-		label: "배송지 상세주소",
-		visible: true,
-		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
+		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || '미입력'),
 	},
 	{
-		field: "shippingAddressZipCode",
-		label: "배송지 우편번호",
+		field: 'shippingAddressDetail',
+		label: '배송지 상세주소',
 		visible: true,
-		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || "미입력"),
+		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || '미입력'),
 	},
 	{
-		field: "shippingCompanyType",
-		label: "배송사 유형",
+		field: 'shippingAddressZipCode',
+		label: '배송지 우편번호',
+		visible: true,
+		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || '미입력'),
+	},
+	{
+		field: 'shippingCompanyType',
+		label: '배송사 유형',
 		visible: true,
 		// render: (value) => value || "없음",
 	},
 	{
-		field: "shippingCompany",
-		label: "배송사",
+		field: 'shippingCompany',
+		label: '배송사',
 		visible: true,
 		// render: (value) => value || "없음",
 	},
 	{
-		field: "trackingNumber",
-		label: "운송장 번호",
+		field: 'trackingNumber',
+		label: '운송장 번호',
 		visible: true,
 		// render: (value) => value || "없음",
 	},
 	{
-		field: "deliveredAt",
-		label: "배송완료일",
+		field: 'deliveredAt',
+		label: '배송완료일',
 		visible: true,
 		render: formatDateTime,
 	},
 	{
-		field: "confirmedAt",
-		label: "구매확정일",
+		field: 'confirmedAt',
+		label: '구매확정일',
 		visible: true,
 		render: formatDateTime,
 	},
 	{
-		field: "createdAt",
-		label: "주문일",
+		field: 'createdAt',
+		label: '주문일',
 		visible: true,
 		render: formatDateTime,
 	},
 	{
-		field: "updatedAt",
-		label: "수정일",
+		field: 'updatedAt',
+		label: '수정일',
 		visible: true,
 		render: formatDateTime,
 	},
 
 	{
-		field: "order",
-		label: "주문",
+		field: 'order',
+		label: '주문',
 		visible: false,
 	},
 	{
-		field: "product",
-		label: "주문",
+		field: 'product',
+		label: '주문',
 		visible: false,
 	},
 	{
-		field: "seller",
-		label: "판매자",
+		field: 'seller',
+		label: '판매자',
 		visible: false,
 	},
 	{
-		field: "shippingGroup",
-		label: "배송정보",
+		field: 'shippingGroup',
+		label: '배송정보',
 		visible: false,
 	},
 ];
 
 export const paymentColumns = [
 	{
-		field: "paymentId",
-		label: "결제ID",
+		field: 'paymentId',
+		label: '결제ID',
 		visible: true,
 	},
 	{
-		field: "paymentMethod",
-		label: "결제 방법",
+		field: 'paymentMethod',
+		label: '결제 방법',
 		visible: true,
 		render: mapPaymentMethod,
 	},
 	{
-		field: "status",
-		label: "상태",
+		field: 'status',
+		label: '상태',
 		visible: true,
 		render: mapPaymentStatus,
 	},
 	{
-		field: "amount",
-		label: "결제 총액",
+		field: 'amount',
+		label: '결제 총액',
 		visible: true,
 	},
 	{
-		field: "taxAmount",
-		label: "세금 총액",
+		field: 'taxAmount',
+		label: '세금 총액',
 		visible: true,
 	},
 	{
-		field: "feeAmount",
-		label: "수수료 금액",
+		field: 'feeAmount',
+		label: '수수료 금액',
 		visible: true,
 	},
 	{
-		field: "taxFreeAmount",
-		label: "세금 수수료 금액",
+		field: 'taxFreeAmount',
+		label: '세금 수수료 금액',
 		visible: true,
 	},
 	{
-		field: "order.orderId",
-		label: "주문 번호",
+		field: 'order.orderId',
+		label: '주문 번호',
 		visible: true,
 	},
 	{
-		field: "order.status",
-		label: "주문 상태",
+		field: 'order.status',
+		label: '주문 상태',
 		visible: true,
 		render: mapOrderStatus,
 	},
 	{
-		field: "order.recipientName",
-		label: "결제자",
+		field: 'order.recipientName',
+		label: '결제자',
 		visible: true,
 	},
 	{
-		field: "order.recipientPhone",
-		label: "결제자 연락처",
+		field: 'order.recipientPhone',
+		label: '결제자 연락처',
 		visible: true,
 	},
 	{
-		field: "createdAt",
-		label: "결제일",
+		field: 'createdAt',
+		label: '결제일',
 		visible: true,
+		render: formatDateTime,
+	},
+];
+
+export const redeliveryColumns: Column[] = [
+	{
+		field: 'redeliveryItemId',
+		label: '재배송 ID',
+		visible: true,
+	},
+	{
+		field: 'orderItemId',
+		label: '주문 상세 ID',
+		visible: true,
+	},
+	{
+		field: 'product.name',
+		label: '상품명',
+		visible: true,
+	},
+	{
+		field: 'seller.name',
+		label: '판매자명',
+		visible: true,
+	},
+	{
+		field: 'combinationId',
+		label: '조합 ID',
+		visible: false,
+	},
+	{
+		field: 'userId',
+		label: '사용자 ID',
+		visible: false,
+	},
+	{
+		field: 'status',
+		label: '상태',
+		visible: true,
+		render: (value) => redeliveryToKoMap[value],
+	},
+	{
+		field: 'quantity',
+		label: '수량',
+		visible: true,
+	},
+	{
+		field: 'recipientName',
+		label: '수령인',
+		visible: true,
+	},
+	{
+		field: 'recipientHuriName',
+		label: '수령인(후리가나)',
+		visible: true,
+	},
+	{
+		field: 'phoneNumber',
+		label: '연락처',
+		visible: true,
+	},
+	{
+		field: 'shippingAddressZipCode',
+		label: '우편번호',
+		visible: true,
+	},
+	{
+		field: 'shippingAddress',
+		label: '주소',
+		visible: true,
+	},
+	{
+		field: 'shippingAddressDetail',
+		label: '상세 주소',
+		visible: true,
+	},
+	{
+		field: 'shippingCompanyType',
+		label: '배송 타입',
+		visible: true,
+	},
+	{
+		field: 'shippingCompany',
+		label: '배송사',
+		visible: true,
+	},
+	{
+		field: 'trackingNumber',
+		label: '송장 번호',
+		visible: true,
+	},
+	{
+		field: 'deliveredAt',
+		label: '배송 완료일',
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: 'createdAt',
+		label: '주문일',
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: 'updatedAt',
+		label: '수정일',
+		visible: false,
 		render: formatDateTime,
 	},
 ];

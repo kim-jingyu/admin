@@ -63,6 +63,7 @@ export enum OrderItemStatus {
 	EXCHANGE_REDELIVERY = 'EXCHANGE_REDELIVERY',
 	DELIVERY_FAILED = 'DELIVERY_FAILED', // 배송 실패
 	GET_SHIPPING_HISTORY = 'GET_SHIPPING_HISTORY', // 배송 내역 조회
+	REDELIVERY = 'REDELIVERY',
 }
 
 export type OrderItemStatusType = {
@@ -99,6 +100,7 @@ export const OrderItemStatuses: OrderItemStatusType[] = [
 	{ code: OrderItemStatus.EXCHANGE_REDELIVERY, label: '재배송 입력' },
 	{ code: OrderItemStatus.DELIVERY_FAILED, label: '배송 실패' },
 	{ code: OrderItemStatus.GET_SHIPPING_HISTORY, label: '배송 내역 조회' },
+	{ code: OrderItemStatus.REDELIVERY, label: '재배송 처리' },
 ];
 
 export enum OrderActionType {
@@ -189,3 +191,19 @@ export enum PreSaleProductStatusToKoEnum {
 	ACTIVE = '판매중',
 	ENDED = '판매 종료',
 }
+
+export enum RedeliveryStatus {
+	REQUESTED = 'REQUESTED',
+	PREPARING = 'PREPARING',
+	SHIPPED = 'SHIPPED',
+	DELIVERED = 'DELIVERED',
+	CONFIRMED = 'CONFIRMED',
+}
+
+export const redeliveryToKoMap: Record<RedeliveryStatus, string> = {
+	[RedeliveryStatus.REQUESTED]: '요청됨',
+	[RedeliveryStatus.PREPARING]: '배송준비중',
+	[RedeliveryStatus.SHIPPED]: '배송중',
+	[RedeliveryStatus.DELIVERED]: '배송완료',
+	[RedeliveryStatus.CONFIRMED]: '구매확정',
+};

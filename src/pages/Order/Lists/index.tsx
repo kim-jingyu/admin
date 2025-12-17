@@ -16,6 +16,7 @@ import { SellerSearchSelect } from 'components/Search/seller-search';
 import Input from '../../../components/Form/Input';
 import Button from '../../../components/Form/Button';
 import { isYesterday } from '../../../utils/date';
+import { RedeliveryRequest } from '../../../share/dto/redelivery/redelivery.request';
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -133,6 +134,7 @@ const OrderListPage = () => {
 			OrderItemStatus.EXCHANGE_REQUESTED,
 			OrderItemStatus.GET_SHIPPING_HISTORY,
 			OrderItemStatus.CONFIRMED,
+			OrderItemStatus.REDELIVERY,
 		],
 		[OrderItemStatus.CANCEL_REQUESTED]: [OrderItemStatus.CANCELED_PENDING, OrderItemStatus.CANCEL_CHANGE_REASON, OrderItemStatus.CANCEL_WITHDRAW],
 		[OrderItemStatus.CANCELED_PENDING]: [OrderItemStatus.CANCELED],
@@ -167,6 +169,7 @@ const OrderListPage = () => {
 		[OrderItemStatus.EXCHANGE_REDELIVERY]: [OrderItemStatus.EXCHANGE_WITHDRAW],
 		[OrderItemStatus.DELIVERY_FAILED]: [],
 		[OrderItemStatus.GET_SHIPPING_HISTORY]: [],
+		[OrderItemStatus.REDELIVERY]: [],
 	};
 
 	const getAvailableAdminActions = useCallback((status: OrderItemStatus): OrderItemStatus[] => statusActionMap[status] ?? [], [statusActionMap]);
@@ -203,6 +206,26 @@ const OrderListPage = () => {
 		async (action: OrderItemStatus, orderItemId: number, userId: string) => {
 			try {
 				switch (action) {
+					case OrderItemStatus.REDELIVERY:
+						const request: RedeliveryRequest = {
+							orderItemId,
+							productId: selectedDetailItem?.product?.id,
+							combinationId: selectedDetailItem?.attributeCombination?.id,
+							sellerId: selectedDetailItem?.seller?.sellerId,
+							userId,
+							recipientName: selectedDetailItem.recipientName,
+							recipientHuriName: selectedDetailItem.recipientHuriName,
+							phoneNumber: selectedDetailItem.recipientPhone,
+							shippingAddress: selectedDetailItem.shippingAddress,
+							shippingAddressDetail: selectedDetailItem.shippingAddressDetail,
+							shippingAddressZipCode: selectedDetailItem.shippingAddressZipCode,
+							quantity: selectedDetailItem.quantity,
+							shippingCompanyType: selectedDetailItem.shippingCompanyType as ShippingCompanyType,
+						};
+
+						await authClient.post('/redelivery-items', request);
+						break;
+
 					case OrderItemStatus.CANCEL_REQUESTED:
 						await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
 						break;
@@ -340,7 +363,7 @@ const OrderListPage = () => {
 				alert('처리에 실패했습니다.');
 			}
 		},
-		[refundAmount],
+		[refundAmount, selectedDetailItem],
 	);
 
 	const processOrderAction = (action: OrderItemStatus, selectedDetailItem: any) => {
