@@ -537,12 +537,12 @@ const ProductTranslation = () => {
 					<div className="col-span-2 grid lg:grid-cols-2 gap-6">
 						<div>
 							<div className="flex items-center gap-2 mb-3 text-gray-600 px-1">
-								<h3 className="font-bold text-base">제조 옵션 원본 ({manufacturingOptions.length})</h3>
+								<h3 className="font-bold text-base">제작 옵션 원본 ({manufacturingOptions.length})</h3>
 							</div>
 							<Card>
 								<div className="p-6 space-y-6">
 									{manufacturingOptions.length === 0 ? (
-										<p className="text-sm text-gray-400 text-center py-4">제조 옵션이 없습니다.</p>
+										<p className="text-sm text-gray-400 text-center py-4">제작 옵션이 없습니다.</p>
 									) : (
 										manufacturingOptions.map((opt, idx) => (
 											<div
@@ -579,7 +579,7 @@ const ProductTranslation = () => {
 						</div>
 						<div>
 							<div className="flex items-center gap-2 mb-3 text-blue-600 px-1">
-								<h3 className="font-bold text-base">제조 옵션 번역 입력</h3>
+								<h3 className="font-bold text-base">제작 옵션 번역 입력</h3>
 							</div>
 							<Card>
 								<div className="p-6 space-y-6">
