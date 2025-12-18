@@ -374,24 +374,69 @@ const RedeliveryList = () => {
 
 			{showDetailModal && selectedDetailItem && (
 				<Modal
-					title="주문 상세 내역"
+					title="재배송 상세 내역"
 					onClose={() => setShowDetailModal(false)}
 				>
-					<div className="p-4 space-y-4">
-						<p>상세주문번호: {selectedDetailItem.orderItemId}</p>
-						<p>주문번호: {selectedDetailItem.order?.orderId}</p>
-						<p>
-							판매자: {selectedDetailItem.seller?.name} (ID: {selectedDetailItem.seller?.sellerId})
-						</p>
-						<p>
-							구매자: {selectedDetailItem.order?.user?.name} (ID: {selectedDetailItem.order?.user?.userId})
-						</p>
-						<p>상태: {selectedDetailItem.status}</p>
-						<p>상품명: {selectedDetailItem.product?.name}</p>
-						<p>운송장: {selectedDetailItem.trackingNumber || '-'}</p>
-						<p>택배사: {selectedDetailItem.shippingCompany || '-'}</p>
+					<div className="p-4 space-y-4 text-sm">
+						{/* 주요 ID 정보 */}
+						<div className="grid grid-cols-2 gap-2">
+							<p>
+								<span className="font-semibold text-gray-500">재배송 ID:</span> {selectedDetailItem.redeliveryItemId}
+							</p>
+							<p>
+								<span className="font-semibold text-gray-500">원 주문 아이템 ID:</span> {selectedDetailItem.orderItemId}
+							</p>
+							<p>
+								<span className="font-semibold text-gray-500">판매자 ID:</span> {selectedDetailItem.sellerId}
+							</p>
+							<p>
+								<span className="font-semibold text-gray-500">상품 ID:</span> {selectedDetailItem.productId}
+							</p>
+						</div>
+						<hr />
+						{/* 배송지 정보 (엔티티 필드 기반) */}
+						<div className="space-y-2">
+							<p className="font-bold text-blue-600">수령인 정보</p>
+							<p>
+								<span className="font-semibold">성함:</span> {selectedDetailItem.recipientName}
+								{selectedDetailItem.recipientHuriName && ` (${selectedDetailItem.recipientHuriName})`}
+							</p>
+							<p>
+								<span className="font-semibold">연락처:</span> {selectedDetailItem.phoneNumber}
+							</p>
+							<p>
+								<span className="font-semibold">주소:</span> [{selectedDetailItem.shippingAddressZipCode}]{' '}
+								{selectedDetailItem.shippingAddress} {selectedDetailItem.shippingAddressDetail}
+							</p>
+						</div>
+						<hr />
+						{/* 상품 및 상태 정보 */}
+						<div className="space-y-2">
+							<p>
+								<span className="font-semibold">현재 상태:</span>
+								<span className="ml-2 px-2 py-1 bg-gray-100 rounded text-xs">
+									{redeliveryToKoMap[selectedDetailItem.status] || selectedDetailItem.status}
+								</span>
+							</p>
+							<p>
+								<span className="font-semibold">재배송 수량:</span> {selectedDetailItem.quantity}개
+							</p>
+							<p>
+								<span className="font-semibold">택배사:</span> {selectedDetailItem.shippingCompany || '-'}
+								<span className="ml-1 text-gray-400 text-xs">({selectedDetailItem.shippingCompanyType})</span>
+							</p>
+							<p>
+								<span className="font-semibold">운송장 번호:</span> {selectedDetailItem.trackingNumber || '미등록'}
+							</p>
+							{selectedDetailItem.deliveredAt && (
+								<p>
+									<span className="font-semibold">배송 완료일:</span> {new Date(selectedDetailItem.deliveredAt).toLocaleString()}
+								</p>
+							)}
+						</div>
 
 						<hr />
+
 						{renderAdminActionButtons(selectedDetailItem)}
 					</div>
 				</Modal>
