@@ -17,7 +17,7 @@ import { YearMonthPicker } from '../../../utils/components/YearMonth';
 import { formatYearMonth } from '../../../utils/date';
 import Select from '../../../components/Form/Select';
 import Modal from '../../../components/Modal';
-import { RedeliveryStatus } from '../../../common/enums';
+import { RedeliveryStatus, redeliveryStatusActionMap, redeliveryToKoMap } from '../../../common/enums';
 
 interface FilterOption {
 	placeholder?: string;
@@ -269,35 +269,26 @@ const RedeliveryList = () => {
 		}
 	}, []);
 
-	const processOrderAction = (action: RedeliveryStatus, selectedDetailItem: any) => {
-		return () => void handleAdminAction(action, selectedDetailItem.redeliveryItemId);
-	};
-	//
-	// const getAvailableAdminActions = useCallback((status: OrderItemStatus): OrderItemStatus[] => statusActionMap[status] ?? [], [statusActionMap]);
-	//
-	// const renderAdminActionButtons = useCallback(
-	// 	(selectedDetailItem: any) => {
-	// 		const actions = getAvailableAdminActions(selectedDetailItem.status);
-	// 		if (actions.length === 0) {
-	// 			return null;
-	// 		}
-	//
-	// 		return (
-	// 			<div className="flex flex-wrap items-center gap-2 mt-4">
-	// 				{actions.map((action) => (
-	// 					<button
-	// 						key={action}
-	// 						className={`px-3 py-1 rounded text-white ${action.includes('WITHDRAW') ? 'bg-red-500' : action.includes('REDELIVERY') ? 'bg-green-500' : 'bg-blue-500'}`}
-	// 						onClick={processOrderAction(action, selectedDetailItem)}
-	// 					>
-	// 						{OrderItemStatuses.find((item) => item.code === action)?.label}
-	// 					</button>
-	// 				))}
-	// 			</div>
-	// 		);
-	// 	},
-	// 	[getAvailableAdminActions],
-	// );
+	const getAvailableAdminActions = useCallback((status: RedeliveryStatus): RedeliveryStatus => redeliveryStatusActionMap[status], []);
+
+	const renderAdminActionButtons = useCallback(
+		(selectedDetailItem: any) => {
+			const nextStatus = getAvailableAdminActions(selectedDetailItem.status);
+			if (!nextStatus) return null;
+			return (
+				<div className="flex flex-wrap items-center gap-2 mt-4">
+					<button
+						key={nextStatus}
+						className={`px-3 py-1 rounded text-white ${nextStatus === RedeliveryStatus.CONFIRMED ? 'bg-green-500' : 'bg-blue-500'}`}
+						onClick={() => handleAdminAction(nextStatus, selectedDetailItem.redeliveryItemId)}
+					>
+						{redeliveryToKoMap[nextStatus]} 처리
+					</button>
+				</div>
+			);
+		},
+		[getAvailableAdminActions, handleAdminAction],
+	);
 
 	return (
 		<Card>
@@ -401,7 +392,7 @@ const RedeliveryList = () => {
 						<p>택배사: {selectedDetailItem.shippingCompany || '-'}</p>
 
 						<hr />
-						{/*{renderAdminActionButtons(selectedDetailItem)}*/}
+						{renderAdminActionButtons(selectedDetailItem)}
 					</div>
 				</Modal>
 			)}

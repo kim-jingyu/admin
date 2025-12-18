@@ -207,3 +207,10 @@ export const redeliveryToKoMap: Record<RedeliveryStatus, string> = {
 	[RedeliveryStatus.DELIVERED]: '배송완료',
 	[RedeliveryStatus.CONFIRMED]: '구매확정',
 };
+
+export const redeliveryStatusActionMap: Partial<Record<RedeliveryStatus, RedeliveryStatus>> = {
+	[RedeliveryStatus.REQUESTED]: RedeliveryStatus.PREPARING,
+	[RedeliveryStatus.PREPARING]: RedeliveryStatus.SHIPPED,
+	[RedeliveryStatus.SHIPPED]: RedeliveryStatus.DELIVERED,
+	[RedeliveryStatus.DELIVERED]: RedeliveryStatus.CONFIRMED,
+};
