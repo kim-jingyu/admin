@@ -8,6 +8,7 @@ export interface RedeliveryRequest {
 	userId: string;
 	recipientName: string;
 	recipientHuriName: string;
+	recipientEmail: string;
 	phoneNumber: string;
 	shippingAddress: string;
 	shippingAddressDetail: string;

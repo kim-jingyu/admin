@@ -211,6 +211,7 @@ const OrderListPage = () => {
 			userId,
 			recipientName: selectedDetailItem.recipientName,
 			recipientHuriName: selectedDetailItem.recipientHuriName,
+			recipientEmail: selectedDetailItem.recipientEmail,
 			phoneNumber: selectedDetailItem.recipientPhone,
 			shippingAddress: selectedDetailItem.shippingAddress,
 			shippingAddressDetail: selectedDetailItem.shippingAddressDetail,
