@@ -202,28 +202,33 @@ const OrderListPage = () => {
 		}
 	};
 
+	const requestRedelivery = async (orderItemId: number, userId: string) => {
+		const request: RedeliveryRequest = {
+			orderItemId,
+			productId: selectedDetailItem?.product?.id,
+			combinationId: selectedDetailItem?.attributeCombination?.id,
+			sellerId: selectedDetailItem?.seller?.sellerId,
+			userId,
+			recipientName: selectedDetailItem.recipientName,
+			recipientHuriName: selectedDetailItem.recipientHuriName,
+			phoneNumber: selectedDetailItem.recipientPhone,
+			shippingAddress: selectedDetailItem.shippingAddress,
+			shippingAddressDetail: selectedDetailItem.shippingAddressDetail,
+			shippingAddressZipCode: selectedDetailItem.shippingAddressZipCode,
+			quantity: selectedDetailItem.quantity,
+			shippingCompanyType: selectedDetailItem.shippingCompanyType as ShippingCompanyType,
+		};
+
+		const response = await authClient.post('/redelivery-items', request);
+		if (response.status === 201) toast.success('재배송 처리되었습니다.');
+	};
+
 	const handleAdminAction = useCallback(
 		async (action: OrderItemStatus, orderItemId: number, userId: string) => {
 			try {
 				switch (action) {
 					case OrderItemStatus.REDELIVERY:
-						const request: RedeliveryRequest = {
-							orderItemId,
-							productId: selectedDetailItem?.product?.id,
-							combinationId: selectedDetailItem?.attributeCombination?.id,
-							sellerId: selectedDetailItem?.seller?.sellerId,
-							userId,
-							recipientName: selectedDetailItem.recipientName,
-							recipientHuriName: selectedDetailItem.recipientHuriName,
-							phoneNumber: selectedDetailItem.recipientPhone,
-							shippingAddress: selectedDetailItem.shippingAddress,
-							shippingAddressDetail: selectedDetailItem.shippingAddressDetail,
-							shippingAddressZipCode: selectedDetailItem.shippingAddressZipCode,
-							quantity: selectedDetailItem.quantity,
-							shippingCompanyType: selectedDetailItem.shippingCompanyType as ShippingCompanyType,
-						};
-
-						await authClient.post('/redelivery-items', request);
+						await requestRedelivery(orderItemId, userId);
 						break;
 
 					case OrderItemStatus.CANCEL_REQUESTED:
