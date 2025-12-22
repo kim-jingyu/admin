@@ -1,14 +1,15 @@
-import React from "react";
-import { Route, Routes } from "react-router-dom";
+import React from 'react';
+import { Route, Routes } from 'react-router-dom';
 
-import OrderLists from "pages/Order/Lists";
-import CancelManagementPage from "pages/Order/Lists/CancelManagementPage";
-import ExchangeManagementPage from "pages/Order/Lists/ExchangeManagementPage";
-import ReturnManagementPage from "pages/Order/Lists/ReturnManagementPage";
-import DeliveryManagementPage from "pages/Order/Lists/DeliveryManagementPage";
-import OrderConfirmedPage from "pages/Order/Lists/OrderConfirmedPage";
-import PaymentManagementPage from "pages/Order/Lists/PaymentManagementPage";
-import { ProductParamProvider } from "contexts/ProductParamContext";
+import OrderLists from 'pages/Order/Lists';
+import CancelManagementPage from 'pages/Order/Lists/CancelManagementPage';
+import ExchangeManagementPage from 'pages/Order/Lists/ExchangeManagementPage';
+import ReturnManagementPage from 'pages/Order/Lists/ReturnManagementPage';
+import DeliveryManagementPage from 'pages/Order/Lists/DeliveryManagementPage';
+import OrderConfirmedPage from 'pages/Order/Lists/OrderConfirmedPage';
+import PaymentManagementPage from 'pages/Order/Lists/PaymentManagementPage';
+import { ProductParamProvider } from 'contexts/ProductParamContext';
+import RedeliveryList from '../../pages/Order/Lists/RedeliveryList';
 
 export default () => (
 	<Routes>
@@ -20,7 +21,10 @@ export default () => (
 				</ProductParamProvider>
 			}
 		/>
-		<Route path="/delivery" element={<DeliveryManagementPage />}></Route>
+		<Route
+			path="/delivery"
+			element={<DeliveryManagementPage />}
+		></Route>
 
 		<Route
 			path="/confirm"
@@ -30,9 +34,25 @@ export default () => (
 				</ProductParamProvider>
 			}
 		></Route>
-		<Route path="/cancel" element={<CancelManagementPage />}></Route>
-		<Route path="/return" element={<ReturnManagementPage />}></Route>
-		<Route path="/exchange" element={<ExchangeManagementPage />}></Route>
-		<Route path="/payment/list" element={<PaymentManagementPage />}></Route>
+		<Route
+			path="/cancel"
+			element={<CancelManagementPage />}
+		></Route>
+		<Route
+			path="/return"
+			element={<ReturnManagementPage />}
+		></Route>
+		<Route
+			path="/exchange"
+			element={<ExchangeManagementPage />}
+		></Route>
+		<Route
+			path="/payment/list"
+			element={<PaymentManagementPage />}
+		></Route>
+		<Route
+			path="/redelivery"
+			element={<RedeliveryList />}
+		></Route>
 	</Routes>
 );

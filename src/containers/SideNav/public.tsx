@@ -181,6 +181,10 @@ const menus = [
 				title: '결제목록',
 				to: '/order/payment/list',
 			},
+			{
+				title: '재배송관리',
+				to: '/order/redelivery',
+			},
 		],
 	},
 	{
