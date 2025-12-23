@@ -4,7 +4,7 @@ import Card from '../../components/Card';
 import authClient from '../../apis/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
-import { uploadCdnImg } from '../../utils/file';
+import { fileSizeCheck, uploadCdnImg } from '../../utils/file';
 
 enum ActiveStatus {
 	ACTIVE = 'ACTIVE',
@@ -116,15 +116,20 @@ const PopUpBannerEditorPage = () => {
 
 	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
-		if (file) {
-			try {
-				const uploadedUrl = await uploadCdnImg(file, 'banner');
-				if (uploadedUrl) {
-					setFormState((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
-				}
-			} catch (error) {
-				console.error('이미지 업로드 실패:', error);
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
+		}
+
+		try {
+			const uploadedUrl = await uploadCdnImg(file, 'banner');
+			if (uploadedUrl) {
+				setFormState((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
 			}
+		} catch (error) {
+			console.error('이미지 업로드 실패:', error);
 		}
 	};
 

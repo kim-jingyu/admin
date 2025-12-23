@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import axios, {AxiosError} from "axios";
-import authClient from "apis/auth";
-import { commonClient } from "apis/common";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import { toast } from "react-toastify";
-import { URI } from "common/path";
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import axios, { AxiosError } from 'axios';
+import authClient from 'apis/auth';
+import { commonClient } from 'apis/common';
+import Card from 'components/Card';
+import PageTitle from 'components/Title/Page';
+import { toast } from 'react-toastify';
+import { URI } from 'common/path';
+import { fileSizeCheck } from 'utils/file';
 
 const InfluencerEditor = () => {
 	const { influencerId } = useParams();
@@ -14,18 +15,18 @@ const InfluencerEditor = () => {
 	const navigate = useNavigate();
 
 	const [profile, setProfile] = useState({
-		influencerId: "",
-		email: "",
-		password: "",
-		name: "",
-		profileImageUrl: "",
-		introduction: "",
+		influencerId: '',
+		email: '',
+		password: '',
+		name: '',
+		profileImageUrl: '',
+		introduction: '',
 		isActive: true,
 		passwordResetRequired: true,
-		referralCode: "",
+		referralCode: '',
 	});
 
-	const [newPassword, setNewPassword] = useState("");
+	const [newPassword, setNewPassword] = useState('');
 	const [showPasswordModal, setShowPasswordModal] = useState(false);
 
 	useEffect(() => {
@@ -35,14 +36,14 @@ const InfluencerEditor = () => {
 				.then((res) => setProfile(res.data?.data))
 				.catch((err) => {
 					console.error(err);
-					toast.error("인플루언서 정보를 불러오는데 실패했습니다.");
+					toast.error('인플루언서 정보를 불러오는데 실패했습니다.');
 				});
 		}
 	}, [influencerId, isEdit]);
 
 	const handleChange = (e) => {
 		const { name, value, type, checked } = e.target;
-		setProfile({ ...profile, [name]: type === "checkbox" ? checked : value });
+		setProfile({ ...profile, [name]: type === 'checkbox' ? checked : value });
 	};
 
 	const uploadImage = async (file) => {
@@ -51,62 +52,67 @@ const InfluencerEditor = () => {
 				params: {
 					filename: file.name,
 					filetype: file.type,
-					filepath: "influencer",
+					filepath: 'influencer',
 				},
 			});
 
 			if (response.status !== 200) {
-				console.error("Failed to get signed URL.");
+				console.error('Failed to get signed URL.');
 				return;
 			}
 
 			const { url } = response.data;
 			const uploadResponse = await axios.put(url, file, {
 				headers: {
-					"Content-Type": file.type,
+					'Content-Type': file.type,
 				},
 			});
 
 			if (uploadResponse.status === 200) {
-				return url.split("?")[0];
+				return url.split('?')[0];
 			} else {
-				console.error("Failed to upload image.");
+				console.error('Failed to upload image.');
 			}
 		} catch (error) {
-			console.error("An error occurred during the image upload process:", error);
-			toast.error("이미지 업로드에 실패했습니다.");
+			console.error('An error occurred during the image upload process:', error);
+			toast.error('이미지 업로드에 실패했습니다.');
 		}
 	};
 
-	const handleImageUpload = async (e) => {
+	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files[0];
-		if (file) {
-			const uploadedUrl = await uploadImage(file);
-			if (uploadedUrl) {
-				setProfile({ ...profile, profileImageUrl: uploadedUrl });
-			}
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
 		}
+
+		const uploadedUrl = await uploadImage(file);
+		if (!uploadedUrl) return;
+
+		setProfile({ ...profile, profileImageUrl: uploadedUrl });
 	};
 
 	const validateProfile = () => {
 		if (!profile.influencerId) {
-			toast.warn("인플루언서 ID를 입력해 주세요.");
+			toast.warn('인플루언서 ID를 입력해 주세요.');
 			return false;
 		}
 		if (!profile.email) {
-			toast.warn("이메일을 입력해 주세요.");
+			toast.warn('이메일을 입력해 주세요.');
 			return false;
 		}
 		if (!isEdit && !profile.password) {
-			toast.warn("비밀번호를 입력해 주세요.");
+			toast.warn('비밀번호를 입력해 주세요.');
 			return false;
 		}
 		if (!profile.name) {
-			toast.warn("이름을 입력해 주세요.");
+			toast.warn('이름을 입력해 주세요.');
 			return false;
 		}
 		if (!profile.introduction) {
-			toast.warn("소개를 입력해 주세요.");
+			toast.warn('소개를 입력해 주세요.');
 			return false;
 		}
 		return true;
@@ -119,17 +125,17 @@ const InfluencerEditor = () => {
 		try {
 			if (isEdit) {
 				await authClient.put(`/influencers/${influencerId}`, profile);
-				toast.success("인플루언서 정보가 수정되었습니다.");
+				toast.success('인플루언서 정보가 수정되었습니다.');
 			} else {
-				await authClient.post("/influencers", profile);
-				toast.success("인플루언서가 등록되었습니다.");
+				await authClient.post('/influencers', profile);
+				toast.success('인플루언서가 등록되었습니다.');
 			}
 			navigate(URI.INFLUENCER_LIST);
 		} catch (err) {
-            if (err instanceof AxiosError) {
-                console.error(err);
-                toast.error(isEdit ? "인플루언서 수정에 실패했습니다." : err?.response?.data?.message || "인플루언서 등록에 실패했습니다.");
-            }
+			if (err instanceof AxiosError) {
+				console.error(err);
+				toast.error(isEdit ? '인플루언서 수정에 실패했습니다.' : err?.response?.data?.message || '인플루언서 등록에 실패했습니다.');
+			}
 		}
 	};
 
@@ -140,10 +146,10 @@ const InfluencerEditor = () => {
 			});
 			toast.success(`비밀번호가 초기화되었습니다.\n새 비밀번호: ${response.data.data.password}`);
 			setShowPasswordModal(false);
-			setNewPassword("");
+			setNewPassword('');
 		} catch (err) {
 			console.error(err);
-			toast.error("비밀번호 초기화에 실패했습니다.");
+			toast.error('비밀번호 초기화에 실패했습니다.');
 		}
 	};
 
@@ -152,9 +158,12 @@ const InfluencerEditor = () => {
 	return (
 		<Card>
 			<div className="p-6">
-				<PageTitle>{isEdit ? "인플루언서 정보 수정" : "인플루언서 등록"}</PageTitle>
+				<PageTitle>{isEdit ? '인플루언서 정보 수정' : '인플루언서 등록'}</PageTitle>
 				<p className="text-sm text-gray-500 mb-4">{sentence}</p>
-				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
+				<form
+					onSubmit={handleSubmit}
+					className="mt-6 space-y-6"
+				>
 					{/* 2단 그리드: 기본 정보 */}
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						{/* 인플루언서 ID */}
@@ -238,25 +247,28 @@ const InfluencerEditor = () => {
 						{/* 활성화 토글 (예쁜 박스) */}
 						<div className="flex items-center mt-6">
 							<div className="flex items-center rounded-lg bg-gray-50 px-4 py-3 shadow-inner">
-								<label htmlFor="isActive" className="block text-sm font-medium text-gray-700 mr-3">
+								<label
+									htmlFor="isActive"
+									className="block text-sm font-medium text-gray-700 mr-3"
+								>
 									활성화
 								</label>
 								<button
 									type="button"
 									onClick={() => setProfile({ ...profile, isActive: !profile.isActive })}
 									className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-										profile.isActive ? "bg-rose-600" : "bg-gray-300"
+										profile.isActive ? 'bg-rose-600' : 'bg-gray-300'
 									}`}
 									tabIndex={0}
 									aria-pressed={profile.isActive}
 								>
 									<span
 										className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-											profile.isActive ? "translate-x-6" : "translate-x-1"
+											profile.isActive ? 'translate-x-6' : 'translate-x-1'
 										}`}
 									/>
 								</button>
-								<span className="ml-3 text-sm font-medium text-gray-700">{profile.isActive ? "활성" : "비활성"}</span>
+								<span className="ml-3 text-sm font-medium text-gray-700">{profile.isActive ? '활성' : '비활성'}</span>
 							</div>
 						</div>
 					</div>
@@ -278,7 +290,11 @@ const InfluencerEditor = () => {
 						<label className="block text-sm font-medium text-gray-700">프로필 이미지</label>
 						{profile.profileImageUrl && (
 							<div className="mt-2">
-								<img src={profile.profileImageUrl} alt="Profile" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
+								<img
+									src={profile.profileImageUrl}
+									alt="Profile"
+									className="w-32 h-32 object-cover rounded-lg shadow-sm"
+								/>
 							</div>
 						)}
 						<div className="mt-2">
@@ -318,7 +334,7 @@ const InfluencerEditor = () => {
 							type="submit"
 							className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
 						>
-							{isEdit ? "수정" : "등록"}
+							{isEdit ? '수정' : '등록'}
 						</button>
 					</div>
 				</form>
@@ -344,7 +360,7 @@ const InfluencerEditor = () => {
 										type="button"
 										onClick={() => {
 											setShowPasswordModal(false);
-											setNewPassword("");
+											setNewPassword('');
 										}}
 										className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
 									>
