@@ -1,11 +1,11 @@
-import authClient from "apis/auth";
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { uploadCdnImg } from "utils/file";
-import Checkbox from "components/Form/Checkbox";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import { toast } from "react-toastify";
+import authClient from 'apis/auth';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { fileSizeCheck, uploadCdnImg } from 'utils/file';
+import Checkbox from 'components/Form/Checkbox';
+import Card from 'components/Card';
+import PageTitle from 'components/Title/Page';
+import { toast } from 'react-toastify';
 
 const CategoryEditor = () => {
 	const { categoryId } = useParams();
@@ -13,11 +13,11 @@ const CategoryEditor = () => {
 	const isEditMode = !!categoryId;
 
 	const [category, setCategory] = useState({
-		name: "",
-		imageUrl: "",
-		measurementImageUrl: "",
+		name: '',
+		imageUrl: '',
+		measurementImageUrl: '',
 		isOpen: true,
-		parentId: "0",
+		parentId: '0',
 	});
 
 	const [categories, setCategories] = useState([]); // 모든 카테고리 목록
@@ -38,21 +38,21 @@ const CategoryEditor = () => {
 				})
 				.catch((err) => {
 					console.error(err);
-					toast.error("카테고리 정보를 불러오는데 실패했습니다.");
+					toast.error('카테고리 정보를 불러오는데 실패했습니다.');
 				});
 		}
 
 		authClient
-			.get("/categories/root")
+			.get('/categories/root')
 			.then((res) => setCategories(res.data.data.items))
 			.catch((err) => {
 				console.error(err);
-				toast.error("카테고리 목록을 불러오는데 실패했습니다.");
+				toast.error('카테고리 목록을 불러오는데 실패했습니다.');
 			});
 	}, [categoryId, isEditMode]);
 
 	const handleChange = (e) => {
-		if (e.target.type === "checkbox") {
+		if (e.target.type === 'checkbox') {
 			setCategory({ ...category, [e.target.name]: e.target.checked });
 		} else {
 			setCategory({ ...category, [e.target.name]: e.target.value });
@@ -61,31 +61,41 @@ const CategoryEditor = () => {
 
 	const uploadImage = async (file) => {
 		try {
-			return await uploadCdnImg(file, "category");
+			return await uploadCdnImg(file, 'category');
 		} catch (error) {
-			console.error("An error occurred during the image upload process:", error);
-			toast.error("이미지 업로드에 실패했습니다.");
+			console.error('An error occurred during the image upload process:', error);
+			toast.error('이미지 업로드에 실패했습니다.');
 		}
 	};
 
-	const handleImageUpload = async (e) => {
+	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files[0];
-		if (file) {
-			const uploadedUrl = await uploadImage(file);
-			if (uploadedUrl) {
-				setCategory({ ...category, imageUrl: uploadedUrl });
-			}
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
 		}
+
+		const uploadedUrl = await uploadImage(file);
+		if (!uploadedUrl) return;
+
+		setCategory({ ...category, imageUrl: uploadedUrl });
 	};
 
-	const handleMeasurementImageUpload = async (e) => {
+	const handleMeasurementImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files[0];
-		if (file) {
-			const uploadedUrl = await uploadImage(file);
-			if (uploadedUrl) {
-				setCategory({ ...category, measurementImageUrl: uploadedUrl });
-			}
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
 		}
+
+		const uploadedUrl = await uploadImage(file);
+		if (!uploadedUrl) return;
+
+		setCategory({ ...category, measurementImageUrl: uploadedUrl });
 	};
 
 	const handleSubmit = (e) => {
@@ -103,8 +113,8 @@ const CategoryEditor = () => {
 
 		request
 			.then(() => {
-				toast.success(isEditMode ? "카테고리 수정 완료" : "카테고리 등록 완료");
-				navigate("/category/list");
+				toast.success(isEditMode ? '카테고리 수정 완료' : '카테고리 등록 완료');
+				navigate('/category/list');
 			})
 			.catch((err) => {
 				console.error(err);
@@ -117,8 +127,11 @@ const CategoryEditor = () => {
 	return (
 		<Card>
 			<div className="p-6">
-				<PageTitle>{isEditMode ? "카테고리 수정" : "카테고리 등록"}</PageTitle>
-				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
+				<PageTitle>{isEditMode ? '카테고리 수정' : '카테고리 등록'}</PageTitle>
+				<form
+					onSubmit={handleSubmit}
+					className="mt-6 space-y-6"
+				>
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">이름</label>
@@ -143,7 +156,10 @@ const CategoryEditor = () => {
 							>
 								<option value={0}>최상위 카테고리</option>
 								{categories.map((cat) => (
-									<option key={cat.categoryId} value={cat.categoryId}>
+									<option
+										key={cat.categoryId}
+										value={cat.categoryId}
+									>
 										{cat.name}
 									</option>
 								))}
@@ -152,8 +168,11 @@ const CategoryEditor = () => {
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">공개여부</label>
 							<div className="flex items-center">
-								<Checkbox checked={category.isOpen} onChange={(checked) => setCategory({ ...category, isOpen: checked })} />
-								<span className="ml-2 text-sm text-gray-600">{category.isOpen ? "공개" : "비공개"}</span>
+								<Checkbox
+									checked={category.isOpen}
+									onChange={(checked) => setCategory({ ...category, isOpen: checked })}
+								/>
+								<span className="ml-2 text-sm text-gray-600">{category.isOpen ? '공개' : '비공개'}</span>
 							</div>
 						</div>
 					</div>
@@ -163,7 +182,11 @@ const CategoryEditor = () => {
 							<label className="block text-sm font-medium text-gray-700">카테고리 이미지</label>
 							{category.imageUrl && (
 								<div className="mt-2">
-									<img src={category.imageUrl} alt="Category" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
+									<img
+										src={category.imageUrl}
+										alt="Category"
+										className="w-32 h-32 object-cover rounded-lg shadow-sm"
+									/>
 								</div>
 							)}
 							<div className="mt-2">
@@ -185,7 +208,11 @@ const CategoryEditor = () => {
 							<label className="block text-sm font-medium text-gray-700">치수 가이드 이미지</label>
 							{category.measurementImageUrl && (
 								<div className="mt-2">
-									<img src={category.measurementImageUrl} alt="Category" className="w-32 h-32 object-cover rounded-lg shadow-sm" />
+									<img
+										src={category.measurementImageUrl}
+										alt="Category"
+										className="w-32 h-32 object-cover rounded-lg shadow-sm"
+									/>
 								</div>
 							)}
 							<div className="mt-2">
@@ -207,7 +234,7 @@ const CategoryEditor = () => {
 					<div className="flex justify-end space-x-3 pt-4">
 						<button
 							type="button"
-							onClick={() => navigate("/category/list")}
+							onClick={() => navigate('/category/list')}
 							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
 						>
 							취소
@@ -216,7 +243,7 @@ const CategoryEditor = () => {
 							type="submit"
 							className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
 						>
-							{isEditMode ? "수정" : "등록"}
+							{isEditMode ? '수정' : '등록'}
 						</button>
 					</div>
 				</form>
