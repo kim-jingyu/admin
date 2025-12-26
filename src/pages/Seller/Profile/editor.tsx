@@ -1,31 +1,32 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
-import authClient from "apis/auth";
-import { commonClient } from "apis/common";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import { toast } from "react-toastify";
-import { URI } from "common/path";
-import { ShapeImagePreview } from "utils/components/shape-profile-preview";
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import axios from 'axios';
+import authClient from 'apis/auth';
+import { commonClient } from 'apis/common';
+import Card from 'components/Card';
+import PageTitle from 'components/Title/Page';
+import { toast } from 'react-toastify';
+import { URI } from 'common/path';
+import { ShapeImagePreview } from 'utils/components/shape-profile-preview';
+import { fileSizeCheck } from 'utils/file';
 
 const EditSellerProfile = () => {
 	const [profile, setProfile] = useState({
-		name: "",
-        nameEn: "",
-		businessLicense: "",
-		description: "",
-		logoUrl: "",
-		imageUrl: "",
-		businessNumber: "",
-		representativeName: "",
-		businessAddress: "",
-		businessPhone: "",
-		email: "",
-		bankName: "",
-		bankAccount: "",
-		bankHolder: "",
-		status: "ACTIVE",
+		name: '',
+		nameEn: '',
+		businessLicense: '',
+		description: '',
+		logoUrl: '',
+		imageUrl: '',
+		businessNumber: '',
+		representativeName: '',
+		businessAddress: '',
+		businessPhone: '',
+		email: '',
+		bankName: '',
+		bankAccount: '',
+		bankHolder: '',
+		status: 'ACTIVE',
 	});
 	const navigate = useNavigate();
 	const { sellerId } = useParams();
@@ -54,12 +55,12 @@ const EditSellerProfile = () => {
 				params: {
 					filename: file.name,
 					filetype: file.type,
-					filepath: "seller",
+					filepath: 'seller',
 				},
 			});
 
 			if (response.status !== 200) {
-				console.error("Failed to get signed URL.");
+				console.error('Failed to get signed URL.');
 				return;
 			}
 
@@ -67,86 +68,92 @@ const EditSellerProfile = () => {
 
 			const uploadResponse = await axios.put(url, file, {
 				headers: {
-					"Content-Type": file.type,
+					'Content-Type': file.type,
 				},
 			});
 
 			if (uploadResponse.status === 200) {
-				return url.split("?")[0];
+				return url.split('?')[0];
 			} else {
-				console.error("Failed to upload image.");
+				console.error('Failed to upload image.');
 			}
 		} catch (error) {
-			console.error("An error occurred during the image upload process:", error);
+			console.error('An error occurred during the image upload process:', error);
 		}
 	};
 
 	const validateProfile = (profile) => {
-		if (!profile.name || profile.name.trim() === "") {
-			toast.warn("상호명를 입력해 주세요.");
+		if (!profile.name || profile.name.trim() === '') {
+			toast.warn('상호명를 입력해 주세요.');
 			return false;
 		}
-        if (!isEditMode && (!profile.nameEn || profile.nameEn.trim() === "")) {
-			toast.warn("상호명(영어)를 입력해 주세요.");
+		if (!isEditMode && (!profile.nameEn || profile.nameEn.trim() === '')) {
+			toast.warn('상호명(영어)를 입력해 주세요.');
 			return false;
 		}
-		if (!profile.businessNumber || profile.businessNumber.trim() === "") {
-			toast.warn("사업장 등록번호를 입력해 주세요.");
+		if (!profile.businessNumber || profile.businessNumber.trim() === '') {
+			toast.warn('사업장 등록번호를 입력해 주세요.');
 			return false;
 		}
-		if (!profile.representativeName || profile.representativeName.trim() === "") {
-			toast.warn("대표자명을 입력해 주세요.");
+		if (!profile.representativeName || profile.representativeName.trim() === '') {
+			toast.warn('대표자명을 입력해 주세요.');
 			return false;
 		}
-		if (!profile.businessAddress || profile.businessAddress.trim() === "") {
-			toast.warn("사업장 주소를 입력해 주세요.");
+		if (!profile.businessAddress || profile.businessAddress.trim() === '') {
+			toast.warn('사업장 주소를 입력해 주세요.');
 			return false;
 		}
-		if (!profile.businessPhone || profile.businessPhone.trim() === "") {
-			toast.warn("사업장 전화번호를 입력해 주세요.");
+		if (!profile.businessPhone || profile.businessPhone.trim() === '') {
+			toast.warn('사업장 전화번호를 입력해 주세요.');
 			return false;
 		}
-		if (!profile.email || profile.email.trim() === "") {
-			toast.warn("이메일을 입력해 주세요.");
+		if (!profile.email || profile.email.trim() === '') {
+			toast.warn('이메일을 입력해 주세요.');
 			return false;
 		}
-		if (!profile.bankName || profile.bankName.trim() === "") {
-			toast.warn("은행명을 입력해 주세요.");
+		if (!profile.bankName || profile.bankName.trim() === '') {
+			toast.warn('은행명을 입력해 주세요.');
 			return false;
 		}
 
-		if (!profile.status || profile.status.trim() === "") {
-			toast.warn("상태를 선택해 주세요.");
+		if (!profile.status || profile.status.trim() === '') {
+			toast.warn('상태를 선택해 주세요.');
 			return false;
 		}
-		if (!profile.bankAccount || profile.bankAccount.trim() === "") {
-			toast.warn("계좌번호를 입력해 주세요.");
+		if (!profile.bankAccount || profile.bankAccount.trim() === '') {
+			toast.warn('계좌번호를 입력해 주세요.');
 			return false;
 		}
-		if (!profile.bankHolder || profile.bankHolder.trim() === "") {
-			toast.warn("예금주를 입력해 주세요.");
+		if (!profile.bankHolder || profile.bankHolder.trim() === '') {
+			toast.warn('예금주를 입력해 주세요.');
 			return false;
 		}
-		if (!profile.description || profile.description.trim() === "") {
-			toast.warn("설명을 입력해 주세요.");
+		if (!profile.description || profile.description.trim() === '') {
+			toast.warn('설명을 입력해 주세요.');
 			return false;
 		}
 		return true;
 	};
 
-	const handleImageUpload = async (e, fieldName) => {
+	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName) => {
 		const file = e.target.files[0];
-		if (file) {
-			const allowedExtensions = ["jpg", "jpeg", "png", "gif"];
-			const fileExtension = file.name.split(".").pop().toLowerCase();
-			if (!allowedExtensions.includes(fileExtension)) {
-				alert("이미지 파일(jpg, jpeg, png, gif)만 업로드 가능합니다.");
-				return;
-			}
-			const uploadedUrl = await uploadImage(file);
-			if (uploadedUrl) {
-				setProfile({ ...profile, [fieldName]: uploadedUrl });
-			}
+		if (!file) return;
+
+		const allowedExtensions = ['jpg', 'jpeg', 'png', 'gif'];
+		const fileExtension = file.name.split('.').pop().toLowerCase();
+		if (!allowedExtensions.includes(fileExtension)) {
+			alert('이미지 파일(jpg, jpeg, png, gif)만 업로드 가능합니다.');
+			return;
+		}
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
+		}
+
+		const uploadedUrl = await uploadImage(file);
+		if (uploadedUrl) {
+			setProfile({ ...profile, [fieldName]: uploadedUrl });
 		}
 	};
 
@@ -157,31 +164,34 @@ const EditSellerProfile = () => {
 
 		apiCall
 			.then(() => {
-				toast.success(isEditMode ? "판매자 정보가 수정되었습니다." : "판매자가 등록되었습니다.");
+				toast.success(isEditMode ? '판매자 정보가 수정되었습니다.' : '판매자가 등록되었습니다.');
 				navigate(URI.SELLER_LIST);
 			})
-			.catch((err) => toast.warn(isEditMode ? "판매자 정보 수정 실패했습니다." : "판매자 등록 실패했습니다."));
+			.catch((err) => toast.warn(isEditMode ? '판매자 정보 수정 실패했습니다.' : '판매자 등록 실패했습니다.'));
 	};
 
 	const handleCompleteInspect = () => {
 		if (!validateProfile(profile)) return;
 		authClient
-			.patch(`/sellers/${sellerId}`, { status: "ACTIVE" })
+			.patch(`/sellers/${sellerId}`, { status: 'ACTIVE' })
 			.then(() => {
-				toast.success("검수가 완료되었습니다.");
+				toast.success('검수가 완료되었습니다.');
 				navigate(URI.SELLER_LIST);
 			})
 			.catch((err) => {
 				console.error(err);
-				toast.error("검수 완료 처리 중 오류가 발생했습니다.");
+				toast.error('검수 완료 처리 중 오류가 발생했습니다.');
 			});
 	};
 
 	return (
 		<Card>
 			<div className="p-6">
-				<PageTitle>{isEditMode ? "판매자 정보 수정" : "판매자 등록"}</PageTitle>
-				<form onSubmit={handleSubmit} className="mt-6 space-y-6">
+				<PageTitle>{isEditMode ? '판매자 정보 수정' : '판매자 등록'}</PageTitle>
+				<form
+					onSubmit={handleSubmit}
+					className="mt-6 space-y-6"
+				>
 					{/* 2단 그리드: 기본 정보 */}
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 						{/* 상호명 */}
@@ -196,22 +206,22 @@ const EditSellerProfile = () => {
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 							/>
 						</div>
-                        {!isEditMode && (
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-start">
-                                    <label className="text-sm font-medium text-gray-700">상호명(영어)</label>
-                                    <span className="text-xs text-gray-500 ml-2">* 영어, 띄어쓰기 사용 가능</span>
-                                </div>
-                                <input
-                                    type="text"
-                                    name="nameEn"
-                                    value={profile.nameEn}
-                                    placeholder="Pineapple Sherbet"
-                                    onChange={handleChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-                                />
-                            </div>
-                        )}
+						{!isEditMode && (
+							<div className="space-y-2">
+								<div className="flex items-center justify-start">
+									<label className="text-sm font-medium text-gray-700">상호명(영어)</label>
+									<span className="text-xs text-gray-500 ml-2">* 영어, 띄어쓰기 사용 가능</span>
+								</div>
+								<input
+									type="text"
+									name="nameEn"
+									value={profile.nameEn}
+									placeholder="Pineapple Sherbet"
+									onChange={handleChange}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+								/>
+							</div>
+						)}
 						{/* 사업자 등록번호 */}
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">사업자 등록번호</label>
@@ -345,7 +355,10 @@ const EditSellerProfile = () => {
 						<div className="space-y-2">
 							<label className="block text-sm font-medium text-gray-700">로고</label>
 							<div className="mt-2">
-								<ShapeImagePreview imageUrl={profile.logoUrl} onRemove={() => setProfile((prev) => ({ ...prev, logoUrl: "" }))} />
+								<ShapeImagePreview
+									imageUrl={profile.logoUrl}
+									onRemove={() => setProfile((prev) => ({ ...prev, logoUrl: '' }))}
+								/>
 							</div>
 
 							<div className="mt-2">
@@ -353,8 +366,8 @@ const EditSellerProfile = () => {
 									id="file-upload-logo"
 									type="file"
 									accept="image/*"
-									style={{ display: "none" }}
-									onChange={(e) => handleImageUpload(e, "logoUrl")}
+									style={{ display: 'none' }}
+									onChange={(e) => handleImageUpload(e, 'logoUrl')}
 								/>
 								<label
 									htmlFor="file-upload-logo"
@@ -368,7 +381,7 @@ const EditSellerProfile = () => {
 							<div className="text-xs text-pink-500 font-bold">
 								<p>*원형이미지(중앙배치 권장)</p>
 								<p>최소 320px*320px이상, 최대 사이즈 1080px X 1080px 권장</p>
-								<p>(3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)</p>
+								<p>(5MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)</p>
 							</div>
 						</div>
 
@@ -378,7 +391,7 @@ const EditSellerProfile = () => {
 								<ShapeImagePreview
 									imageUrl={profile.imageUrl}
 									shape="square" // 또는 "rounded"
-									onRemove={() => setProfile((prev) => ({ ...prev, imageUrl: "" }))}
+									onRemove={() => setProfile((prev) => ({ ...prev, imageUrl: '' }))}
 									size="w-32 h-32"
 									previewText="미리보기"
 								/>
@@ -388,8 +401,8 @@ const EditSellerProfile = () => {
 									id="file-upload-image"
 									type="file"
 									accept="image/*"
-									style={{ display: "none" }}
-									onChange={(e) => handleImageUpload(e, "imageUrl")}
+									style={{ display: 'none' }}
+									onChange={(e) => handleImageUpload(e, 'imageUrl')}
 								/>
 								<label
 									htmlFor="file-upload-image"
@@ -402,7 +415,7 @@ const EditSellerProfile = () => {
 							</div>
 							<div className="text-xs text-pink-500 font-bold">
 								<p>*최대 사이즈 1080px X 1080px</p>
-								<p>(3MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)</p>
+								<p>(5MB 이하 권장 JPG, JPEG, PNG, GIF 양식 파일 등록)</p>
 							</div>
 						</div>
 					</div>
@@ -410,7 +423,7 @@ const EditSellerProfile = () => {
 					<div className="flex justify-end space-x-3 pt-4">
 						<button
 							type="button"
-							onClick={() => navigate("/seller/list")}
+							onClick={() => navigate('/seller/list')}
 							className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
 						>
 							취소
@@ -419,7 +432,7 @@ const EditSellerProfile = () => {
 							type="submit"
 							className="px-4 py-2 text-sm font-medium text-white bg-rose-600 border border-transparent rounded-md shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500"
 						>
-							{isEditMode ? "저장" : "생성"}
+							{isEditMode ? '저장' : '생성'}
 						</button>
 					</div>
 				</form>

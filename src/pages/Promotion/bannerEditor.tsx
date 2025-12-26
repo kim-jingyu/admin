@@ -1,18 +1,19 @@
-import authClient from "apis/auth";
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { uploadCdnImg } from "utils/file";
+import authClient from 'apis/auth';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { fileSizeCheck, uploadCdnImg } from 'utils/file';
 
 const BannerEditorPage = () => {
 	const { bannerId } = useParams();
 	const navigate = useNavigate();
 
 	const [banner, setBanner] = useState({
-		title: "",
-		description: "",
-		imageUrl: "",
-		buttonText: "",
-		buttonLink: "",
+		title: '',
+		description: '',
+		imageUrl: '',
+		buttonText: '',
+		buttonLink: '',
 		isActive: true,
 	});
 
@@ -24,7 +25,7 @@ const BannerEditorPage = () => {
 				.then((res) => {
 					setBanner(res.data.data);
 				})
-				.catch((err) => console.error("배너 불러오기 실패:", err));
+				.catch((err) => console.error('배너 불러오기 실패:', err));
 		}
 	}, [bannerId]);
 
@@ -32,21 +33,26 @@ const BannerEditorPage = () => {
 		const { name, value, type, checked } = e.target;
 		setBanner((prevBanner) => ({
 			...prevBanner,
-			[name]: type === "checkbox" ? checked : value,
+			[name]: type === 'checkbox' ? checked : value,
 		}));
 	};
 
-	const handleImageUpload = async (e) => {
+	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files[0];
-		if (file) {
-			try {
-				const uploadedUrl = await uploadCdnImg(file, "banner");
-				if (uploadedUrl) {
-					setBanner((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
-				}
-			} catch (error) {
-				console.error("이미지 업로드 실패:", error);
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
+		}
+
+		try {
+			const uploadedUrl = await uploadCdnImg(file, 'banner');
+			if (uploadedUrl) {
+				setBanner((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
 			}
+		} catch (error) {
+			console.error('이미지 업로드 실패:', error);
 		}
 	};
 
@@ -54,17 +60,20 @@ const BannerEditorPage = () => {
 		e.preventDefault();
 		try {
 			await authClient.put(`/banners/${bannerId}`, banner);
-			alert("배너가 성공적으로 수정되었습니다!");
-			navigate("/promotion/banner");
+			alert('배너가 성공적으로 수정되었습니다!');
+			navigate('/promotion/banner');
 		} catch (error) {
-			console.error("배너 업데이트 실패:", error);
+			console.error('배너 업데이트 실패:', error);
 		}
 	};
 
 	return (
 		<div className="max-w-4xl mx-auto p-6 bg-white shadow-md rounded-lg mt-10">
 			<h1 className="text-2xl font-bold text-gray-800 mb-6">배너 수정</h1>
-			<form onSubmit={handleSubmit} className="space-y-4">
+			<form
+				onSubmit={handleSubmit}
+				className="space-y-4"
+			>
 				<div>
 					<label className="block text-gray-700 font-semibold">제목</label>
 					<input
@@ -85,7 +94,7 @@ const BannerEditorPage = () => {
 					/>
 				</div>
 				<div>
-					<div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+					<div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
 						<label className="block text-gray-700 font-semibold">버튼 텍스트</label>
 						<span className="text-xs text-pink-500 font-bold">버튼 생성시 기입</span>
 					</div>
@@ -108,12 +117,23 @@ const BannerEditorPage = () => {
 					/>
 				</div>
 				<div>
-					<div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+					<div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
 						<label className="block text-gray-700 font-semibold">배너 이미지</label>
 						<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 1200*628</span>
 					</div>
-					{banner.imageUrl && <img src={banner.imageUrl} alt="배너 이미지" className="w-32 h-32 object-cover rounded mt-2" />}
-					<input type="file" accept="image/*" onChange={handleImageUpload} className="w-full border-gray-300 rounded-lg shadow-sm mt-2" />
+					{banner.imageUrl && (
+						<img
+							src={banner.imageUrl}
+							alt="배너 이미지"
+							className="w-32 h-32 object-cover rounded mt-2"
+						/>
+					)}
+					<input
+						type="file"
+						accept="image/*"
+						onChange={handleImageUpload}
+						className="w-full border-gray-300 rounded-lg shadow-sm mt-2"
+					/>
 				</div>
 				<div className="flex items-center">
 					<input
@@ -125,7 +145,10 @@ const BannerEditorPage = () => {
 					/>
 					<label className="text-gray-700 font-semibold">활성화 여부</label>
 				</div>
-				<button type="submit" className="mt-6 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 transition">
+				<button
+					type="submit"
+					className="mt-6 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 transition"
+				>
 					변경 사항 저장
 				</button>
 			</form>

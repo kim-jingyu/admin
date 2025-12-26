@@ -1,17 +1,17 @@
-import { MinusCircleIcon } from "@heroicons/react/24/outline";
-import authClient from "apis/auth";
-import Card from "components/Card";
-import Button from "components/Form/Button";
-import QuillEditorWithImageUploader from "components/Form/Editor/Quill/WithImageUploader";
-import Input, { InputFormat } from "components/Form/Input";
-import ImageDropper from "components/Form/Input/Image/ImageDropper";
-import InputUpperLabel from "components/Form/Input/Label/InputUpper";
-import PageTitle from "components/Title/Page";
-import _ from "lodash";
-import React, { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
-import { uploadCdnImg } from "utils/file";
+import { MinusCircleIcon } from '@heroicons/react/24/outline';
+import authClient from 'apis/auth';
+import Card from 'components/Card';
+import Button from 'components/Form/Button';
+import QuillEditorWithImageUploader from 'components/Form/Editor/Quill/WithImageUploader';
+import Input, { InputFormat } from 'components/Form/Input';
+import ImageDropper from 'components/Form/Input/Image/ImageDropper';
+import InputUpperLabel from 'components/Form/Input/Label/InputUpper';
+import PageTitle from 'components/Title/Page';
+import _ from 'lodash';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { fileSizeCheck, uploadCdnImg } from 'utils/file';
 
 const ProductEditor = () => {
 	const navigate = useNavigate();
@@ -19,11 +19,11 @@ const ProductEditor = () => {
 	const [imgUrls, setImgUrls] = useState([]);
 	const quillRef = useRef(null);
 	const [formData, setFormData] = useState({
-		shopId: "",
-		categoryId: "",
-		productName: "",
-		productDescription: "",
-		price: "",
+		shopId: '',
+		categoryId: '',
+		productName: '',
+		productDescription: '',
+		price: '',
 	});
 
 	useEffect(() => {
@@ -51,48 +51,55 @@ const ProductEditor = () => {
 			if (!_.isNil(ret.data.subImageUrls)) {
 				newImgUrls.push(...ret.data.subImageUrls);
 			}
-			console.log("[fetchData] newImgUrls", newImgUrls);
+			console.log('[fetchData] newImgUrls', newImgUrls);
 			setImgUrls(newImgUrls);
 			const detailContents = ret.data.detail;
 			if (_.isNil(quillRef.current)) {
-				alert("Quill is not ready");
+				alert('Quill is not ready');
 				return;
 			}
 			quillRef.current.setContents(detailContents);
-		} catch (e) { }
+		} catch (e) {}
 	};
 
 	const onFilesSelected = async (files) => {
-		console.log("[onFilesSelected] files", files);
-		let urls = [];
-		if (files.length > 0) {
-			for await (const file of files) {
-				const url = await uploadCdnImg(file, "product");
-				urls.push(url);
-			}
+		console.log('[onFilesSelected] files', files);
+		const invalidFiles = files.filter((file) => !fileSizeCheck(file));
+
+		if (invalidFiles.length > 0) {
+			toast.error('이미지 사이즈는 5MB 이하까지 추가가 가능합니다');
 		}
-		console.log("!!!!! URLS", urls);
+
+		const validFiles = files.filter(fileSizeCheck);
+
+		const urls = [];
+		for (const file of validFiles) {
+			const url = await uploadCdnImg(file, 'product');
+			if (url) urls.push(url);
+		}
+
+		console.log('!!!!! URLS', urls);
 		setImgUrls([...imgUrls, ...urls]);
 	};
 
 	const onDelete = async () => {
-		const ok = window.confirm("정말로 이 상품을 삭제하시겠습니까?");
+		const ok = window.confirm('정말로 이 상품을 삭제하시겠습니까?');
 		if (!ok) {
 			return;
 		}
 		try {
 			const ret = await authClient.delete(`/products/${productId}`);
-			console.log("[onDelete] ret", ret);
-			toast.success("상품이 성공적으로 삭제되었습니다");
+			console.log('[onDelete] ret', ret);
+			toast.success('상품이 성공적으로 삭제되었습니다');
 			navigate(-1);
 		} catch (e) {
-			console.log("[onDelete] error", e);
-			toast.error("상품 삭제에 실패했습니다");
+			console.log('[onDelete] error', e);
+			toast.error('상품 삭제에 실패했습니다');
 		}
 	};
 
 	const onCreate = async () => {
-		console.log("[onCreate] formData", formData, quillRef.current.getContents());
+		console.log('[onCreate] formData', formData, quillRef.current.getContents());
 		const detailContents = quillRef.current.getContents();
 		const mainImgUrl = imgUrls[0];
 		const subImgUrls = imgUrls.slice(1);
@@ -106,19 +113,19 @@ const ProductEditor = () => {
 			mainImageUrl: mainImgUrl,
 			subImageUrls: subImgUrls,
 		};
-		console.log("[onCreate] body", body);
+		console.log('[onCreate] body', body);
 		try {
-			const ret = await authClient.post("${SERVER_DOMAIN}/products", body);
-			console.log("[onCreate] ret", ret);
-			toast.success("상품이 성공적으로 저장되었습니다");
+			const ret = await authClient.post('${SERVER_DOMAIN}/products', body);
+			console.log('[onCreate] ret', ret);
+			toast.success('상품이 성공적으로 저장되었습니다');
 		} catch (e) {
-			console.log("[onCreate] error", e);
-			toast.error("상품 저장에 실패했습니다");
+			console.log('[onCreate] error', e);
+			toast.error('상품 저장에 실패했습니다');
 		}
 	};
 
 	const onSave = async () => {
-		console.log("[onSave] formData", formData, quillRef.current.getContents());
+		console.log('[onSave] formData', formData, quillRef.current.getContents());
 		const detailContents = quillRef.current.getContents();
 		const mainImgUrl = imgUrls[0];
 		const subImgUrls = imgUrls.slice(1);
@@ -132,14 +139,14 @@ const ProductEditor = () => {
 			mainImageUrl: mainImgUrl,
 			subImageUrls: subImgUrls,
 		};
-		console.log("[onSave] body", body);
+		console.log('[onSave] body', body);
 		try {
 			const ret = await authClient.put(`/products/${productId}`, body);
-			console.log("[onSave] ret", ret);
-			toast.success("상품이 성공적으로 저장되었습니다");
+			console.log('[onSave] ret', ret);
+			toast.success('상품이 성공적으로 저장되었습니다');
 		} catch (e) {
-			console.log("[onSave] error", e);
-			toast.error("상품 저장에 실패했습니다");
+			console.log('[onSave] error', e);
+			toast.error('상품 저장에 실패했습니다');
 		}
 	};
 
@@ -196,7 +203,10 @@ const ProductEditor = () => {
 							<div className="overflow-auto">
 								<div className="flex justify-center space-x-2 p-2 min-w-max">
 									{imgUrls.map((url, index) => (
-										<div className="relative border-solid border-2 border-indigo-600 rounded-md" key={index}>
+										<div
+											className="relative border-solid border-2 border-indigo-600 rounded-md"
+											key={index}
+										>
 											<div className="w-40 h-40">
 												<span className="absolute top-1 right-1">
 													<MinusCircleIcon
@@ -206,7 +216,11 @@ const ProductEditor = () => {
 														}}
 													/>
 												</span>
-												<img key={index} src={url} className="rounded-md" />
+												<img
+													key={index}
+													src={url}
+													className="rounded-md"
+												/>
 											</div>
 										</div>
 									))}
@@ -241,7 +255,10 @@ const ProductEditor = () => {
 					</div>
 					<div className="flex space-x-2">
 						<div>
-							<Button onButtonClicked={onDelete} disabled={_.isNil(productId)}>
+							<Button
+								onButtonClicked={onDelete}
+								disabled={_.isNil(productId)}
+							>
 								Delete
 							</Button>
 						</div>
