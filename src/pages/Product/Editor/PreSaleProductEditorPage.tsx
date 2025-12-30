@@ -5,7 +5,7 @@ import PageTitle from '../../../components/Title/Page';
 import authClient from '../../../apis/auth';
 import { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
-import { uploadCdnImg } from '../../../utils/file';
+import { fileSizeCheck, uploadCdnImg } from '../../../utils/file';
 
 interface CreatePreSaleProductRequest {
 	productAutoId: number | '';
@@ -98,19 +98,24 @@ const PreSaleProductEditorPage = () => {
 		}
 	};
 
-	const handleBannerImageUpload = async (e) => {
+	const handleBannerImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files[0];
-		if (file) {
-			try {
-				const uploadedUrl = await uploadCdnImg(file, 'preSaleProduct');
-				if (uploadedUrl) {
-					setFormData((prev) => ({ ...prev, bannerImageUrl: uploadedUrl }));
-				}
-			} catch (e) {
-				if (e instanceof AxiosError) {
-					console.error(e.stack);
-					toast.error(e.message);
-				}
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
+		}
+
+		try {
+			const uploadedUrl = await uploadCdnImg(file, 'preSaleProduct');
+			if (uploadedUrl) {
+				setFormData((prev) => ({ ...prev, bannerImageUrl: uploadedUrl }));
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e.message);
 			}
 		}
 	};

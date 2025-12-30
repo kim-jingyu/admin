@@ -1,24 +1,24 @@
-import authClient from "apis/auth";
-import { DEFAULT_LOCALE } from "common/constant";
-import { URI } from "common/path";
-import Card from "components/Card";
-import Button from "components/Form/Button";
-import _ from "lodash";
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
-import ShortFieldViewer from "share/Editor/shortFieldViewer";
-import ShortWriteForm from "share/Editor/shortWriteForm";
-import { isEmptyOps } from "utils/helper";
-import { uploadCdnImg } from "utils/file";
+import authClient from 'apis/auth';
+import { DEFAULT_LOCALE } from 'common/constant';
+import { URI } from 'common/path';
+import Card from 'components/Card';
+import Button from 'components/Form/Button';
+import _ from 'lodash';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import ShortFieldViewer from 'share/Editor/shortFieldViewer';
+import ShortWriteForm from 'share/Editor/shortWriteForm';
+import { isEmptyOps } from 'utils/helper';
+import { fileSizeCheck, uploadCdnImg } from 'utils/file';
 
 const CategoryTranslation = () => {
 	const { categoryId } = useParams();
 	const navigate = useNavigate();
 	const [categoryInfo, setCategoryInfo] = useState(null);
 	const [translatedInfo, setTranslatedInfo] = useState({
-		name: "",
-		measurementImageUrl: ""
+		name: '',
+		measurementImageUrl: '',
 	});
 	const [isTranslationExists, setIsTranslationExists] = useState(false);
 
@@ -40,7 +40,7 @@ const CategoryTranslation = () => {
 			setCategoryInfo(response.data.data);
 		} catch (error) {
 			console.error(error);
-			toast.error("원본 카테고리 데이터를 불러오는 데 실패했습니다.");
+			toast.error('원본 카테고리 데이터를 불러오는 데 실패했습니다.');
 		}
 	};
 
@@ -49,43 +49,48 @@ const CategoryTranslation = () => {
 		try {
 			const response = await authClient.get(`/category-translations/${categoryId}/${DEFAULT_LOCALE}`);
 			setTranslatedInfo({
-				name: response.data.data.name || "",
-				measurementImageUrl: response.data.data.measurementImageUrl || "",
+				name: response.data.data.name || '',
+				measurementImageUrl: response.data.data.measurementImageUrl || '',
 			});
 			setIsTranslationExists(true);
 		} catch (error) {
-			console.warn("번역 데이터가 존재하지 않습니다. 새로 생성해야 합니다.");
+			console.warn('번역 데이터가 존재하지 않습니다. 새로 생성해야 합니다.');
 			setIsTranslationExists(false);
 		}
 	};
 
 	const uploadImage = async (file) => {
 		try {
-			return await uploadCdnImg(file, "category");
+			return await uploadCdnImg(file, 'category');
 		} catch (error) {
-			console.error("이미지 업로드 중 오류가 발생했습니다:", error);
-			toast.error("이미지 업로드에 실패했습니다.");
+			console.error('이미지 업로드 중 오류가 발생했습니다:', error);
+			toast.error('이미지 업로드에 실패했습니다.');
 			return null;
 		}
 	};
 
-	const handleMeasurementImageUpload = async (e) => {
-		const file = e.target.files[0];
-		if (file) {
-			const uploadedUrl = await uploadImage(file);
-			if (uploadedUrl) {
-				setTranslatedInfo(prev => ({
-					...prev,
-					measurementImageUrl: uploadedUrl
-				}));
-			}
+	const handleMeasurementImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
 		}
+
+		const uploadedUrl = await uploadImage(file);
+		if (!uploadedUrl) return;
+
+		setTranslatedInfo((prev) => ({
+			...prev,
+			measurementImageUrl: uploadedUrl,
+		}));
 	};
 
 	// ✅ 데이터 저장 (POST or PUT 자동 선택)
 	const onSave = async () => {
 		if (isEmptyOps(translatedInfo.name)) {
-			toast.warn("모든 변수를 입력해주세요.");
+			toast.warn('모든 변수를 입력해주세요.');
 			return false;
 		}
 
@@ -99,16 +104,16 @@ const CategoryTranslation = () => {
 		try {
 			if (isTranslationExists) {
 				await authClient.put(`/category-translations/${categoryId}/${DEFAULT_LOCALE}`, data);
-				toast.success("번역 데이터가 성공적으로 업데이트되었습니다.");
+				toast.success('번역 데이터가 성공적으로 업데이트되었습니다.');
 			} else {
 				await authClient.post(`/category-translations`, data);
-				toast.success("번역 데이터가 성공적으로 생성되었습니다.");
+				toast.success('번역 데이터가 성공적으로 생성되었습니다.');
 				setIsTranslationExists(true);
 			}
 			return true;
 		} catch (error) {
 			console.error(error);
-			toast.error("변경사항 저장에 실패했습니다.");
+			toast.error('변경사항 저장에 실패했습니다.');
 			return false;
 		}
 	};
@@ -132,7 +137,11 @@ const CategoryTranslation = () => {
 								<div className="text-xl font-bold">원본 카테고리</div>
 								<Card>
 									<div className="p-2">
-										<ShortFieldViewer field="name" value={categoryInfo?.name} withPapago={true} />
+										<ShortFieldViewer
+											field="name"
+											value={categoryInfo?.name}
+											withPapago={true}
+										/>
 										{categoryInfo?.measurementImageUrl && (
 											<div className="mt-4">
 												<div className="text-sm font-medium text-gray-700 mb-2">치수 가이드 이미지</div>
