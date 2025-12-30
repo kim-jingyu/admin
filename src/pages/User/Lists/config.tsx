@@ -1,5 +1,5 @@
 import { Column } from 'components/Table/Simple';
-import { formatDateTime } from 'components/Table/Simple/presets';
+import { formatDateTime, truncate } from 'components/Table/Simple/presets';
 import { PointHistoryDetailTypeToKo, PointHistoryTypeToKo } from 'enum/point-history.enum';
 import { mapReviewVisibilityToKo, VisibilityStatus } from '../../../share/enum/visibility-status.enum';
 import { STORE_DOMAIN } from '../../../common/config';
@@ -113,24 +113,33 @@ export const pointColumn: Column[] = [
 		label: '주문ID_주문상세ID',
 		visible: true,
 		align: 'center',
+		render: (value) => {
+			return truncate(value, 10);
+		}
 	},
 	{
 		field: 'user.userId',
 		label: '사용자ID',
 		visible: true,
-		render: (value) => (!value ? '-' : value),
+		render: (value) => {
+			return truncate(value, 10);
+		}
 	},
 	{
 		field: 'user.name',
 		label: '고객명',
 		visible: true,
-		render: (value) => (!value ? '-' : value),
+		render: (value) => {
+			return truncate(value, 15) || '-';
+		}
 	},
 	{
 		field: 'user.email',
 		label: '고객이메일',
 		visible: true,
-		render: (value) => (!value ? '-' : value),
+		render: (value) => {
+			return truncate(value, 15) || '-';
+		}
 	},
 	{
 		field: 'type',
@@ -142,19 +151,23 @@ export const pointColumn: Column[] = [
 		field: 'detailType',
 		label: '상세 사항',
 		visible: true,
-		render: (value) => (!value ? '-' : PointHistoryDetailTypeToKo[value]),
+		render: (value) => (!value ? '-' : truncate(PointHistoryDetailTypeToKo[value])),
 	},
 	{
 		field: 'points',
 		label: '변동',
 		visible: true,
-		render: (value) => (!value ? '-' : value),
+		render: (value) => {
+			return truncate(value, 10);
+		}
 	},
 	{
 		field: 'description',
 		label: '변동사유',
 		visible: true,
-		render: (value) => (!value ? '-' : value),
+		render: (value) => {
+			return truncate(value, 10);
+		}
 	},
 	{
 		field: 'createdAt',
