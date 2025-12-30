@@ -18,7 +18,7 @@ import { toast } from 'react-toastify';
 
 const CancelManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
-	const [selectedId, setSelectedId] = useState<number | null>(null);
+	const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
 	const [showDetailModal, setShowDetailModal] = useState(false);
@@ -34,6 +34,10 @@ const CancelManagementPage = () => {
 	const [triggerDownload, setTriggerDownload] = useState(false);
 	const [refundAmount, setRefundAmount] = useState<string | null>(null);
 	const [showRefundAmountModal, setShowRefundAmountModal] = useState(false);
+	const [showWithdrawGuideModal, setShowWithdrawGuideModal] = useState(false);
+	const [showRefundApproveGuideModal, setShowRefundApproveGuideModal] = useState(false);
+	const [showRefundCompleteGuideModal, setShowRefundCompleteGuideModal] = useState(false);
+
 
 	// Memoize RANGE_PICKER_OPTIONS
 	const RANGE_PICKER_OPTIONS = useMemo(
@@ -66,15 +70,21 @@ const CancelManagementPage = () => {
 		[memoizedSellerFilterOptions],
 	);
 
+	
+
 	const onCheckboxChanged = useCallback((checked: boolean, row: any) => {
+		const orderId = row.order?.orderId ?? null;
+		if (!orderId) return;
+
 		if (checked) {
-			setSelectedId(row.orderItemId);
-			setSelectedDetailItem(row);
+			setSelectedOrderId(orderId);
+			setSelectedDetailItem(row); // 상세/환불 등에 쓰려면 대표 row 하나 유지
 		} else {
-			setSelectedId(null);
+			setSelectedOrderId(null);
 			setSelectedDetailItem(null);
 		}
 	}, []);
+
 
 	const openDetailModal = useCallback(async (row: any) => {
 		setSelectedDetailItem(row);
@@ -86,10 +96,10 @@ const CancelManagementPage = () => {
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to fetch actions:', err);
 			alert('상세 정보를 불러오는 데 실패했습니다.');
-		} finally {
-			setSelectedDetailItem(null);
-		}
+		} 
 	}, []);
+
+	
 
 	const columnInfosWithTask = useMemo(
 		() => [
@@ -100,7 +110,7 @@ const CancelManagementPage = () => {
 				render: (_value: any, _field: string, row: any) => (
 					<div className="flex items-center space-x-1.5">
 						<Checkbox
-							checked={selectedId === row.orderItemId}
+							checked={selectedOrderId === row.order?.orderId}
 							onChange={(checked) => onCheckboxChanged(checked, row)}
 						/>
 						<IconButton
@@ -115,7 +125,7 @@ const CancelManagementPage = () => {
 			},
 			...columns,
 		],
-		[selectedId, onCheckboxChanged, openDetailModal],
+		[selectedOrderId, onCheckboxChanged, openDetailModal],
 	);
 
 	// Fetch sellers
@@ -141,23 +151,68 @@ const CancelManagementPage = () => {
 		fetchSellers();
 	}, []);
 
-	// Clear selectedId on refresh
+	// Clear selectedOrderId on refresh
 	useEffect(() => {
-		setSelectedId(null);
+		setSelectedOrderId(null);
 		setRefundAmount(null);
 	}, [refreshKey]);
 
-	const handleOpenRefundApprove = useCallback(() => {
-		if (!selectedId) return alert('주문을 선택하세요.');
-		setShowRefundModal(true);
-	}, [selectedId]);
+	
+
+	type GuideType = 'WITHDRAW' | 'REFUND_APPROVE' | 'REFUND_COMPLETE';
+
+	const [guideType, setGuideType] = useState<GuideType | null>(null);
+
+	const guideConfig = useMemo(() => {
+	if (!guideType) return null;
+
+	const common = {
+		title: '안내',
+		onClose: () => setGuideType(null),
+		onCancel: () => setGuideType(null),
+	};
+
+	switch (guideType) {
+		case 'WITHDRAW':
+		return {
+			...common,
+			message: '선택된 모든 주문이 취소 철회됩니다.',
+			onConfirm: () => {
+			setGuideType(null);
+			setWithdrawReason('');
+			setShowWithdrawModal(true);
+			},
+		};
+
+		case 'REFUND_APPROVE':
+		return {
+			...common,
+			message: '선택된 주문에 대해 취소 요청 처리를 진행합니다.',
+			onConfirm: () => {
+			setGuideType(null);
+			setRefundAccount('');
+			setShowRefundModal(true);
+			},
+		};
+
+		case 'REFUND_COMPLETE':
+		return {
+			...common,
+			message: '선택된 주문에 대해 취소 완료 처리를 진행합니다.',
+			onConfirm: () => {
+			setGuideType(null);
+			setRefundAmount(null);
+			setShowRefundAmountModal(true);
+			},
+		};
+	}
+	}, [guideType]);
+
 
 	const submitRefund = useCallback(async () => {
 		if (!window.confirm('취소 요청 처리를 진행하시겠습니까?')) return;
 		try {
-			await authClient.patch('/order-items/cancel/refund-approve', {
-				orderItemId: selectedId,
-			});
+			await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-approve`);
 			alert('취소 요청 처리 완료');
 			setShowRefundModal(false);
 			setRefreshKey(randomString());
@@ -165,10 +220,10 @@ const CancelManagementPage = () => {
 			console.error('[CancelManagementPage] Failed to request refund:', err);
 			alert('취소 요청 처리 실패');
 		}
-	}, [selectedId]);
+	}, [selectedOrderId]);
 
 	const handleOpenRefundComplete = useCallback(async () => {
-		if (!selectedId) return alert('주문을 선택하세요.');
+		if (!selectedOrderId) return alert('주문을 선택하세요.');
 		if (isYesterday(new Date(selectedDetailItem.createdAt))) {
 			return toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
 		}
@@ -177,8 +232,8 @@ const CancelManagementPage = () => {
 		}
 		if (!window.confirm('취소 완료 처리하시겠습니까?')) return;
 		try {
-			await authClient.patch('/order-items/cancel/refund-complete', {
-				orderItemId: selectedId,
+			await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-complete`, {
+				orderItemId: selectedOrderId,
 				refundAmount: Number(refundAmount),
 			});
 			alert('취소 완료 처리됨');
@@ -188,18 +243,17 @@ const CancelManagementPage = () => {
 			console.error('[CancelManagementPage] Failed to complete refund:', err);
 			alert('취소 완료 처리 실패');
 		}
-	}, [refundAmount, selectedId, selectedDetailItem?.createdAt]);
+	}, [refundAmount, selectedOrderId, selectedDetailItem?.createdAt]);
 
 	const handleOpenChangeReason = useCallback(() => {
-		if (!selectedId) return alert('주문을 선택하세요.');
+		if (!selectedOrderId) return alert('주문을 선택하세요.');
 		setCancelReason('CHANGE_OF_MIND');
 		setShowReasonModal(true);
-	}, [selectedId]);
+	}, [selectedOrderId]);
 
 	const submitChangeReason = useCallback(async () => {
 		try {
-			await authClient.patch('/order-items/cancel/change-reason', {
-				orderItemId: selectedId,
+			await authClient.patch(`/orders/${selectedOrderId}/cancel/change-reason`, {
 				reason: cancelReason,
 			});
 			alert('사유 변경 완료');
@@ -209,18 +263,30 @@ const CancelManagementPage = () => {
 			console.error('[CancelManagementPage] Failed to change reason:', err);
 			alert('사유 변경 실패');
 		}
-	}, [selectedId, cancelReason]);
+	}, [selectedOrderId, cancelReason]);
+
+
+	const handleOpenRefundApprove = useCallback(() => {
+		if (!selectedOrderId) return alert('주문을 선택하세요.');
+		setGuideType('REFUND_APPROVE');
+	}, [selectedOrderId]);
+
+	const handleOpenRefundCompleteGuide = useCallback(() => {
+		if (!selectedOrderId) return alert('주문을 선택하세요.');
+		setGuideType('REFUND_COMPLETE');
+	}, [selectedOrderId]);
 
 	const handleOpenWithdraw = useCallback(() => {
-		if (!selectedId) return alert('주문을 선택하세요.');
-		setWithdrawReason('');
-		setShowWithdrawModal(true);
-	}, [selectedId]);
+		if (!selectedOrderId) return alert('주문을 선택하세요.');
+		setGuideType('WITHDRAW');
+	}, [selectedOrderId]);
+
+
 
 	const submitWithdraw = useCallback(async () => {
 		try {
-			await authClient.patch('/order-items/cancel/withdraw', {
-				orderItemId: selectedId,
+			await authClient.patch(`/orders/${selectedOrderId}/cancel/withdraw`, {
+			//	orderItemId: selectedOrderId,
 				reason: withdrawReason || '관리자에 의해 취소 철회됨',
 			});
 			alert('취소 철회 완료');
@@ -230,7 +296,7 @@ const CancelManagementPage = () => {
 			console.error('[CancelManagementPage] Failed to process withdraw:', err);
 			alert('취소 철회 실패');
 		}
-	}, [selectedId, withdrawReason]);
+	}, [selectedOrderId, withdrawReason]);
 
 	const downloadUrl = useMemo(() => {
 		const params = new URLSearchParams();
@@ -255,11 +321,8 @@ const CancelManagementPage = () => {
 					</button>
 					<button
 						className="bg-blue-500 text-white px-4 py-2 rounded"
-						onClick={() => {
-							if (!selectedId) return alert('주문을 선택하세요.');
-							setShowRefundAmountModal(true);
-						}}
-					>
+						onClick={handleOpenRefundCompleteGuide}
+						>
 						취소 완료 처리
 					</button>
 					<button
@@ -291,11 +354,39 @@ const CancelManagementPage = () => {
 					onDownloadHandled={() => setTriggerDownload(false)}
 				/>
 			</div>
+			{guideConfig && (
+				<Modal title={guideConfig.title} onClose={guideConfig.onClose}>
+					<div className="p-4 space-y-4">
+					<p className="text-sm text-gray-700">{guideConfig.message}</p>
+
+					<div className="flex justify-end gap-2">
+						<button
+						className="px-4 py-2 rounded border"
+						onClick={guideConfig.onCancel}
+						>
+						취소
+						</button>
+
+						<button
+						className="px-4 py-2 rounded bg-blue-600 text-white"
+						onClick={guideConfig.onConfirm}
+						>
+						확인
+						</button>
+					</div>
+					</div>
+				</Modal>
+			)}
+
 
 			{showDetailModal && selectedDetailItem && (
 				<Modal
 					title="주문 상세 내역"
-					onClose={() => setShowDetailModal(false)}
+					onClose={() => {
+						setShowDetailModal(false);
+						setSelectedDetailItem(null);
+						setActions([]);
+					}}
 				>
 					<div className="p-4 space-y-4">
 						<p>상세주문번호: {selectedDetailItem.orderItemId}</p>
