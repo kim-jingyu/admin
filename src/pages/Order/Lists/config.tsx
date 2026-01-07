@@ -102,13 +102,28 @@ export const columns: Column[] = [
 		label: '판매가',
 		visible: true,
 		render: (value, field, row) => {
-			if (Number(row.influencerDiscountPrice)) {
-				return formatCurrency(Number(row.influencerDiscountPrice) || 0, 'ja');
+			let basePrice = 0;
+
+			// productType이 NORMAL이 아니면 discountPricePerProductType 사용
+			if (row.productType && row.productType !== 'NORMAL' && row.discountPricePerProductType) {
+				basePrice = Number(row.discountPricePerProductType) || 0;
+			}
+			// influencerDiscountPrice가 있으면 우선 사용.. discountPricePerProductType를 활용하면 안써도되려나..?
+			else if (Number(row.influencerDiscountPrice)) {
+				basePrice = Number(row.influencerDiscountPrice) || 0;
+			}
+			// 기본 계산: price - discountAmount
+			else {
+				const price = Number(row.price) || 0;
+				const discountAmount = Number(row.discountAmount) || 0;
+				basePrice = price - discountAmount;
 			}
 
-			const price = Number(row.price) || 0;
-			const discountAmount = Number(row.discountAmount) || 0;
-			return formatCurrency(price - discountAmount, 'ja');
+			// additionalPrice가 있으면 ProductType에 관계없이 더하기
+			const additionalPrice = Number(row.attributeCombination?.additionalPrice) || 0;
+			const finalPrice = basePrice + additionalPrice;
+
+			return formatCurrency(finalPrice, 'ja');
 		},
 		align: 'right',
 	},
