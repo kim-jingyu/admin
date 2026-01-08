@@ -8,7 +8,7 @@ import { mapOrderStatus } from 'share/enum/order-status.enum';
 import { mapPaymentMethod } from 'share/enum/payment-method.enum';
 import { mapPaymentStatus } from 'share/enum/payment-status.enum';
 import { formatCurrency } from 'utils/strUtil';
-import { redeliveryToKoMap } from '../../../common/enums';
+import { productTypeToKoMap, redeliveryToKoMap } from '../../../common/enums';
 
 export const columns: Column[] = [
 	{
@@ -25,6 +25,12 @@ export const columns: Column[] = [
 		field: 'order.mbrRefNo',
 		label: '주문번호',
 		visible: true,
+	},
+	{
+		field: 'productType',
+		label: '상품유형',
+		visible: true,
+		render: (value) => productTypeToKoMap[value],
 	},
 	{
 		field: 'status',
