@@ -98,7 +98,7 @@ export const columns: Column[] = [
 		render: mapPaymentMethod,
 	},
 	{
-		field: 'finalPrice',
+		field: 'price',
 		label: '판매가',
 		visible: true,
 		render: (value, field, row) => {
