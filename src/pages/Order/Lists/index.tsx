@@ -153,7 +153,7 @@ const OrderListPage = () => {
 		[OrderItemStatus.EXCHANGE_PICKUP_PENDING]: [OrderItemStatus.EXCHANGE_REDELIVERY],
 		[OrderItemStatus.PENDING]: [],
 		[OrderItemStatus.PAYMENT_WAITING]: [OrderItemStatus.PAYMENT_COMPLETED, OrderItemStatus.PAYMENT_EXPIRED],
-		[OrderItemStatus.PAYMENT_EXPIRED]: [],
+		[OrderItemStatus.PAYMENT_EXPIRED]: [OrderItemStatus.PAYMENT_COMPLETED],
 		[OrderItemStatus.PAYMENT_COMPLETED]: [],
 		[OrderItemStatus.SHIPPED]: [OrderItemStatus.GET_SHIPPING_HISTORY],
 		[OrderItemStatus.CONFIRMED]: [],
