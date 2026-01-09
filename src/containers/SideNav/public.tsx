@@ -45,6 +45,10 @@ const menus = [
 				to: URI.INFLUENCER_PRODUCT_LIST,
 			},
 			{
+				title: '인플루언서예약상품관리',
+				to: URI.INFLUENCER_PRE_SALE_PRODUCT_LIST,
+			},
+			{
 				title: '협찬 상품 배송',
 				to: URI.INFLUENCER_SPONSOR_LIST,
 			},
