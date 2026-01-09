@@ -129,7 +129,7 @@ export const InfluencerPreSaleProductEditor = () => {
 		if (isEditMode) return;
 		const run = async () => {
 			try {
-				const res = await getInfluences({ params: { limit: 50, page: 1, query: influencerSearchTerm } as any });
+				const res = await getInfluences({ params: { limit: 1000, page: 1, query: influencerSearchTerm } as any });
 				setInfluences(res.items ?? []);
 			} catch (e) {
 				console.error(e);
@@ -143,7 +143,7 @@ export const InfluencerPreSaleProductEditor = () => {
 		if (isEditMode) return;
 		const run = async () => {
 			try {
-				const res = await getPreSaleProductList({ query: productSearchTerm, limit: 20, page: 1 });
+				const res = await getPreSaleProductList({ query: productSearchTerm, limit: 1000, page: 1 });
 				setProducts(res.items ?? []);
 			} catch (e) {
 				console.error(e);
