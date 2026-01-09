@@ -1,0 +1,24 @@
+import authClient from './auth';
+
+export interface GetPreSaleProductListParams {
+	query?: string;
+	limit?: number;
+	page?: number;
+}
+
+export const getPreSaleProductList = async (params: GetPreSaleProductListParams) => {
+	const ret = await authClient.get(`/pre-sale-products`, {
+		params: {
+			query: params.query,
+			limit: params.limit ?? 20,
+			page: params.page ?? 1,
+		},
+	});
+	return {
+		items: ret.data.data.items,
+		page: ret.data.data.page ?? 1,
+		total: ret.data.data.total ?? 0,
+	};
+};
+
+
