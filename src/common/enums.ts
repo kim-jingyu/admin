@@ -200,6 +200,13 @@ export enum RedeliveryStatus {
 	CONFIRMED = 'CONFIRMED',
 }
 
+export enum ProductType {
+	NORMAL = 'NORMAL',
+	INFLUENCER_PRODUCT = 'INFLUENCER_PRODUCT',
+	PRE_SALE_PRODUCT = 'PRE_SALE_PRODUCT',
+	INFLUENCER_PRE_SALE_PRODUCT = 'INFLUENCER_PRE_SALE_PRODUCT',
+}
+
 export const redeliveryToKoMap: Record<RedeliveryStatus, string> = {
 	[RedeliveryStatus.REQUESTED]: '요청됨',
 	[RedeliveryStatus.PREPARING]: '배송준비중',
@@ -213,4 +220,11 @@ export const redeliveryStatusActionMap: Partial<Record<RedeliveryStatus, Redeliv
 	[RedeliveryStatus.PREPARING]: RedeliveryStatus.SHIPPED,
 	[RedeliveryStatus.SHIPPED]: RedeliveryStatus.DELIVERED,
 	[RedeliveryStatus.DELIVERED]: RedeliveryStatus.CONFIRMED,
+};
+
+export const productTypeToKoMap: Record<ProductType, string> = {
+	NORMAL: '일반 상품',
+	INFLUENCER_PRODUCT: '인플루언서 상품',
+	PRE_SALE_PRODUCT: '예약 상품',
+	INFLUENCER_PRE_SALE_PRODUCT: '인플루언서 예약 상품',
 };

@@ -10,6 +10,9 @@ export const URI = {
 	INFLUENCER_PRODUCT_LIST: '/influencer/product/list',
 	INFLUENCER_SPONSOR_LIST: '/influencer/sponsor/list',
 	INFLUENCER_PRODUCT_EDITOR: '/influencer/product/editor',
+	INFLUENCER_PRE_SALE_PRODUCT_LIST: '/influencer/pre-sale-product/list',
+	INFLUENCER_PRE_SALE_PRODUCT_EDITOR: '/influencer/pre-sale-product/editor',
+		
 
 	CATEGORY_LIST: '/category/list',
 	BANNER_LIST: '/promotion/banner',
