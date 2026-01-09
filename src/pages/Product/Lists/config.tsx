@@ -1,7 +1,7 @@
 import { PreSaleProductStatusToKoEnum, ProductStatusToKoEnum } from 'common/enums';
 import { InputFormat } from 'components/Form/Input';
 import { Column } from 'components/Table/Simple';
-import { formatBoolean, formatDate, formatDateTime, formatDollar, formatYen } from 'components/Table/Simple/presets';
+import { formatDateTime, formatYen } from 'components/Table/Simple/presets';
 import { ellipsisString } from 'utils/strUtil';
 import { STORE_DOMAIN } from '../../../common/config';
 import { Link } from 'react-router-dom';
@@ -196,7 +196,6 @@ export const recommendColumns: Column[] = [
 	},
 ];
 
-
 export const promotionColumns: Column[] = [
 	{
 		field: 'promotionalProductId',
@@ -262,6 +261,18 @@ export const preSaleProductColumns: Column[] = [
 		label: '예약판매 상품 ID',
 		visible: true,
 		align: 'center',
+		render: (value, field, row) => {
+			const url = `${STORE_DOMAIN}/pre-order/${value}`;
+			return (
+				<Link
+					to={url}
+					target="_blank"
+					className="inline-block text-rose-600 px-6 py-2 rounded transition"
+				>
+					{value}
+				</Link>
+			);
+		},
 	},
 	{
 		field: 'productBusinessId',
@@ -269,7 +280,7 @@ export const preSaleProductColumns: Column[] = [
 		visible: true,
 		render: (value, field, row) => {
 			const productBusinessId = row.product.productId;
-			const url = STORE_DOMAIN + '/product/' + productBusinessId; // TODO 예약상품 링크로 변경
+			const url = STORE_DOMAIN + '/product/' + productBusinessId;
 			return (
 				<Link
 					to={url}
