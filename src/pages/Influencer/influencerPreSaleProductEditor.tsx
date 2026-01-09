@@ -261,11 +261,11 @@ export const InfluencerPreSaleProductEditor = () => {
 							<Select
 								options={[
 									{ value: Collaboration.NORMAL, label: '노멀' },
-									{ value: Collaboration.COLLABORATED, label: '콜라보레이션' },
+									// { value: Collaboration.COLLABORATED, label: '콜라보레이션' },
 								]}
 								value={[
 									{ value: Collaboration.NORMAL, label: '노멀' },
-									{ value: Collaboration.COLLABORATED, label: '콜라보레이션' },
+									// { value: Collaboration.COLLABORATED, label: '콜라보레이션' },
 								].find((o) => o.value === form.collaboration)}
 								onChange={(opt: any) => setField('collaboration', opt?.value ?? Collaboration.NORMAL)}
 								placeholder="선택해주세요"
@@ -375,14 +375,16 @@ export const InfluencerPreSaleProductEditor = () => {
 						)}
 
 						{/* 설명 */}
-						<div className="space-y-2 md:col-span-2">
-							<label className="block text-sm font-medium text-gray-700">설명</label>
-							<textarea
-								value={form.description}
-								onChange={(e) => setField('description', e.target.value)}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-28"
-							/>
-						</div>
+						{form.collaboration === Collaboration.COLLABORATED && (
+							<div className="space-y-2 md:col-span-2">
+								<label className="block text-sm font-medium text-gray-700">설명</label>
+								<textarea
+									value={form.description}
+									onChange={(e) => setField('description', e.target.value)}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-28"
+								/>
+							</div>
+						)}
 					</div>
 
 					<div className="flex justify-end gap-3 pt-2">
