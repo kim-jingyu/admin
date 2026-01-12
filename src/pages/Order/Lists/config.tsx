@@ -1,7 +1,7 @@
 import { STORE_DOMAIN } from 'common/config';
 import { getOrderItemStatusLabel } from 'common/labels';
 import { Column } from 'components/Table/Simple';
-import { formatDateTime } from 'components/Table/Simple/presets';
+import { formatDateTime, truncate } from 'components/Table/Simple/presets';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { mapOrderStatus } from 'share/enum/order-status.enum';
@@ -64,6 +64,9 @@ export const columns: Column[] = [
 		field: 'product.name',
 		label: '주문 상품',
 		visible: true,
+		render: (value, field, row) => {
+			return truncate(value, 10);
+		}
 	},
 	{
 		field: 'productOptionValue',
@@ -185,13 +188,13 @@ export const columns: Column[] = [
 		field: 'shippingAddress',
 		label: '배송지',
 		visible: true,
-		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || '미입력'),
+		render: (value) => (truncate(value, 15) || '미입력'),
 	},
 	{
 		field: 'shippingAddressDetail',
 		label: '배송지 상세주소',
 		visible: true,
-		render: (value) => (value && value.length > 15 ? `${value.slice(0, 15)}...` : value || '미입력'),
+		render: (value) => (truncate(value, 15) || '미입력'),
 	},
 	{
 		field: 'shippingAddressZipCode',
@@ -346,6 +349,9 @@ export const redeliveryColumns: Column[] = [
 		field: 'product.name',
 		label: '상품명',
 		visible: true,
+		render: (value, field, row) => {
+			return truncate(value, 10);
+		},
 	},
 	{
 		field: 'seller.name',
@@ -397,11 +403,13 @@ export const redeliveryColumns: Column[] = [
 		field: 'shippingAddress',
 		label: '주소',
 		visible: true,
+		render: (value) => (truncate(value, 15) || '미입력'),
 	},
 	{
 		field: 'shippingAddressDetail',
 		label: '상세 주소',
 		visible: true,
+		render: (value) => (truncate(value, 15) || '미입력'),
 	},
 	{
 		field: 'shippingCompanyType',
