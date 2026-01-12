@@ -7,8 +7,8 @@ import InfluencerList from "pages/Influencer/influencerList";
 import InfluencerProductList from "pages/Influencer/influencerProductList";
 import InfluencerProductEditor from "pages/Influencer/influencerProductEditor";
 import InfluencerSponsorshipProductList from "pages/Influencer/InfluencerSponsorshipProductList";
-import { InfluencerPreSaleProductList } from "pages/Influencer/influencerPreSaleProductList";
-import { InfluencerPreSaleProductEditor } from "pages/Influencer/influencerPreSaleProductEditor";
+import { InfluencerPreSaleProductList } from "pages/Influencer/InfluencerPreSaleProductList";
+import { InfluencerPreSaleProductEditor } from "pages/Influencer/InfluencerPreSaleProductEditor";
 
 export default () => (
     <Routes>
