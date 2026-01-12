@@ -324,6 +324,8 @@ export default function GeneralTaskList({
 
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl) return;
+		// 상품목록 페이지에서만 활성화/상품재고 포함
+		const isProductListPage = location.pathname === "/product/lists";
 		const params = {
 			...(searchText && { searchText }),
 			...Object.fromEntries(
@@ -338,6 +340,7 @@ export default function GeneralTaskList({
 					searchAtEnd: dateRange[1],
 				}),
 			...(location.pathname === "/product/all-version" ? (isFirstFetch ? additionalParams : {}) : additionalParams),
+			...(isProductListPage && { includeDisplayAndSoldOut: true }),
 		};
 
 		const stringParams = Object.entries(params).reduce(
