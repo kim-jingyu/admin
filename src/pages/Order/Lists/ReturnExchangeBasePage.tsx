@@ -174,6 +174,8 @@ export default function ReturnExchangeBasePage({
 			});
 			console.log("[ReturnManagementPage] Refund completed for orderItemIds:", selectedIds);
 			alert("반품 완료 처리됨");
+			setSelectedIds([]);
+			setSelectedOrderIds([]);
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error("[ReturnManagementPage] Failed to complete refund:", err);
@@ -251,10 +253,9 @@ export default function ReturnExchangeBasePage({
 	const submitWithdraw = useCallback(async () => {
 		try {
 			await authClient.patch(`/order-items/${actionType}/withdraw`, {
-				orderItemId: selectedIds[0],
+				orderItemIds: selectedIds,
 				reason: withdrawReason,
 			});
-			console.log("[ReturnExchangeBasePage] Withdraw processed for orderItemId:", selectedIds[0]);
 			alert("철회 처리 완료");
 			setShowWithdrawModal(false);
 			setRefreshKey(randomString());

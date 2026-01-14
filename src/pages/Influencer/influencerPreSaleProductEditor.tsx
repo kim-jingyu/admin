@@ -1,22 +1,25 @@
-import { createInfluencerPreSaleProduct, getInfluencerPreSaleProduct, getInfluences, updateInfluencerPreSaleProduct } from 'apis/influencer';
-import { CreateInfluencerPreSaleProduct } from 'apis/interface/influencer';
+import { getInfluencerPreSaleProduct } from 'apis/influencer';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { Collaboration } from 'enum/collaboration';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Select from 'react-select';
 import { stripTime, toDateInputValue } from 'utils/date';
-import { getPreSaleProductList } from 'apis/pre-sale-product';
-import { validateInfluencerPreSaleProduct } from './validate';
+import { validateImageFiles, validateInfluencerPreSaleProduct } from './validate';
 import { PreSaleProduct } from './interface';
 import QuillEditorWithImageUploader from 'components/Form/Editor/Quill/WithImageUploader';
 import { SERVER_DOMAIN } from 'common/config';
-import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
 import { URI } from 'common/path';
-import { MinusCircleIcon, PlusCircleIcon } from '@heroicons/react/24/outline';
-import ImageDropper from 'components/Form/Input/Image/ImageDropper';
+import WearImagesSection from './WearImagesSection';
+import { uploadCdnImg } from 'utils/file';
+import { buildInfluencerPreSaleProductBody } from './helper/buildBody';
+import { saveInfluencerPreSaleProduct } from './helper/save';
+import { mapResponseToForm } from './mapper/mapResponseToForm';
+import { syncInfluencer, syncProduct } from './helper/syncReferenceData';
+import { useInfluencerSelectModel } from './hooks/useInfluencerSelectModel';
+import { useProductSelectModel } from './hooks/useProductSelectModel';
 
 const defaultPreSaleProduct = {
 	influencerId: '',
@@ -29,12 +32,8 @@ const defaultPreSaleProduct = {
 	isActive: true,
 	commissionRate: null,
 	contents: null,
+	images: [],
 };
-
-interface Option {
-	value: number | string | null;
-	label: string;
-}
 
 type ProductItem = {
 	preSaleProductId: number;
@@ -47,110 +46,103 @@ type ProductItem = {
 export const InfluencerPreSaleProductEditor = () => {
 	const { id } = useParams();
 	const isEditMode = Boolean(id);
+	const MAX_IMAGES = 5;
+
 	const [influences, setInfluences] = useState<Array<{ influencerId: string; name: string }>>([]);
-	const [influencerSearchTerm, setInfluencerSearchTerm] = useState('');
-	const [quillEditor, setQuillEditor] = useState(null);
 	const [products, setProducts] = useState<ProductItem[]>([]);
+	const [influencerSearchTerm, setInfluencerSearchTerm] = useState('');
 	const [productSearchTerm, setProductSearchTerm] = useState('');
-	const navigate = useNavigate();
+	const [quillEditor, setQuillEditor] = useState(null);
 	const [form, setForm] = useState<PreSaleProduct>(defaultPreSaleProduct);
+	const navigate = useNavigate();
+	const setField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
+		setForm((prev) => ({ ...prev, [key]: value }));
+	};
+	const influencerSelect = useInfluencerSelectModel({
+		isEditMode,
+		influencerSearchTerm,
+		setInfluencerSearchTerm,
+		influences,
+		selectedInfluencerId: form.influencerId,
+	});
+
+	const productSelect = useProductSelectModel({
+		isEditMode,
+		productSearchTerm,
+		setProductSearchTerm,
+		products,
+		selectedProductId: form.preSaleProductId,
+	});
+
 	const selectedProduct = useMemo(() => {
+		if (isEditMode) return products[0] ?? null;
+
 		if (form.preSaleProductId == null) return null;
 		const idNum = Number(form.preSaleProductId);
-		return products.find((p) => Number(p.preSaleProductId) === idNum) ?? null;
-	}, [form.preSaleProductId, products]);
+		return null;
+	}, [isEditMode, products, form.preSaleProductId]);
 
 	const previewStartDate = selectedProduct?.startDate ?? form.startDate ?? null;
 	const previewEndDate = selectedProduct?.endDate ?? form.endDate ?? null;
 	const previewDiscountPrice = selectedProduct?.discountPrice ?? form.discountPrice ?? null;
 
-	const influencerOptions: Option[] = useMemo(() => influences.map((i) => ({ value: i.influencerId, label: i.name })), [influences]);
-
-	const productOptions: Option[] = useMemo(
-		() => products.map((p) => ({ value: p.preSaleProductId, label: `${p.product.name} (ID: ${p.preSaleProductId})` })),
-		[products],
-	);
-
-	const setField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
-		setForm((prev) => ({ ...prev, [key]: value }));
-	};
-
 	const handleSubmit = async () => {
-		let influencerPreSaleProductId = id;
 		if (!validateInfluencerPreSaleProduct(form)) return;
-		const body: CreateInfluencerPreSaleProduct = {
-			influencerId: form.influencerId,
-			preSaleProductId: Number(form.preSaleProductId),
-			description: form.description,
-			collaboration: form.collaboration,
-			isActive: Boolean(form.isActive),
-			commissionRate: Number(form.commissionRate),
-		};
-		if (form.collaboration === Collaboration.COLLABORATED) {
-			body.startDate = form.startDate;
-			body.endDate = form.endDate;
-			body.contents = form.contents;
-			body.discountPrice = form.discountPrice;
-			console.log('a', body.contents);
-		}
-		if (isEditMode) {
-			if (form.collaboration === Collaboration.NORMAL) {
-				// ✅ NORMAL → preview 값 사용
-				body.startDate = previewStartDate;
-				body.endDate = previewEndDate;
-				body.discountPrice = previewDiscountPrice == null ? null : Number(previewDiscountPrice);
-			} else {
-				// ✅ COLLABORATED → form 값 사용
-				body.startDate = form.startDate;
-				body.endDate = form.endDate;
-				body.discountPrice = form.discountPrice == null ? null : Number(form.discountPrice);
-			}
-		}
-		try {
-			if (isEditMode && id) {
-				await updateInfluencerPreSaleProduct(Number(id), body);
-			} else {
-				const influencerPreSaleProduct = await createInfluencerPreSaleProduct(body);
-				console.log('a', influencerPreSaleProduct);
-				influencerPreSaleProductId = String(influencerPreSaleProduct.data.data.influencerPreSaleProductId);
-			}
 
+		const body = buildInfluencerPreSaleProductBody({
+			form,
+			isEditMode,
+			preview: { previewStartDate, previewEndDate, previewDiscountPrice },
+		});
+		try {
+			const influencerPreSaleProductId = await saveInfluencerPreSaleProduct({ isEditMode, id, body });
 			navigate(`${URI.INFLUENCER_PRE_SALE_PRODUCT_EDITOR}/${influencerPreSaleProductId}`);
 			toast.success(isEditMode ? '프리세일 상품이 수정되었습니다.' : '프리세일 상품이 생성되었습니다.');
 		} catch (error: any) {
-			console.error('[CreateInfluencerPreSaleProduct] error', error);
 			const message = error?.response?.data?.message ?? '프리세일 상품 생성 중 오류가 발생했습니다.';
 			toast.error(message);
 		}
 	};
 
-	// ✅ 인플루언서 목록/검색
-	useEffect(() => {
-		if (isEditMode) return;
-		const run = async () => {
-			try {
-				const res = await getInfluences({ params: { limit: 1000, page: 1, query: influencerSearchTerm } as any });
-				setInfluences(res.items ?? []);
-			} catch (e) {
-				console.error(e);
-			}
-		};
-		run();
-	}, [influencerSearchTerm, id]);
+	const handleDragEnd = useCallback(
+		(result: any) => {
+			if (!result.destination) return;
+			const reordered = Array.from(form.images);
+			const [removed] = reordered.splice(result.source.index, 1);
+			reordered.splice(result.destination.index, 0, removed);
+			setField('images', reordered);
+		},
+		[form.images],
+	);
 
-	// ✅ 상품 목록/검색
-	useEffect(() => {
-		if (isEditMode) return;
-		const run = async () => {
+	const handleImageDelete = useCallback(
+		(index: number) => {
+			setField(
+				'images',
+				form.images.filter((_, i) => i !== index),
+			);
+		},
+		[form.images],
+	);
+
+	const handleFilesSelected = useCallback(
+		async (files: FileList) => {
 			try {
-				const res = await getPreSaleProductList({ query: productSearchTerm, limit: 1000, page: 1 });
-				setProducts(res.items ?? []);
-			} catch (e) {
-				console.error(e);
+				const validated = validateImageFiles({
+					files,
+					currentCount: form.images.length,
+					maxImages: MAX_IMAGES,
+				});
+				if (!validated) return;
+				const urls = await Promise.all(validated.map((file) => uploadCdnImg(file, 'influencer-pre-sale-product')));
+				const validUrls = urls.filter((url): url is string => typeof url === 'string' && url.length > 0);
+				setField('images', [...form.images, ...validUrls]);
+			} catch (error: any) {
+				toast.error('画像のアップロードに失敗しました。 ' + (error?.response?.data?.message ?? '運営者にお問い合わせくださいませ'));
 			}
-		};
-		run();
-	}, [productSearchTerm, id]);
+		},
+		[form.images.length],
+	);
 
 	// ✅ 프리세일 상품 상세 조회
 	useEffect(() => {
@@ -158,46 +150,9 @@ export const InfluencerPreSaleProductEditor = () => {
 		const run = async () => {
 			try {
 				const res = await getInfluencerPreSaleProduct(Number(id));
-				const influencerId = res.influencerId ?? res.influencer?.influencerId ?? '';
-				const preSaleProductId =
-					res.preSaleProductId != null
-						? Number(res.preSaleProductId)
-						: res.preSaleProduct?.preSaleProductId != null
-							? Number(res.preSaleProduct.preSaleProductId)
-							: null;
-				setForm({
-					...res,
-					influencerId,
-					preSaleProductId,
-					startDate: res.startDate ? new Date(res.startDate) : null,
-					endDate: res.endDate ? new Date(res.endDate) : null,
-				});
-				const influencerObj = res.influencer ?? (influencerId ? { influencerId, name: res.influencerName ?? influencerId } : null);
-				if (influencerObj?.influencerId) {
-					setInfluences((prev) => {
-						const exists = prev.some((p) => p.influencerId === influencerObj.influencerId);
-						return exists
-							? prev
-							: [{ influencerId: influencerObj.influencerId, name: influencerObj.name ?? influencerObj.influencerId }, ...prev];
-					});
-				}
-				const productObj =
-					res.preSaleProduct ??
-					(preSaleProductId != null
-						? {
-								preSaleProductId,
-								product: { name: res.preSaleProductName ?? `ID: ${preSaleProductId}` },
-								startDate: res.preSaleProductStartDate ? new Date(res.preSaleProductStartDate) : undefined,
-								endDate: res.preSaleProductEndDate ? new Date(res.preSaleProductEndDate) : undefined,
-								discountPrice: res.preSaleProductDiscountPrice ?? undefined,
-							}
-						: null);
-				if (productObj?.preSaleProductId != null) {
-					setProducts((prev) => {
-						const exists = prev.some((p) => p.preSaleProductId === productObj.preSaleProductId);
-						return exists ? prev : [productObj, ...prev];
-					});
-				}
+				setForm(mapResponseToForm(res));
+				syncInfluencer(res, setInfluences);
+				syncProduct(res, setProducts);
 			} catch (e) {
 				console.error(e);
 			}
@@ -214,40 +169,37 @@ export const InfluencerPreSaleProductEditor = () => {
 					{/* 인플루언서 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">인플루언서</label>
-						<input
-							type="text"
-							placeholder="인플루언서 이름으로 검색"
-							value={influencerSearchTerm}
-							onChange={(e) => setInfluencerSearchTerm(e.target.value)}
-							disabled={isEditMode}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-						/>
 						<Select
-							options={influencerOptions}
-							value={influencerOptions.find((o) => o.value === form.influencerId) ?? null}
-							onChange={(opt: any) => setField('influencerId', opt?.value ?? '')}
+							options={influencerSelect.options}
+							value={influencerSelect.value}
+							onChange={(opt: any) => {
+								if (isEditMode) return;
+								setField('influencerId', opt?.value ?? '');
+							}}
 							isDisabled={isEditMode}
-							placeholder="선택해주세요"
+							placeholder={isEditMode ? '조회된 인플루언서' : '이름을 입력해서 검색 후 선택'}
+							isLoading={!isEditMode && influencerSelect.loading}
+							{...influencerSelect.serverProps}
 						/>
 					</div>
 
 					{/* 예약 상품 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">프리세일 상품</label>
-						<input
-							type="text"
-							placeholder="상품명 또는 ID로 검색"
-							value={productSearchTerm}
-							onChange={(e) => setProductSearchTerm(e.target.value)}
-							disabled={isEditMode}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 disabled:bg-gray-100 disabled:text-gray-500"
-						/>
 						<Select
-							options={productOptions}
-							value={productOptions.find((o) => Number(o.value) === Number(form.preSaleProductId)) ?? null}
-							onChange={(opt: any) => setField('preSaleProductId', opt?.value != null ? Number(opt.value) : null)}
+							options={productSelect.options}
+							value={productSelect.value}
+							onChange={(opt: any) => {
+								if (isEditMode) return;
+								setField('preSaleProductId', opt?.value != null ? Number(opt.value) : null);
+
+								// ✅ inputValue를 완전 컨트롤하는 경우, 선택 후 정리
+								setProductSearchTerm('');
+							}}
 							isDisabled={isEditMode}
-							placeholder="선택해주세요"
+							placeholder={isEditMode ? '조회된 상품' : '상품명/ID 검색 후 선택'}
+							isLoading={!isEditMode && productSelect.loading}
+							{...productSelect.serverProps}
 						/>
 						<p>예약상품 시작일: {previewStartDate ? stripTime(previewStartDate) : '-'}</p>
 						<p>예약상품 종료일: {previewEndDate ? stripTime(previewEndDate) : '-'}</p>
@@ -261,11 +213,11 @@ export const InfluencerPreSaleProductEditor = () => {
 							<Select
 								options={[
 									{ value: Collaboration.NORMAL, label: '노멀' },
-									// { value: Collaboration.COLLABORATED, label: '콜라보레이션' },
+									{ value: Collaboration.COLLABORATED, label: '콜라보레이션' },
 								]}
 								value={[
 									{ value: Collaboration.NORMAL, label: '노멀' },
-									// { value: Collaboration.COLLABORATED, label: '콜라보레이션' },
+									{ value: Collaboration.COLLABORATED, label: '콜라보레이션' },
 								].find((o) => o.value === form.collaboration)}
 								onChange={(opt: any) => setField('collaboration', opt?.value ?? Collaboration.NORMAL)}
 								placeholder="선택해주세요"
@@ -357,6 +309,16 @@ export const InfluencerPreSaleProductEditor = () => {
 									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
 								/>
 							</div>
+						)}
+
+						{form.collaboration === Collaboration.COLLABORATED && (
+							<WearImagesSection
+								images={form.images}
+								maxImages={MAX_IMAGES}
+								onDragEnd={handleDragEnd}
+								onDelete={handleImageDelete}
+								onFilesSelected={handleFilesSelected}
+							/>
 						)}
 
 						{form.collaboration === Collaboration.COLLABORATED && (

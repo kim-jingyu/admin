@@ -5,27 +5,41 @@ import IconButton from 'components/Form/Button/Icon';
 import PagingTable from 'components/Table/Paging';
 import PageTitle from 'components/Title/Page';
 import _ from 'lodash';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { influencerPreSaleProductListColumns, influencerProductListColumns } from './productConfig';
 import { useNavigate } from 'react-router-dom';
 import { deleteInfluencerPreSaleProduct, getInfluencerPreSaleProductList, updateInfluencerPreSaleProductIsActive } from 'apis/influencer';
-import Modal from 'components/Modal';
 import ConfirmDeleteModal from 'utils/components/confirm-delete-modal';
+import { ActiveToggleButton } from 'utils/components/active-toggle-button';
+import { CommonTableFilterBar } from 'utils/components/CommonTableFilterBar';
+
+type ActivePatchMap = Record<number, boolean>;
+
+type FilterParams = {
+	influencerName?: string;
+	productName?: string;
+};
 
 export const InfluencerPreSaleProductList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [isDeleteProduct, setIsDeleteProduct] = useState(false);
 	const [inputValue, setInputValue] = useState('');
 	const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
-
+	const [activePatch, setActivePatch] = useState<ActivePatchMap>({});
+	const [activeLoading, setActiveLoading] = useState<Record<number, boolean>>({});
+	const [filters, setFilters] = useState<FilterParams>({
+		influencerName: '',
+		productName: '',
+	});
 	const navigate = useNavigate();
 
-	const fetchData = async (page: number = 1, limit: number) => {
+	const fetchData = async (page: number = 1, limit: number, additionalParams?: FilterParams) => {
 		try {
 			const params = {
 				page,
 				limit,
+				...(additionalParams ?? {}),
 			};
 			return getInfluencerPreSaleProductList(params);
 		} catch (e) {
@@ -33,16 +47,6 @@ export const InfluencerPreSaleProductList = () => {
 			toast.error('인플루언서 예약 상품 목록을 불러오는데 실패했습니다.');
 		}
 	};
-
-	const updateActiveStatus = React.useCallback(async (influencerPreSaleProductId: number, isActive: boolean) => {
-		try {
-			await updateInfluencerPreSaleProductIsActive(influencerPreSaleProductId, isActive);
-		} catch (error) {
-			console.error('Failed to update influencer product active status:', error);
-			setRefreshKey((v) => v + 1);
-			toast.error('인플루언서 상품의 활성화 상태를 변경하지 못했습니다.');
-		}
-	}, []);
 
 	const confirmDelete = async () => {
 		if (!pendingDeleteId) {
@@ -63,6 +67,27 @@ export const InfluencerPreSaleProductList = () => {
 		}
 	};
 
+	const updateActiveStatus = useCallback(
+		async (nextIsActive: boolean, influencerPreSaleProductId: number) => {
+			if (activeLoading[influencerPreSaleProductId]) return;
+			setActiveLoading((prev) => ({ ...prev, [influencerPreSaleProductId]: true }));
+			setActivePatch((prev) => ({ ...prev, [influencerPreSaleProductId]: nextIsActive }));
+			try {
+				await updateInfluencerPreSaleProductIsActive(influencerPreSaleProductId, nextIsActive);
+			} catch (error) {
+				setActivePatch((prev) => {
+					const copied = { ...prev };
+					delete copied[influencerPreSaleProductId];
+					return copied;
+				});
+				toast.error('インフルエンサー予約商品のアクティベーションステータスの変更に失敗しました。'); // 인플루언서 예약 상품 활성화 상태 변경에 실패했습니다.
+			} finally {
+				setActiveLoading((prev) => ({ ...prev, [influencerPreSaleProductId]: false }));
+			}
+		},
+		[activeLoading],
+	);
+
 	const onDelete = async (row: { influencerPreSaleProductId: number }) => {
 		const id = row?.influencerPreSaleProductId;
 		if (!id) {
@@ -79,6 +104,13 @@ export const InfluencerPreSaleProductList = () => {
 		setInputValue('');
 		setPendingDeleteId(null);
 	};
+	const filterInitialValue = useMemo(() => ({ influencerName: '', productName: '' }), []);
+	const additionalParams = useMemo(() => {
+		return {
+			influencerName: filters.influencerName.trim() || undefined,
+			productName: filters.productName.trim() || undefined,
+		};
+	}, [filters]);
 
 	const columnInfosWithTask = useMemo(
 		() => [
@@ -112,33 +144,24 @@ export const InfluencerPreSaleProductList = () => {
 					</IconButton>
 				),
 			},
-			/*
 			{
 				field: 'isActive',
-				label: '활성화 상태',
+				label: '활성화상태',
 				visible: true,
 				align: 'center' as const,
-				render: (_value, _field, row) => {
-					const isActive = Boolean(row.isActive);
-					console.log(isActive);
+				render: (value, field, row) => {
+					const id = row.influencerPreSaleProductId;
+					const currentIsActive = activePatch[id] ?? row.isActive;
+					const loading = !!activeLoading[id];
 					return (
-						<button
-							type="button"
-							onClick={() => {
-								const newValue = !isActive;
-								updateActiveStatus(row.influencerPreSaleProductId, newValue);
-							}}
-                            
-							className={`px-3 py-2 rounded-md font-semibold transition-colors
-					        ${isActive ? 'bg-pink-400 text-white' : 'bg-gray-200 text-gray-700'}
-				             `}
-						>
-							{isActive ? '활성화' : '비활성화'}
-						</button>
+						<ActiveToggleButton
+							isActive={currentIsActive}
+							loading={loading}
+							onClick={() => updateActiveStatus(!currentIsActive, id)}
+						/>
 					);
 				},
 			},
-            */
 			...influencerPreSaleProductListColumns,
 		],
 		[navigate, updateActiveStatus],
@@ -148,10 +171,25 @@ export const InfluencerPreSaleProductList = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>인플루언서 예약 상품 목록</PageTitle>
+				<CommonTableFilterBar<FilterParams>
+					className="mb-3"
+					initialValue={filterInitialValue}
+					fields={[
+						{ type: 'text', key: 'influencerName', label: '인플루언서', placeholder: '이름', widthClassName: 'w-56' },
+						{ type: 'text', key: 'productName', label: '상품명', placeholder: '상품명', widthClassName: 'w-56' },
+					]}
+					onChange={(v) => setFilters(v)}
+					onApply={() => setRefreshKey((v) => v + 1)}
+					onReset={() => {
+						setFilters({ influencerName: '', productName: '' });
+						setRefreshKey((v) => v + 1);
+					}}
+				/>
+
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
-					//	additionalParams={searchFilters}
+					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
 					createUrl={URI.INFLUENCER_PRE_SALE_PRODUCT_EDITOR}
 					isCrudable={true}
