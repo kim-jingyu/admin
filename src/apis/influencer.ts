@@ -32,8 +32,8 @@ export const getInfluencerPreSaleProduct = async (id: number) => {
 	return ret.data.data;
 };
 
-export const updateInfluencerPreSaleProductIsActive = (id: number, isActive: boolean) => {
-	authClient.patch(`/influencer-pre-sale-products/${id}/active`, { isActive });
+export const updateInfluencerPreSaleProductIsActive = async (id: number, isActive: boolean) => {
+	await authClient.patch(`/influencer-pre-sale-products/${id}/active`, { isActive });
 };
 
 export const getInfluences = async ({ params }: { params: offsetParams }) => {
