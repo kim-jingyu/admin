@@ -376,7 +376,7 @@ const OrderListPage = () => {
 				}
 			}
 		},
-		[refundAmount],
+		[refundAmount, selectedDetailItem],
 	);
 
 	const processOrderAction = (action: OrderItemStatus, selectedDetailItem: any) => {
