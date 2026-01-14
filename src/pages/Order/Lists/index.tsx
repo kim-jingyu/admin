@@ -17,6 +17,9 @@ import Input from '../../../components/Form/Input';
 import Button from '../../../components/Form/Button';
 import { isYesterday } from '../../../utils/date';
 import { RedeliveryRequest } from '../../../share/dto/redelivery/redelivery.request';
+import { AxiosError, HttpStatusCode } from 'axios';
+import ConfirmModal from '../../../components/Modal/Confirm/ConfirmModal';
+import _ from 'lodash';
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -47,6 +50,8 @@ const OrderListPage = () => {
 	const [refundAmount, setRefundAmount] = useState<string | null>(null);
 	const [showRefundAmountModal, setShowRefundAmountModal] = useState(false);
 	const [pendingAction, setPendingAction] = useState<OrderItemStatus>();
+	const [showAccountTransferCompleteModal, setShowAccountTransferCompleteModal] = useState(false);
+	const [showAccountTransferExpireModal, setShowAccountTransferExpireModal] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -293,11 +298,11 @@ const OrderListPage = () => {
 						break;
 
 					case OrderItemStatus.PAYMENT_COMPLETED:
-						await patchAndAlert('/order-items/complete-payment', { orderItemId }, '결제 완료 상태로 변경되었습니다.');
+						setShowAccountTransferCompleteModal(true);
 						break;
 
 					case OrderItemStatus.PAYMENT_EXPIRED:
-						await patchAndAlert('/order-items/expire-account-transfer', { orderItemId }, '기간 만료(계좌 이체) 상태로 변경되었습니다.');
+						setShowAccountTransferExpireModal(true);
 						break;
 
 					case OrderItemStatus.EXCHANGE_REDELIVERY: {
@@ -365,11 +370,13 @@ const OrderListPage = () => {
 				setRefreshKey(Date.now().toString());
 				setShowDetailModal(false);
 			} catch (err) {
-				console.error('[OrderListPage] Admin action failed:', err);
-				alert('처리에 실패했습니다.');
+				if (err instanceof AxiosError) {
+					console.error(err.stack);
+					toast.error(err.response?.data?.message);
+				}
 			}
 		},
-		[refundAmount, selectedDetailItem],
+		[refundAmount],
 	);
 
 	const processOrderAction = (action: OrderItemStatus, selectedDetailItem: any) => {
@@ -434,6 +441,42 @@ const OrderListPage = () => {
 		} catch (err) {
 			console.error('[DeliveryManagementPage] Failed to update shipment info:', err);
 			toast.error('배송 정보 수정 실패');
+		}
+	};
+
+	const completeAccountTransfer = async () => {
+		try {
+			const response = await authClient.patch(`/orders/${selectedDetailItem.order.orderId}/complete-payment`);
+			if (response.status === HttpStatusCode.Ok) {
+				toast.info('결제 완료 상태로 변경되었습니다.');
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e.response?.data?.message);
+			}
+		} finally {
+			setShowAccountTransferCompleteModal(false);
+			setRefreshKey(_.uniqueId());
+			setSelectedDetailItem(null);
+		}
+	};
+
+	const expireAccountTransfer = async () => {
+		try {
+			const response = await authClient.patch(`/orders/${selectedDetailItem.order.orderId}/expire-account-transfer`);
+			if (response.status === HttpStatusCode.Ok) {
+				toast.info('기간 만료(계좌 이체) 상태로 변경되었습니다.');
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e.response?.data?.message);
+			}
+		} finally {
+			setShowAccountTransferExpireModal(false);
+			setRefreshKey(_.uniqueId());
+			setSelectedDetailItem(null);
 		}
 	};
 
@@ -675,6 +718,22 @@ const OrderListPage = () => {
 						</Button>
 					</div>
 				</Modal>
+			)}
+
+			{showAccountTransferCompleteModal && (
+				<ConfirmModal
+					phrase={`${selectedDetailItem?.order?.orderId}번 전체 주문에 대한 입금 확인`}
+					onClose={() => setShowAccountTransferCompleteModal(false)}
+					onConfirm={completeAccountTransfer}
+				></ConfirmModal>
+			)}
+
+			{showAccountTransferExpireModal && (
+				<ConfirmModal
+					phrase={`${selectedDetailItem?.order?.orderId}번 전체 주문에 대한 계좌이체 만료 확인`}
+					onClose={() => setShowAccountTransferExpireModal(false)}
+					onConfirm={expireAccountTransfer}
+				></ConfirmModal>
 			)}
 		</Card>
 	);
