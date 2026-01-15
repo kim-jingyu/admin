@@ -12,7 +12,6 @@ export const URI = {
 	INFLUENCER_PRODUCT_EDITOR: '/influencer/product/editor',
 	INFLUENCER_PRE_SALE_PRODUCT_LIST: '/influencer/pre-sale-product/list',
 	INFLUENCER_PRE_SALE_PRODUCT_EDITOR: '/influencer/pre-sale-product/editor',
-		
 
 	CATEGORY_LIST: '/category/list',
 	BANNER_LIST: '/promotion/banner',
@@ -35,6 +34,8 @@ export const URI = {
 	ATTRIBUTE_TYPE_EDITOR: '/category/attributes/types/editor',
 	ATTRIBUTE_VALUE_LIST: '/category/attributes/values',
 	ATTRIBUTE_VALUE_EDITOR: '/category/attributes/values/editor',
+	ATTRIBUTE_CATEGORY_LIST: '/category/attributes/categories',
+	ATTRIBUTE_CATEGORY_EDITOR: '/category/attributes/categories/editor',
 
 	MEASUREMENT_FIELD_LIST: '/category/measurements/fields',
 	MEASUREMENT_FIELD_EDITOR: '/category/measurements/fields/editor',
