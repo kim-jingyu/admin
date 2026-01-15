@@ -82,5 +82,6 @@ export function useProductSelectModel(args: {
 		options: selectOptions,
 		value: selectValue,
 		serverProps,
+		rawItems: productItems,
 	};
 }

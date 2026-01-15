@@ -54,6 +54,8 @@ export const InfluencerPreSaleProductEditor = () => {
 	const [productSearchTerm, setProductSearchTerm] = useState('');
 	const [quillEditor, setQuillEditor] = useState(null);
 	const [form, setForm] = useState<PreSaleProduct>(defaultPreSaleProduct);
+	const [selectedProductSnapshot, setSelectedProductSnapshot] = useState<ProductItem | null>(null);
+
 	const navigate = useNavigate();
 	const setField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
 		setForm((prev) => ({ ...prev, [key]: value }));
@@ -76,11 +78,8 @@ export const InfluencerPreSaleProductEditor = () => {
 
 	const selectedProduct = useMemo(() => {
 		if (isEditMode) return products[0] ?? null;
-
-		if (form.preSaleProductId == null) return null;
-		const idNum = Number(form.preSaleProductId);
-		return null;
-	}, [isEditMode, products, form.preSaleProductId]);
+		return selectedProductSnapshot; // ✅ 여기로 끝
+	}, [isEditMode, products, selectedProductSnapshot]);
 
 	const previewStartDate = selectedProduct?.startDate ?? form.startDate ?? null;
 	const previewEndDate = selectedProduct?.endDate ?? form.endDate ?? null;
@@ -175,6 +174,7 @@ export const InfluencerPreSaleProductEditor = () => {
 							onChange={(opt: any) => {
 								if (isEditMode) return;
 								setField('influencerId', opt?.value ?? '');
+								setInfluencerSearchTerm('');
 							}}
 							isDisabled={isEditMode}
 							placeholder={isEditMode ? '조회된 인플루언서' : '이름을 입력해서 검색 후 선택'}
@@ -187,20 +187,22 @@ export const InfluencerPreSaleProductEditor = () => {
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">프리세일 상품</label>
 						<Select
+							{...productSelect.serverProps} // ✅ 먼저
 							options={productSelect.options}
 							value={productSelect.value}
 							onChange={(opt: any) => {
 								if (isEditMode) return;
-								setField('preSaleProductId', opt?.value != null ? Number(opt.value) : null);
-
-								// ✅ inputValue를 완전 컨트롤하는 경우, 선택 후 정리
+								const id = opt?.value != null ? Number(opt.value) : null;
+								setField('preSaleProductId', id);
+								const found = (productSelect as any).rawItems?.find((p: any) => Number(p.preSaleProductId) === id) ?? null;
+								setSelectedProductSnapshot(found);
 								setProductSearchTerm('');
 							}}
 							isDisabled={isEditMode}
 							placeholder={isEditMode ? '조회된 상품' : '상품명/ID 검색 후 선택'}
 							isLoading={!isEditMode && productSelect.loading}
-							{...productSelect.serverProps}
 						/>
+
 						<p>예약상품 시작일: {previewStartDate ? stripTime(previewStartDate) : '-'}</p>
 						<p>예약상품 종료일: {previewEndDate ? stripTime(previewEndDate) : '-'}</p>
 						<p>할인 가격: {previewDiscountPrice == null ? '-' : Math.trunc(previewDiscountPrice)} (¥)</p>
