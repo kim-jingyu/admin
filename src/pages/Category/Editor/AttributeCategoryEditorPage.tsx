@@ -17,6 +17,7 @@ export const AttributeCategoryEditorPage = () => {
 	const isEditMode = !!attributeCategoryId;
 
 	const [name, setName] = useState<string>('');
+	const [sortOrder, setSortOrder] = useState<number>(0);
 	const [selectedValueIds, setSelectedValueIds] = useState<number[]>([]);
 
 	const [availableValues, setAvailableValues] = useState<AttributeValueItem[]>([]);
@@ -31,9 +32,10 @@ export const AttributeCategoryEditorPage = () => {
 
 			if (isEditMode) {
 				const categoryResponse = await authClient.get(`/attributes/category/${attributeCategoryId}`);
-				const { name, attributeValues } = categoryResponse.data.data;
+				const { name, attributeValues, sortOrder } = categoryResponse.data.data;
 
 				setName(name);
+				setSortOrder(sortOrder);
 				if (attributeValues && Array.isArray(attributeValues)) {
 					setSelectedValueIds(attributeValues.map((v: any) => v.id));
 				}
@@ -68,6 +70,7 @@ export const AttributeCategoryEditorPage = () => {
 
 		const payload = {
 			name,
+			sortOrder,
 			attributeValueIds: selectedValueIds,
 		};
 
@@ -111,6 +114,17 @@ export const AttributeCategoryEditorPage = () => {
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 						placeholder="예: 베이지, 블루"
+					/>
+				</div>
+
+				<div className="mb-4">
+					<label className="block text-sm font-medium text-gray-700 mb-1">카테고리 정렬 순서</label>
+					<input
+						type="text"
+						className="w-full border rounded p-2"
+						value={sortOrder}
+						onChange={(e) => setSortOrder(Number(e.target.value))}
+						placeholder="예: 0"
 					/>
 				</div>
 
