@@ -108,16 +108,16 @@ const menus = [
 				to: URI.ATTRIBUTE_TYPE_LIST,
 			},
 			{
+				title: '속성값카테고리관리',
+				to: URI.ATTRIBUTE_CATEGORY_LIST,
+			},
+			{
 				title: '속성값관리',
 				to: URI.ATTRIBUTE_VALUE_LIST,
 			},
 			{
 				title: '측정필드관리',
 				to: URI.MEASUREMENT_FIELD_LIST,
-			},
-			{
-				title: '속성카테고리관리',
-				to: URI.ATTRIBUTE_CATEGORY_LIST,
 			},
 			// {
 			// 	title: "측정값관리",
