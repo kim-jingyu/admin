@@ -9,43 +9,36 @@ export const useInfiniteInfluencers = (query: string) => {
 	const [hasMore, setHasMore] = useState(true);
 	const [loading, setLoading] = useState(false);
 
-	// ✅ 상태를 ref로 미러링해서 "함수 deps"에서 제거
 	const pageRef = useRef(1);
 	const hasMoreRef = useRef(true);
-	const loadingRef = useRef(false);
-	const queryRef = useRef(query);
-	const reqKeyRef = useRef(0);
 
-	// state가 바뀔 때 ref 동기화
-	useEffect(() => {
-		pageRef.current = page;
-	}, [page]);
-	useEffect(() => {
-		hasMoreRef.current = hasMore;
-	}, [hasMore]);
-	useEffect(() => {
-		loadingRef.current = loading;
-	}, [loading]);
+	// ✅ 요청 버전(최신 요청만 반영)
+	const reqKeyRef = useRef(0);
+	// ✅ 현재 진행 중인 요청 수(loading 고정 방지)
+	const inflightCountRef = useRef(0);
+
+	const queryRef = useRef(query);
 	useEffect(() => {
 		queryRef.current = query;
 	}, [query]);
 
+	const setLoadingSafe = (v: boolean) => setLoading(v);
+
 	const fetchPage = useCallback(async (targetPage: number, append: boolean) => {
-		if (loadingRef.current) return;
-
-		loadingRef.current = true;
-		setLoading(true);
-
-		const myKey = ++reqKeyRef.current;
+		const myKey = ++reqKeyRef.current; // ✅ "이번 요청"을 최신으로 만든다
+		inflightCountRef.current += 1;
+		setLoadingSafe(true);
 
 		try {
 			const res = await getInfluences({
 				params: { limit: LIMIT, page: targetPage, name: queryRef.current } as any,
 			});
 
+			// ✅ 최신 요청이 아니면 결과 반영 X
 			if (myKey !== reqKeyRef.current) return;
 
 			const next = res.items ?? [];
+
 			setItems((prev) => (append ? [...prev, ...next] : next));
 
 			const more = next.length === LIMIT;
@@ -56,35 +49,39 @@ export const useInfiniteInfluencers = (query: string) => {
 			setPage(nextPage);
 			pageRef.current = nextPage;
 		} finally {
-			if (myKey === reqKeyRef.current) {
-				loadingRef.current = false;
-				setLoading(false);
+			// ✅ stale 요청이어도 inflight는 반드시 줄인다 (loading 고정 방지)
+			inflightCountRef.current -= 1;
+
+			// ✅ 마지막 요청이 끝났을 때만 loading false
+			if (inflightCountRef.current <= 0) {
+				inflightCountRef.current = 0;
+				setLoadingSafe(false);
 			}
 		}
 	}, []);
 
-	// ✅ query 변경 시: 초기화 + 1페이지 로드 (의존성은 query만)
+	// ✅ query 변경 시: 초기화 + 1페이지 로드
 	useEffect(() => {
-		reqKeyRef.current++; // 이전 요청 무효화
+		// (선택) 공백이면 요청 안 보내고 싶으면 여기서 컷
+		// if (!query.trim()) { ...return; }
 
+		// ✅ 기존 데이터 초기화
 		setItems([]);
 		setPage(1);
 		setHasMore(true);
-
 		pageRef.current = 1;
 		hasMoreRef.current = true;
 
-		// 빈 검색어일 때는 요청 안 하고 싶으면 주석 해제
-		// if (!query.trim()) return;
-
+		// ✅ 새로운 검색 시작(1페이지)
 		fetchPage(1, false);
 	}, [query, fetchPage]);
 
 	// ✅ 스크롤 하단 로드
 	const load = useCallback(() => {
-		if (loadingRef.current || !hasMoreRef.current) return;
+		if (loading) return;
+		if (!hasMoreRef.current) return;
 		return fetchPage(pageRef.current, true);
-	}, [fetchPage]);
+	}, [fetchPage, loading]);
 
 	return { items, load, hasMore, loading };
 };
