@@ -86,7 +86,7 @@ const ProductTranslation = () => {
 
 			setTranslatedManufacturingOptions(
 				options.map((opt: any) => ({
-					manufacturingOptionId: '',
+					manufacturingOptionId: opt.manufacturingOptionId || '',
 					title: '',
 					description: '',
 					locale: DEFAULT_LOCALE,
@@ -112,6 +112,27 @@ const ProductTranslation = () => {
 				}));
 			});
 			setTranslatedContents(translationData.product.contents || null);
+
+			// 제작 옵션 번역 데이터 처리
+			if (translationData.manufacturingOptions && translationData.manufacturingOptions.length > 0) {
+				setTranslatedManufacturingOptions((prevOptions) => {
+					return prevOptions.map((prevOpt) => {
+						const translatedOpt = translationData.manufacturingOptions.find(
+							(opt: TranslatedManufacturingOption) => opt.manufacturingOptionId === prevOpt.manufacturingOptionId,
+						);
+						if (translatedOpt) {
+							return {
+								manufacturingOptionId: translatedOpt.manufacturingOptionId,
+								manufacturingOptionTranslationId: translatedOpt.manufacturingOptionTranslationId,
+								title: translatedOpt.title || '',
+								description: translatedOpt.description || '',
+								locale: translatedOpt.locale || DEFAULT_LOCALE,
+							};
+						}
+						return prevOpt;
+					});
+				});
+			}
 		} catch (error) {
 			if (error.response?.status === 404) {
 				toast.info('번역 데이터가 존재하지 않습니다.');

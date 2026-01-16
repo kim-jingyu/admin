@@ -16,7 +16,7 @@ import Button from 'components/Form/Button';
 import Select, { SelectItem } from 'components/Form/Select';
 import Input from '../../components/Form/Input';
 import { randomString } from '../../utils/math';
-import { AxiosError } from 'axios';
+import { AxiosError, HttpStatusCode } from 'axios';
 
 interface InfluencerSearchRequest {
 	[key: string]: string | string[] | undefined;
@@ -35,6 +35,31 @@ interface ProductCombinationAttribute {
 	label: string;
 }
 
+const INITIAL_ADDRESS_STATE = {
+	name: '',
+	huriName: '',
+	recipientEmail: '',
+	phoneNumber: '',
+	zipCode: '',
+	state: '',
+	city: '',
+	street: '',
+	address: '',
+};
+
+const INITIAL_FORM_STATE = {
+	influencerId: '',
+	combinationId: null,
+	recipientName: '',
+	recipientHuriName: '',
+	productId: '',
+	quantity: '',
+	phoneNumber: '',
+	shippingAddress: '',
+	shippingAddressDetail: '',
+	shippingAddressZipCode: '',
+};
+
 const InfluencerList = () => {
 	const [inputFilters, setInputFilters] = useState<InfluencerSearchRequest>({
 		influencerId: '',
@@ -50,36 +75,22 @@ const InfluencerList = () => {
 	const [influencerAddressModal, setInfluencerAddressModal] = useState(false);
 	const [selectedInfluencerId, setSelectedInfluencerId] = useState<string>();
 	const navigate = useNavigate();
-	const [form, setForm] = useState({
-		influencerId: '',
-		productId: '',
-		quantity: '',
-		phoneNumber: '',
-		shippingAddress: '',
-		shippingAddressDetail: '',
-		shippingAddressZipCode: '',
-	});
-	const [addressForm, setAddressForm] = useState({
-		name: '',
-		huriName: '',
-		recipientEmail: '',
-		phoneNumber: '',
-		zipCode: '',
-		state: '',
-		city: '',
-		street: '',
-		address: '',
-	});
+	const [form, setForm] = useState(INITIAL_FORM_STATE);
+	const [addressForm, setAddressForm] = useState(INITIAL_ADDRESS_STATE);
 	const [loading, setLoading] = useState(false);
 	const [productOptions, setProductOptions] = useState<SelectItem[]>([]);
 	const [combinationAttribute, setCombinationAttribute] = useState<Map<number, ProductCombinationAttribute[]>>(new Map());
 	const [selectedProduct, setSelectedProduct] = useState<SelectItem | null>(null);
-	const [selectedInfluencerName, setSelectedInfluencerName] = useState<string>('');
-	const [selectedInfluencerHuriName, setSelectedInfluencerHuriName] = useState<string>('');
 	const [showZipCodeModal, setShowZipCodeModal] = useState(false);
 	const [zipCodeInput, setZipCodeInput] = useState('');
 	const [suggestions, setSuggestions] = useState<Array<{ zipCode: string; state: string; city: string; street: string }>>([]);
-	const [selectedCombinationId, setSelectedCombinationId] = useState<number | null>(null);
+	const [addressEditMode, setAddressEditMode] = useState(false);
+	const [items, setItems] = useState<any[]>([]);
+
+	const influencerAddressRegistrationMap = useMemo(() => {
+		if (!items || items.length === 0) return new Map<string, boolean>();
+		return new Map(items.map((item) => [String(item.influencerId), Boolean(item.isAddressEnrolled)]));
+	}, [items]);
 
 	const debouncedSetSearchFilters = useMemo(
 		() =>
@@ -138,9 +149,6 @@ const InfluencerList = () => {
 				productId: Number(form.productId),
 				quantity: Number(form.quantity),
 				influencerId: selectedInfluencerId,
-				recipientName: selectedInfluencerName,
-				recipientHuriName: selectedInfluencerHuriName,
-				combinationId: selectedCombinationId,
 			});
 			toast.success('협찬 상품 배송이 등록되었습니다.');
 			setShipInfluencerSponsorProductModal(false);
@@ -158,15 +166,7 @@ const InfluencerList = () => {
 				referralCode: '',
 				name: '',
 			});
-			setForm({
-				influencerId: '',
-				productId: '',
-				quantity: '',
-				phoneNumber: '',
-				shippingAddress: '',
-				shippingAddressDetail: '',
-				shippingAddressZipCode: '',
-			});
+			setForm(INITIAL_FORM_STATE);
 			setSelectedProduct(null);
 		} catch (err) {
 			toast.error('협찬 상품 배송 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
@@ -185,8 +185,11 @@ const InfluencerList = () => {
 				name: filters?.name,
 			};
 			const ret = await authClient.get(`/influencers`, { params });
+			const items = ret.data.data.items;
+			setItems(items);
+
 			return {
-				items: ret.data.data.items,
+				items,
 				page: ret.data.data.page || page,
 				total: ret.data.data.total,
 			};
@@ -316,10 +319,11 @@ const InfluencerList = () => {
 		try {
 			const response = await authClient.post(`/influencers/address/${selectedInfluencerId}`, addressForm);
 
-			if (response.status === 201) {
+			if (response.status === HttpStatusCode.Created) {
 				toast.success('인플루언서 주소가 성공적으로 등록되었습니다.');
 				setRefreshKey(randomString());
 				setInfluencerAddressModal(false);
+				setAddressForm(INITIAL_ADDRESS_STATE);
 			}
 		} catch (e) {
 			if (e instanceof AxiosError) {
@@ -336,7 +340,7 @@ const InfluencerList = () => {
 		}
 		try {
 			const response = await authClient.get(`/influencers/address/${selectedInfluencerId}`);
-			if (response?.status === 200) {
+			if (response?.status === HttpStatusCode.Ok) {
 				const data = response?.data?.data;
 				setForm({
 					...form,
@@ -345,9 +349,9 @@ const InfluencerList = () => {
 					shippingAddress: `${data.state} ${data.city} ${data.street}`,
 					shippingAddressDetail: data.address,
 					quantity: '1',
+					recipientName: data.name,
+					recipientHuriName: data.huriName,
 				});
-				setSelectedInfluencerName(data.name);
-				setSelectedInfluencerHuriName(data.huriName);
 			}
 		} catch (e) {
 			if (e instanceof AxiosError) {
@@ -356,6 +360,81 @@ const InfluencerList = () => {
 		} finally {
 			setShipInfluencerSponsorProductModal(true);
 		}
+	};
+
+	const openInfluencerEditor = async () => {
+		if (!selectedInfluencerId) {
+			toast.warning('인플루언서를 선택해주세요.');
+			return;
+		}
+
+		if (!influencerAddressRegistrationMap.get(selectedInfluencerId)) {
+			toast.warning('인플루언서 주소를 먼저 등록해주세요.');
+			return;
+		}
+
+		try {
+			const response = await authClient.get(`/influencers/address/${selectedInfluencerId}`);
+			if (response?.status === HttpStatusCode.Ok) {
+				const data = response?.data?.data;
+				setAddressForm({
+					name: data.name,
+					huriName: data.huriName,
+					recipientEmail: data.recipientEmail,
+					phoneNumber: data.phoneNumber,
+					zipCode: data.zipCode,
+					state: data.state,
+					city: data.city,
+					street: data.street,
+					address: data.address,
+				});
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e?.response?.data?.message ?? e.message);
+			}
+		} finally {
+			setAddressEditMode(true);
+			setInfluencerAddressModal(true);
+		}
+	};
+
+	const editInfluencerAddress = async () => {
+		if (!selectedInfluencerId) {
+			toast.warning('인플루언서를 선택해주세요.');
+			return;
+		}
+
+		try {
+			const response = await authClient.patch(`/influencers/address/${selectedInfluencerId}`, addressForm);
+
+			if (response.status === HttpStatusCode.Ok) {
+				toast.success('인플루언서 주소가 성공적으로 수정되었습니다.');
+				setRefreshKey(randomString());
+				setInfluencerAddressModal(false);
+				setAddressEditMode(false);
+				setAddressForm(INITIAL_ADDRESS_STATE);
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e?.response?.data?.message);
+			}
+		}
+	};
+
+	const openInfluencerCreator = () => {
+		if (influencerAddressRegistrationMap.get(selectedInfluencerId)) {
+			toast.warning('인플루언서 주소가 이미 등록되어 있습니다.');
+			return;
+		}
+		setInfluencerAddressModal(true);
+	};
+
+	const closeSponsorShipModal = () => {
+		setForm(INITIAL_FORM_STATE);
+		setShipInfluencerSponsorProductModal(false);
+		setSelectedProduct(null);
 	};
 
 	return (
@@ -391,7 +470,8 @@ const InfluencerList = () => {
 				</div>
 				<div className="flex justify-end space-x-2 mb-1">
 					<Button onButtonClicked={() => openInfluencerSponsor()}>인플루언서 협찬 상품 배송</Button>
-					<Button onButtonClicked={() => setInfluencerAddressModal(true)}>인플루언서 주소 등록</Button>
+					<Button onButtonClicked={() => openInfluencerCreator()}>인플루언서 주소 등록</Button>
+					<Button onButtonClicked={() => openInfluencerEditor()}>인플루언서 주소 수정</Button>
 				</div>
 				{/* <GeneralTaskList columnInfos={columnInfosWithTask} randomKeyExternal={refreshKey}></GeneralTaskList> */}
 
@@ -410,18 +490,7 @@ const InfluencerList = () => {
 			{shipInfluencerSponsorProductModal && (
 				<Modal
 					title="인플루언서 협찬 상품 배송"
-					onClose={() => {
-						setShipInfluencerSponsorProductModal(false);
-						setForm({
-							influencerId: '',
-							productId: '',
-							quantity: '',
-							phoneNumber: '',
-							shippingAddress: '',
-							shippingAddressDetail: '',
-							shippingAddressZipCode: '',
-						});
-					}}
+					onClose={() => closeSponsorShipModal()}
 				>
 					<div className="p-6 space-y-5">
 						{/* 인플루언서 ID */}
@@ -439,9 +508,9 @@ const InfluencerList = () => {
 							<label className="text-sm font-medium text-gray-700">인플루언서 이름(한자)</label>
 							<Input
 								name="recipientName"
-								value={selectedInfluencerName}
+								value={form.recipientName}
 								placeholder="인플루언서 이름(한자)"
-								onChange={(value) => setSelectedInfluencerName(value)}
+								onChange={(value) => setForm({ ...form, recipientName: value })}
 							/>
 						</div>
 
@@ -449,9 +518,9 @@ const InfluencerList = () => {
 							<label className="text-sm font-medium text-gray-700">인플루언서 이름(후리가나)</label>
 							<Input
 								name="recipientName"
-								value={selectedInfluencerHuriName}
+								value={form.recipientHuriName}
 								placeholder="인플루언서 이름(후리가나)"
-								onChange={(value) => setSelectedInfluencerHuriName(value)}
+								onChange={(value) => setForm({ ...form, recipientHuriName: value })}
 							/>
 						</div>
 
@@ -475,7 +544,7 @@ const InfluencerList = () => {
 									selectedItem={selectedProduct}
 									onChange={(item) => {
 										setSelectedProduct(item);
-										setSelectedCombinationId(null);
+										setForm({ ...form, combinationId: null });
 									}}
 								/>
 							</div>
@@ -489,18 +558,18 @@ const InfluencerList = () => {
 											combId: attr.combinationId,
 										}))}
 										selectedItem={
-											selectedCombinationId
+											form.combinationId
 												? combinationAttribute
 														.get(selectedProduct.data.id)!
 														.map((attr) => ({
 															name: attr.label,
 															combId: attr.combinationId,
 														}))
-														.find((item) => item.combId === selectedCombinationId) || null
+														.find((item) => item.combId === form.combinationId) || null
 												: null
 										}
 										onChange={(item: any) => {
-											setSelectedCombinationId(item.combId);
+											setForm({ ...form, combinationId: item.combId });
 										}}
 									/>
 								</div>
@@ -561,18 +630,7 @@ const InfluencerList = () => {
 						{/* 버튼 */}
 						<div className="flex justify-end gap-3 pt-4 border-t">
 							<button
-								onClick={() => {
-									setShipInfluencerSponsorProductModal(false);
-									setForm({
-										influencerId: '',
-										productId: '',
-										quantity: '',
-										phoneNumber: '',
-										shippingAddress: '',
-										shippingAddressDetail: '',
-										shippingAddressZipCode: '',
-									});
-								}}
+								onClick={() => closeSponsorShipModal()}
 								className="px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-100 transition"
 							>
 								취소
@@ -591,8 +649,14 @@ const InfluencerList = () => {
 
 			{influencerAddressModal && (
 				<Modal
-					title="인플루언서 주소 등록"
-					onClose={() => setInfluencerAddressModal(false)}
+					title={addressEditMode ? '인플루언서 주소 수정' : '인플루언서 주소 등록'}
+					onClose={() => {
+						setInfluencerAddressModal(false);
+						if (addressEditMode) {
+							setAddressEditMode(false);
+							setAddressForm(INITIAL_ADDRESS_STATE);
+						}
+					}}
 				>
 					<div className="p-4">
 						<div className="space-y-4">
@@ -697,10 +761,10 @@ const InfluencerList = () => {
 						</div>
 						<div className="flex justify-end gap-2 pt-4 border-t">
 							<button
-								onClick={() => enrollInfluencerAddress()}
+								onClick={() => (addressEditMode ? editInfluencerAddress() : enrollInfluencerAddress())}
 								className="px-4 py-2 border rounded"
 							>
-								등록
+								{addressEditMode ? '수정' : '등록'}
 							</button>
 						</div>
 					</div>
