@@ -26,6 +26,7 @@ export const applyCollaboratedFields = (body: CreateInfluencerPreSaleProduct, fo
 	body.discountPrice = toNullableNumber(form.discountPrice);
 	body.images = form.images;
 	body.contents = form.contents?.ops ?? null;
+	body.description = form.description;
 };
 
 /**
