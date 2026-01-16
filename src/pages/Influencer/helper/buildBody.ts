@@ -26,7 +26,7 @@ export const applyCollaboratedFields = (body: CreateInfluencerPreSaleProduct, fo
 	body.discountPrice = toNullableNumber(form.discountPrice);
 	body.images = form.images;
 	body.contents = form.contents?.ops ?? null;
-	body.description = form.description;
+	body.description = form.description ?? null;
 };
 
 /**
@@ -71,6 +71,5 @@ export const buildInfluencerPreSaleProductBody = (params: {
 		applyCollaboratedFields(body, form);
 	}
 	applyEditModePolicy(body, { isEditMode, form, preview });
-	console.log('body', body);
 	return body;
 };
