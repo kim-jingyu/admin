@@ -162,6 +162,10 @@ const menus = [
 				to: '/order/lists',
 			},
 			{
+				title: '발주관리',
+				to: '/order/purchase',
+			},
+			{
 				title: '배송관리',
 				to: '/order/delivery',
 			},
