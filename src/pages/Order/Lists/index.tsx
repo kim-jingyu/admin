@@ -52,6 +52,8 @@ const OrderListPage = () => {
 	const [pendingAction, setPendingAction] = useState<OrderItemStatus>();
 	const [showAccountTransferCompleteModal, setShowAccountTransferCompleteModal] = useState(false);
 	const [showAccountTransferExpireModal, setShowAccountTransferExpireModal] = useState(false);
+	const [showShippingModal, setShowShippingModal] = useState(false);
+	const [shippingTrackingNumber, setShippingTrackingNumber] = useState('');
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -399,21 +401,32 @@ const OrderListPage = () => {
 	const renderAdminActionButtons = useCallback(
 		(selectedDetailItem: any) => {
 			const actions = getAvailableAdminActions(selectedDetailItem.status);
-			if (actions.length === 0) {
-				return null;
-			}
+			const isPaid = selectedDetailItem.status === OrderItemStatus.PAID;
 
 			return (
 				<div className="flex flex-wrap items-center gap-2 mt-4">
-					{actions.map((action) => (
-						<button
-							key={action}
-							className={`px-3 py-1 rounded text-white ${action.includes('WITHDRAW') ? 'bg-red-500' : action.includes('REDELIVERY') ? 'bg-green-500' : 'bg-blue-500'}`}
-							onClick={processOrderAction(action, selectedDetailItem)}
+					{actions.length > 0 &&
+						actions.map((action) => (
+							<button
+								key={action}
+								className={`px-3 py-1 rounded text-white ${action.includes('WITHDRAW') ? 'bg-rose-400' : action.includes('REDELIVERY') ? 'bg-green-500' : 'bg-blue-500'}`}
+								onClick={processOrderAction(action, selectedDetailItem)}
+							>
+								{OrderItemStatuses.find((item) => item.code === action)?.label}
+							</button>
+						))}
+					{isPaid && (
+						<Button
+							classNames="!bg-blue-500 !hover:bg-blue-400"
+							onButtonClicked={() => {
+								setShippingTrackingNumber('');
+								setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
+								setShowShippingModal(true);
+							}}
 						>
-							{OrderItemStatuses.find((item) => item.code === action)?.label}
-						</button>
-					))}
+							배송 처리
+						</Button>
+					)}
 					<Button onButtonClicked={() => openUpdateShipmentModal()}>배송 정보 수정</Button>
 				</div>
 			);
@@ -477,6 +490,32 @@ const OrderListPage = () => {
 			setShowAccountTransferExpireModal(false);
 			setRefreshKey(_.uniqueId());
 			setSelectedDetailItem(null);
+		}
+	};
+
+	const handleShippingProcess = async () => {
+		if (!shippingTrackingNumber || !shippingCompanyType) {
+			toast.error('운송장 번호와 택배사 유형을 입력하세요.');
+			return;
+		}
+
+		if (!selectedDetailItem) return;
+
+		try {
+			await authClient.patch(`/order-items/${selectedDetailItem.orderItemId}/shipping`, {
+				trackingNumber: shippingTrackingNumber,
+				shippingCompanyType: shippingCompanyType,
+			});
+			toast.success('배송 처리가 완료되었습니다.');
+			setShowShippingModal(false);
+			setShippingTrackingNumber('');
+			setRefreshKey(Date.now().toString());
+			setShowDetailModal(false);
+		} catch (err) {
+			if (err instanceof AxiosError) {
+				console.error(err.stack);
+				toast.error(err.response?.data?.message || '배송 처리에 실패했습니다.');
+			}
 		}
 	};
 
@@ -734,6 +773,45 @@ const OrderListPage = () => {
 					onClose={() => setShowAccountTransferExpireModal(false)}
 					onConfirm={expireAccountTransfer}
 				></ConfirmModal>
+			)}
+
+			{showShippingModal && selectedDetailItem && (
+				<Modal
+					title="배송 처리"
+					onClose={() => setShowShippingModal(false)}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사 유형</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyType}
+								onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+							>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option
+										key={type}
+										value={type}
+									>
+										{type}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">운송장 번호</label>
+							<Input
+								value={shippingTrackingNumber}
+								onChange={(value) => setShippingTrackingNumber(value)}
+								placeholder="운송장 번호 입력"
+							/>
+						</div>
+						<div className="flex justify-end gap-2">
+							<Button onButtonClicked={() => setShowShippingModal(false)}>취소</Button>
+							<Button onButtonClicked={handleShippingProcess}>확인</Button>
+						</div>
+					</div>
+				</Modal>
 			)}
 		</Card>
 	);
