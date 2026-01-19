@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
 import authClient from '../../../apis/auth';
-import { MinusCircleIcon } from '@heroicons/react/24/outline';
+import { CheckCircle2, Hash, MinusCircle, Save, Tag, X } from 'lucide-react';
 
 interface AttributeValueItem {
 	id: number;
@@ -105,72 +105,101 @@ export const AttributeCategoryEditorPage = () => {
 
 			<form
 				onSubmit={handleSubmit}
-				className="p-3"
+				className="p-6 bg-white"
 			>
-				<div className="mb-4">
-					<label className="block text-sm font-medium text-gray-700 mb-1">카테고리 이름</label>
-					<input
-						type="text"
-						className="w-full border rounded p-2"
-						value={name}
-						onChange={(e) => setName(e.target.value)}
-						placeholder="예: 베이지, 블루"
-					/>
+				<div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+					<div className="space-y-2">
+						<label className="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
+							<Tag className="w-4 h-4 text-gray-400" />
+							카테고리 이름
+						</label>
+						<div className="relative">
+							<input
+								type="text"
+								className="w-full pl-4 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-pink-100 focus:border-pink-500 transition-all outline-none placeholder:text-gray-400"
+								value={name}
+								onChange={(e) => setName(e.target.value)}
+								placeholder="예: 컬러, 사이즈"
+							/>
+						</div>
+					</div>
+
+					<div className="space-y-2">
+						<label className="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
+							<Hash className="w-4 h-4 text-gray-400" />
+							정렬 순서
+						</label>
+						<div className="relative">
+							<input
+								type="number"
+								className="w-full pl-4 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-pink-100 focus:border-pink-500 transition-all outline-none placeholder:text-gray-400"
+								value={sortOrder}
+								onChange={(e) => setSortOrder(Number(e.target.value))}
+								placeholder="예: 1"
+							/>
+						</div>
+					</div>
 				</div>
 
-				<div className="mb-4">
-					<label className="block text-sm font-medium text-gray-700 mb-1">카테고리 정렬 순서</label>
-					<input
-						type="text"
-						className="w-full border rounded p-2"
-						value={sortOrder}
-						onChange={(e) => setSortOrder(Number(e.target.value))}
-						placeholder="예: 0"
-					/>
-				</div>
+				<div className="mb-8">
+					<div className="flex items-center justify-between mb-3">
+						<label className="text-sm font-semibold text-gray-700 flex items-center gap-1.5">
+							<CheckCircle2 className="w-4 h-4 text-gray-400" />
+							포함할 속성 값 선택
+						</label>
+						<span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-md">{selectedValueIds.length}개 선택됨</span>
+					</div>
 
-				<div className="mb-6">
-					<div className="bg-gray-50 rounded-xl p-5 border border-gray-200 shadow-sm space-y-2 relative">
-						<label className="block text-sm font-medium text-gray-700 mb-2">포함할 속성 값 선택</label>
-						<div className="flex flex-wrap gap-2.5 pt-2">
+					<div className="bg-gray-50/50 rounded-xl p-6 border border-gray-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] min-h-[120px]">
+						<div className="flex flex-wrap gap-2.5">
 							{availableValues.length > 0 ? (
 								availableValues.map((attrValue) => {
 									const isActive = selectedValueIds.includes(attrValue.id);
-
 									return (
 										<button
 											key={attrValue.id}
 											type="button"
 											onClick={() => toggleValueId(attrValue.id)}
-											className={`flex items-center px-4 py-1.5 rounded-full text-sm transition-all duration-200 border ${isActive ? 'bg-pink-50 text-pink-500 border-pink-200 font-semibold ring-1 ring-pink-300' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50 hover:border-gray-400'}`}
+											className={`
+                                    group flex items-center px-4 py-2 rounded-lg text-sm transition-all duration-200 border select-none
+                                    ${
+										isActive
+											? 'bg-white text-pink-500 border-pink-200 shadow-sm ring-1 ring-pink-100 font-semibold hover:border-pink-300'
+											: 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700'
+									}
+                                `}
 										>
 											{attrValue.value}
-											{isActive && <MinusCircleIcon className="w-4 h-4 ml-1.5 text-pink-300" />}
+											{isActive && (
+												<MinusCircle className="w-4 h-4 ml-2 text-pink-400 group-hover:text-red-400 transition-colors" />
+											)}
 										</button>
 									);
 								})
 							) : (
-								<div className="w-full py-4 text-center text-gray-400 text-sm italic">선택 가능한 속성 값이 없습니다.</div>
+								<div className="w-full flex flex-col items-center justify-center py-8 text-gray-400">
+									<span className="text-sm">선택 가능한 속성 값이 없습니다.</span>
+								</div>
 							)}
 						</div>
 					</div>
-
-					<p className="text-xs text-gray-500 mt-2 ml-1">{selectedValueIds.length}개 선택됨</p>
 				</div>
 
-				<div className="flex justify-end">
+				<div className="flex justify-end items-center gap-3 pt-4 border-t border-gray-100">
 					<button
 						type="button"
 						onClick={() => navigate(-1)}
-						className="mr-2 px-4 py-2 border rounded hover:bg-gray-100"
+						className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-800 transition-colors focus:ring-2 focus:ring-gray-100 outline-none"
 					>
+						<X className="w-4 h-4" />
 						취소
 					</button>
 					<button
 						type="submit"
-						className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+						className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-pink-400 rounded-lg shadow-sm hover:bg-pink-600 hover:shadow transition-all focus:ring-2 focus:ring-pink-100 outline-none"
 					>
-						{isEditMode ? '수정하기' : '등록하기'}
+						<Save className="w-4 h-4" />
+						{isEditMode ? '변경사항 저장' : '새 카테고리 등록'}
 					</button>
 				</div>
 			</form>

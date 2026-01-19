@@ -53,7 +53,7 @@ const CategoryRow = ({
 		<div
 			ref={(node) => dragRef(dropRef(node))}
 			className={`p-4 bg-white border border-gray-200 rounded-lg shadow-sm mb-2 transition-all hover:shadow-md ${
-				isDragging ? 'opacity-50 ring-2 ring-blue-400' : ''
+				isDragging ? 'opacity-50 ring-2 ring-pink-400' : ''
 			}`}
 		>
 			<div className="flex items-center justify-between">
@@ -150,12 +150,12 @@ const AttributeCategoryListPage = () => {
 		if (categories.length === 0) return;
 		setIsSaving(true);
 		try {
-			const payload = categories.map((c) => ({
+			const attributeCategorySorts = categories.map((c) => ({
 				attributeCategoryId: c.attributeCategoryId,
 				sortOrder: c.sortOrder,
 			}));
 
-			const response = await authClient.put('/attributes/categories/sort', { attributeCategorySorts: payload });
+			const response = await authClient.put('/attributes/categories/sort', { attributeCategorySorts });
 
 			if (response.status === HttpStatusCode.Ok) {
 				toast.success('카테고리 순서가 저장되었습니다.');
@@ -219,7 +219,7 @@ const AttributeCategoryListPage = () => {
 								onClick={handleSaveOrder}
 								disabled={isLoading || isSaving}
 								className={`px-4 py-2 text-white rounded text-sm font-medium shadow-sm 
-                                    ${isLoading || isSaving ? 'bg-blue-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
+                                    ${isLoading || isSaving ? 'bg-pink-300 cursor-not-allowed' : 'bg-pink-400 hover:bg-pink-600'}`}
 							>
 								{isSaving ? '저장 중...' : '순서 저장'}
 							</button>
