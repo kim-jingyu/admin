@@ -164,14 +164,14 @@ export const AttributeCategoryEditorPage = () => {
                                     group flex items-center px-4 py-2 rounded-lg text-sm transition-all duration-200 border select-none
                                     ${
 										isActive
-											? 'bg-white text-pink-500 border-pink-200 shadow-sm ring-1 ring-pink-100 font-semibold hover:border-pink-300'
+											? 'bg-white text-[#F08080] border-[#F08080] shadow-sm ring-1 ring-[#F08080]/50 font-semibold hover:border-[#E07070]'
 											: 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700'
 									}
                                 `}
 										>
 											{attrValue.value}
 											{isActive && (
-												<MinusCircle className="w-4 h-4 ml-2 text-pink-400 group-hover:text-red-400 transition-colors" />
+												<MinusCircle className="w-4 h-4 ml-2 text-[#F08080] group-hover:text-red-400 transition-colors" />
 											)}
 										</button>
 									);
@@ -196,7 +196,7 @@ export const AttributeCategoryEditorPage = () => {
 					</button>
 					<button
 						type="submit"
-						className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-pink-400 rounded-lg shadow-sm hover:bg-pink-600 hover:shadow transition-all focus:ring-2 focus:ring-pink-100 outline-none"
+						className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#F08080] rounded-lg shadow-sm hover:bg-[#E07070] hover:shadow transition-all focus:ring-2 focus:ring-[#F08080]/50 outline-none"
 					>
 						<Save className="w-4 h-4" />
 						{isEditMode ? '변경사항 저장' : '새 카테고리 등록'}

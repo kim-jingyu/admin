@@ -53,7 +53,7 @@ const CategoryRow = ({
 		<div
 			ref={(node) => dragRef(dropRef(node))}
 			className={`p-4 bg-white border border-gray-200 rounded-lg shadow-sm mb-2 transition-all hover:shadow-md ${
-				isDragging ? 'opacity-50 ring-2 ring-pink-400' : ''
+				isDragging ? 'opacity-50 ring-2 ring-[#F08080]' : ''
 			}`}
 		>
 			<div className="flex items-center justify-between">
@@ -219,7 +219,7 @@ const AttributeCategoryListPage = () => {
 								onClick={handleSaveOrder}
 								disabled={isLoading || isSaving}
 								className={`px-4 py-2 text-white rounded text-sm font-medium shadow-sm 
-                                    ${isLoading || isSaving ? 'bg-pink-300 cursor-not-allowed' : 'bg-pink-400 hover:bg-pink-600'}`}
+                                    ${isLoading || isSaving ? 'bg-[#F08080] cursor-not-allowed' : 'bg-[#F08080] hover:bg-[#E07070]'}`}
 							>
 								{isSaving ? '저장 중...' : '순서 저장'}
 							</button>
