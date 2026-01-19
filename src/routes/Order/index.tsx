@@ -9,6 +9,7 @@ import DeliveryManagementPage from 'pages/Order/Lists/DeliveryManagementPage';
 import OrderConfirmedPage from 'pages/Order/Lists/OrderConfirmedPage';
 import PaymentManagementPage from 'pages/Order/Lists/PaymentManagementPage';
 import PurchaseManagementPage from 'pages/Order/Lists/PurchaseManagementPage';
+import ShippingManagementPage from 'pages/Order/Lists/ShippingManagementPage';
 import { ProductParamProvider } from 'contexts/ProductParamContext';
 import RedeliveryList from '../../pages/Order/Lists/RedeliveryList';
 
@@ -27,6 +28,14 @@ export default () => (
 			element={
 				<ProductParamProvider>
 					<PurchaseManagementPage />
+				</ProductParamProvider>
+			}
+		/>
+		<Route
+			path="/process"
+			element={
+				<ProductParamProvider>
+					<ShippingManagementPage />
 				</ProductParamProvider>
 			}
 		/>
