@@ -54,6 +54,9 @@ export const InfluencerPreSaleProductEditor = () => {
 	const [productSearchTerm, setProductSearchTerm] = useState('');
 	const [quillEditor, setQuillEditor] = useState(null);
 	const [form, setForm] = useState<PreSaleProduct>(defaultPreSaleProduct);
+	const [selectedProductSnapshot, setSelectedProductSnapshot] = useState<ProductItem | null>(null);
+	const [selectedInfluencerSnapshot, setSelectedInfluencerSnapshot] = useState<{ influencerId: string; name: string } | null>(null);
+
 	const navigate = useNavigate();
 	const setField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
 		setForm((prev) => ({ ...prev, [key]: value }));
@@ -64,6 +67,7 @@ export const InfluencerPreSaleProductEditor = () => {
 		setInfluencerSearchTerm,
 		influences,
 		selectedInfluencerId: form.influencerId,
+		selectedItem: selectedInfluencerSnapshot,
 	});
 
 	const productSelect = useProductSelectModel({
@@ -72,15 +76,13 @@ export const InfluencerPreSaleProductEditor = () => {
 		setProductSearchTerm,
 		products,
 		selectedProductId: form.preSaleProductId,
+		selectedItem: selectedProductSnapshot,
 	});
 
 	const selectedProduct = useMemo(() => {
 		if (isEditMode) return products[0] ?? null;
-
-		if (form.preSaleProductId == null) return null;
-		const idNum = Number(form.preSaleProductId);
-		return null;
-	}, [isEditMode, products, form.preSaleProductId]);
+		return selectedProductSnapshot; // ✅ 여기로 끝
+	}, [isEditMode, products, selectedProductSnapshot]);
 
 	const previewStartDate = selectedProduct?.startDate ?? form.startDate ?? null;
 	const previewEndDate = selectedProduct?.endDate ?? form.endDate ?? null;
@@ -167,40 +169,51 @@ export const InfluencerPreSaleProductEditor = () => {
 
 				<div className="mt-6 space-y-6">
 					{/* 인플루언서 */}
+					{/* 인플루언서 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">인플루언서</label>
 						<Select
+							{...influencerSelect.serverProps}
 							options={influencerSelect.options}
 							value={influencerSelect.value}
 							onChange={(opt: any) => {
 								if (isEditMode) return;
-								setField('influencerId', opt?.value ?? '');
+
+								const selectedId = opt?.value ?? '';
+								setField('influencerId', selectedId);
+
+								// ✅ 추가: 검색 결과(rawItems)에서 현재 선택된 객체를 찾아 스냅샷에 저장
+								// 이렇게 해야 검색어가 초기화되어도 '이름'을 기억할 수 있습니다.
+								const found = influencerSelect.rawItems?.find((i) => i.influencerId === selectedId) ?? null;
+								setSelectedInfluencerSnapshot(found);
+
+								setInfluencerSearchTerm('');
 							}}
 							isDisabled={isEditMode}
 							placeholder={isEditMode ? '조회된 인플루언서' : '이름을 입력해서 검색 후 선택'}
 							isLoading={!isEditMode && influencerSelect.loading}
-							{...influencerSelect.serverProps}
 						/>
 					</div>
-
 					{/* 예약 상품 */}
 					<div className="space-y-2">
 						<label className="block text-sm font-medium text-gray-700">프리세일 상품</label>
 						<Select
+							{...productSelect.serverProps}
 							options={productSelect.options}
 							value={productSelect.value}
 							onChange={(opt: any) => {
 								if (isEditMode) return;
-								setField('preSaleProductId', opt?.value != null ? Number(opt.value) : null);
-
-								// ✅ inputValue를 완전 컨트롤하는 경우, 선택 후 정리
+								const id = opt?.value != null ? Number(opt.value) : null;
+								setField('preSaleProductId', id);
+								const found = (productSelect as any).rawItems?.find((p: any) => Number(p.preSaleProductId) === id) ?? null;
+								setSelectedProductSnapshot(found);
 								setProductSearchTerm('');
 							}}
 							isDisabled={isEditMode}
 							placeholder={isEditMode ? '조회된 상품' : '상품명/ID 검색 후 선택'}
 							isLoading={!isEditMode && productSelect.loading}
-							{...productSelect.serverProps}
 						/>
+
 						<p>예약상품 시작일: {previewStartDate ? stripTime(previewStartDate) : '-'}</p>
 						<p>예약상품 종료일: {previewEndDate ? stripTime(previewEndDate) : '-'}</p>
 						<p>할인 가격: {previewDiscountPrice == null ? '-' : Math.trunc(previewDiscountPrice)} (¥)</p>
