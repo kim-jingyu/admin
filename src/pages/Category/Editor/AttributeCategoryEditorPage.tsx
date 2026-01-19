@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
 import authClient from '../../../apis/auth';
+import { MinusCircleIcon } from '@heroicons/react/24/outline';
 
 interface AttributeValueItem {
 	id: number;
@@ -129,34 +130,32 @@ export const AttributeCategoryEditorPage = () => {
 				</div>
 
 				<div className="mb-6">
-					<label className="block text-sm font-medium text-gray-700 mb-2">포함할 속성 값 선택</label>
-					<div className="max-h-60 overflow-y-auto border rounded p-2 bg-gray-50">
-						{availableValues.length > 0 ? (
-							availableValues.map((attrValue) => (
-								<div
-									key={attrValue.id}
-									className="flex items-center mb-2"
-								>
-									<input
-										type="checkbox"
-										id={`attr-${attrValue.id}`}
-										checked={selectedValueIds.includes(attrValue.id)}
-										onChange={() => toggleValueId(attrValue.id)}
-										className="mr-2 h-4 w-4"
-									/>
-									<label
-										htmlFor={`attr-${attrValue.id}`}
-										className="text-sm cursor-pointer select-none"
-									>
-										{attrValue.value}
-									</label>
-								</div>
-							))
-						) : (
-							<p className="text-gray-500 text-sm">선택 가능한 속성 값이 없습니다.</p>
-						)}
+					<div className="bg-gray-50 rounded-xl p-5 border border-gray-200 shadow-sm space-y-2 relative">
+						<label className="block text-sm font-medium text-gray-700 mb-2">포함할 속성 값 선택</label>
+						<div className="flex flex-wrap gap-2.5 pt-2">
+							{availableValues.length > 0 ? (
+								availableValues.map((attrValue) => {
+									const isActive = selectedValueIds.includes(attrValue.id);
+
+									return (
+										<button
+											key={attrValue.id}
+											type="button"
+											onClick={() => toggleValueId(attrValue.id)}
+											className={`flex items-center px-4 py-1.5 rounded-full text-sm transition-all duration-200 border ${isActive ? 'bg-pink-50 text-pink-500 border-pink-200 font-semibold ring-1 ring-pink-300' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50 hover:border-gray-400'}`}
+										>
+											{attrValue.value}
+											{isActive && <MinusCircleIcon className="w-4 h-4 ml-1.5 text-pink-300" />}
+										</button>
+									);
+								})
+							) : (
+								<div className="w-full py-4 text-center text-gray-400 text-sm italic">선택 가능한 속성 값이 없습니다.</div>
+							)}
+						</div>
 					</div>
-					<p className="text-xs text-gray-500 mt-1">{selectedValueIds.length}개 선택됨</p>
+
+					<p className="text-xs text-gray-500 mt-2 ml-1">{selectedValueIds.length}개 선택됨</p>
 				</div>
 
 				<div className="flex justify-end">

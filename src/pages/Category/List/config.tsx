@@ -78,6 +78,11 @@ export const attributeCategoryColumns: Column[] = [
 		visible: true,
 	},
 	{
+		field: 'sortOrder',
+		label: '정렬순서',
+		visible: true,
+	},
+	{
 		field: 'name',
 		label: '이름',
 		visible: true,
