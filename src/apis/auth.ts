@@ -5,6 +5,7 @@ import { ADMIN_SERVER_DOMAIN } from "common/config";
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,
 	timeout: 10000,
+	withCredentials: true, // 쿠키 전송을 위해 필요
 });
 
 authClient.interceptors.request.use(

@@ -108,21 +108,27 @@ export namespace AdminClient {
 		const { exp: authTokenExp } = decodedAuthToken;
 
 		const body = {
-			refreshToken,
+			refresh_token: refreshToken,
 		};
 		try {
-			const ret = await authClient.post("/refresh-token", body);
+			const ret = await authClient.post("/auth/refresh/admin", body);
 			console.log("[requestRefreshToken] ret", ret);
 			if (ret.status === 204) {
 				console.log("[requestRefreshToken] 204. refresh token is replaced");
 				// toast.info("토큰이 교체되어있습니다.");
 				return { isReplaced: true };
 			}
-			const { token, refreshToken } = ret.data;
-			tryAssignDevAuthCookie(token);
-			localStorage.setItem("refreshToken", refreshToken);
+			const { access_token, refresh_token } = ret.data.data || ret.data;
+			if (access_token) {
+				tryAssignDevAuthCookie(access_token);
+				localStorage.setItem("access_token", access_token);
+			}
+			if (refresh_token) {
+				localStorage.setItem("refreshToken", refresh_token);
+				localStorage.setItem("refresh_token", refresh_token);
+			}
 			// toast.info("토큰 갱신 성공");
-			return ret.data;
+			return ret.data.data || ret.data;
 		} catch (e) {
 			// toast.error("토큰 갱신 실패");
 			console.error(e);
