@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import authClient from "apis/auth";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
@@ -6,7 +6,6 @@ import GeneralTaskList from "containers/Task/GeneralTaskList";
 import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
 import Button from "components/Form/Button";
-import Checkbox from "components/Form/Checkbox";
 import { columns } from "./config";
 import { ShippingCompany, ShippingCompanyType} from "../../../common/constant";
 import {toast} from "react-toastify";
@@ -43,11 +42,6 @@ const DeliveryManagementPage = () => {
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 	const [triggerDownload, setTriggerDownload] = useState(false);
 	const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
-	
-	// 체크박스 선택 관련 state
-	const [selectedIds, setSelectedIds] = useState<number[]>([]);
-	const [allItemIds, setAllItemIds] = useState<number[]>([]);
-	const [isAllSelected, setIsAllSelected] = useState(false);
 	const [isReversing, setIsReversing] = useState(false);
 
 	// URL에서 필터 상태 추적
@@ -87,45 +81,8 @@ const DeliveryManagementPage = () => {
 		setShowModal(true);
 	}, []);
 
-	const onCheckboxChanged = useCallback(
-		(checked: boolean, orderItemId: number) => {
-			setSelectedIds((prev) => {
-				const updated = checked ? [...prev, orderItemId] : prev.filter((id) => id !== orderItemId);
-				setIsAllSelected(updated.length === allItemIds.length);
-				return updated;
-			});
-		},
-		[allItemIds.length],
-	);
-
-	const toggleAll = useCallback(
-		(checked: boolean) => {
-			setIsAllSelected(checked);
-			setSelectedIds(checked ? [...allItemIds] : []);
-		},
-		[allItemIds],
-	);
-
-	useEffect(() => {
-		setIsAllSelected(false);
-		setSelectedIds([]);
-	}, [refreshKey]);
-
 	const columnInfosWithTask = useMemo(
 		() => [
-			{
-				field: "check",
-				label: "선택",
-				visible: true,
-				render: (_value: any, _field: string, row: any) => (
-					<div className="flex items-center space-x-1.5">
-						<Checkbox
-							checked={selectedIds.includes(row.orderItemId)}
-							onChange={(checked) => onCheckboxChanged(checked, row.orderItemId)}
-						/>
-					</div>
-				),
-			},
 			{
 				field: "작업",
 				label: "작업",
@@ -139,7 +96,7 @@ const DeliveryManagementPage = () => {
 			},
 			...columns,
 		],
-		[selectedIds, onCheckboxChanged, openEditModal]
+		[openEditModal]
 	);
 
 	const submitTrackingUpdate = useCallback(async () => {
@@ -243,18 +200,15 @@ const DeliveryManagementPage = () => {
 		return `/order-items/delivery/excel?${params.toString()}`;
 	}, [downloadShippingCompanyType]);
 
-	const handleRollbackToPreparing = useCallback(async () => {
-		if (selectedIds.length === 0) {
-			toast.warning('선택된 주문이 없습니다.');
-			return;
-		}
+	const handleRollbackToPreparing = useCallback(async (orderItemId: number) => {
 		if (isReversing) return;
 		setIsReversing(true);
 
 		try {
-			await authClient.patch('/order-items/rollback-to-preparing', { orderItemIds: selectedIds }, { timeout: 60000 });
-			console.log('[DeliveryManagementPage] Rolled back to preparing for orderItemIds:', selectedIds);
+			await authClient.patch('/order-items/rollback-to-preparing', { orderItemIds: [orderItemId] }, { timeout: 60000 });
+			console.log('[DeliveryManagementPage] Rolled back to preparing for orderItemId:', orderItemId);
 			toast.success('상품 준비 중으로 변경되었습니다.');
+			setShowModal(false);
 			setRefreshKey(randomString());
 		} catch (error: any) {
 			console.error('[DeliveryManagementPage] handleRollbackToPreparing error:', error);
@@ -262,7 +216,7 @@ const DeliveryManagementPage = () => {
 		} finally {
 			setIsReversing(false);
 		}
-	}, [selectedIds, isReversing]);
+	}, [isReversing]);
 
 	const confirmOrder = async (selectedItem: any) => {
 		try {
@@ -312,21 +266,9 @@ const DeliveryManagementPage = () => {
 		<Card>
 			<div className="p-4">
 				<PageTitle>배송/배송완료 관리</PageTitle>
-				<p className="text-sm text-gray-500 mb-4">
-					※ 배송 및 완료 상태 주문에 대해 송장 수정, 상태 강제 변경, 보류 처리 등을 수행할 수 있습니다.
-				</p>
-
-				{currentFilterStatus === 'SHIPPED' && (
-					<div className="flex gap-2 mb-4">
-						<button
-							className="bg-orange-500 text-white px-4 py-2 rounded disabled:opacity-50"
-							onClick={handleRollbackToPreparing}
-							disabled={isReversing || selectedIds.length === 0}
-						>
-							{isReversing ? <SpinnerMedium /> : '상품 준비 중으로 변경하기'}
-						</button>
-					</div>
-				)}
+			<p className="text-sm text-gray-500 mb-4">
+				※ 배송 및 완료 상태 주문에 대해 송장 수정, 상태 강제 변경, 보류 처리 등을 수행할 수 있습니다.
+			</p>
 
 				<GeneralTaskList
 					columns={columnInfosWithTask}
@@ -339,11 +281,6 @@ const DeliveryManagementPage = () => {
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
 					onDownloadHandled={() => setTriggerDownload(false)}
-					customFetchData={(items: any[]) => {
-						const ids = items.map((item) => item.orderItemId);
-						setAllItemIds((prev) => (JSON.stringify(prev) === JSON.stringify(ids) ? prev : ids));
-						return items;
-					}}
 				/>
 			</div>
 
@@ -407,6 +344,15 @@ const DeliveryManagementPage = () => {
 							)}
 							{["SHIPPED"].includes(selectedItem.status) && (
 								<Button onButtonClicked={() => forceChangeStatus("DELIVERED")}>배송완료로 강제 변경</Button>
+							)}
+							{["SHIPPED"].includes(selectedItem.status) && (
+								<Button
+									onButtonClicked={() => handleRollbackToPreparing(selectedItem.orderItemId)}
+									classNames="!bg-orange-500 !hover:bg-orange-400"
+									disabled={isReversing}
+								>
+									{isReversing ? <SpinnerMedium /> : '상품 준비 중으로 변경하기'}
+								</Button>
 							)}
 							{["DELIVERED"].includes(selectedItem.status) && (
 								<>
