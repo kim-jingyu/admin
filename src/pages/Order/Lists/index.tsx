@@ -146,7 +146,7 @@ const OrderListPage = () => {
 
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
 		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
-		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED],
+		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED, OrderItemStatus.PAID],
 		[OrderItemStatus.DELIVERED]: [
 			OrderItemStatus.RETURN_REQUESTED,
 			OrderItemStatus.EXCHANGE_REQUESTED,
@@ -368,9 +368,16 @@ const OrderListPage = () => {
 						);
 						break;
 
-					case OrderItemStatus.CANCEL_WITHDRAW:
-						await promptAndPatch('철회 사유를 입력하세요:', '/order-items/cancel/withdraw', orderItemId, 'reason');
+					case OrderItemStatus.PAID:
+						await patchAndAlert('/order-items/rollback-to-paid', { orderItemIds: [orderItemId] }, '결제 완료 상태로 되돌렸습니다.');
 						break;
+
+					case OrderItemStatus.CANCEL_WITHDRAW: {
+						const input = prompt('철회 사유를 입력하세요:');
+						if (!input) return;
+						await patchAndAlert('/order-items/cancel/withdraw', { orderItemIds: [orderItemId], reason: input }, '취소 철회 처리가 완료되었습니다.');
+						break;
+					}
 
 					case OrderItemStatus.RETURN_WITHDRAW:
 						await promptAndPatch('철회 사유를 입력하세요:', '/order-items/return/withdraw', orderItemId, 'reason');
