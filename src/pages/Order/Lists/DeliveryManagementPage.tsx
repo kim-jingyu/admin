@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import authClient from "apis/auth";
 import Card from "components/Card";
 import PageTitle from "components/Title/Page";
@@ -6,12 +6,16 @@ import GeneralTaskList from "containers/Task/GeneralTaskList";
 import IconButton from "components/Form/Button/Icon";
 import Modal from "components/Modal";
 import Button from "components/Form/Button";
+import Checkbox from "components/Form/Checkbox";
 import { columns } from "./config";
 import { ShippingCompany, ShippingCompanyType} from "../../../common/constant";
 import {toast} from "react-toastify";
 import axios, { AxiosError } from "axios";
 import {commonClient} from "../../../apis/common";
 import Input from "../../../components/Form/Input";
+import SpinnerMedium from "components/Spinner/Medium";
+import { randomString } from "utils/math";
+import { useSearchParams } from "react-router-dom";
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -26,6 +30,7 @@ interface ShippingHistory {
 }
 
 const DeliveryManagementPage = () => {
+	const [searchParams] = useSearchParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [selectedItem, setSelectedItem] = useState<any | null>(null);
 	const [showModal, setShowModal] = useState(false);
@@ -37,7 +42,18 @@ const DeliveryManagementPage = () => {
 	const [downloadShippingCompanyType, setDownloadShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 	const [triggerDownload, setTriggerDownload] = useState(false);
-    const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
+	const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
+	
+	// 체크박스 선택 관련 state
+	const [selectedIds, setSelectedIds] = useState<number[]>([]);
+	const [allItemIds, setAllItemIds] = useState<number[]>([]);
+	const [isAllSelected, setIsAllSelected] = useState(false);
+	const [isReversing, setIsReversing] = useState(false);
+
+	// URL에서 필터 상태 추적
+	const currentFilterStatus = useMemo(() => {
+		return searchParams.get('status') || '';
+	}, [searchParams]);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -67,11 +83,49 @@ const DeliveryManagementPage = () => {
 		setSelectedItem(row);
 		setTrackingNumber(row.trackingNumber || "");
 		setShippingCompany(row.shippingCompany || "");
+		setShippingCompanyType(row.shippingCompanyType || ShippingCompanyType.TRACXLOGIS);
 		setShowModal(true);
 	}, []);
 
+	const onCheckboxChanged = useCallback(
+		(checked: boolean, orderItemId: number) => {
+			setSelectedIds((prev) => {
+				const updated = checked ? [...prev, orderItemId] : prev.filter((id) => id !== orderItemId);
+				setIsAllSelected(updated.length === allItemIds.length);
+				return updated;
+			});
+		},
+		[allItemIds.length],
+	);
+
+	const toggleAll = useCallback(
+		(checked: boolean) => {
+			setIsAllSelected(checked);
+			setSelectedIds(checked ? [...allItemIds] : []);
+		},
+		[allItemIds],
+	);
+
+	useEffect(() => {
+		setIsAllSelected(false);
+		setSelectedIds([]);
+	}, [refreshKey]);
+
 	const columnInfosWithTask = useMemo(
 		() => [
+			{
+				field: "check",
+				label: "선택",
+				visible: true,
+				render: (_value: any, _field: string, row: any) => (
+					<div className="flex items-center space-x-1.5">
+						<Checkbox
+							checked={selectedIds.includes(row.orderItemId)}
+							onChange={(checked) => onCheckboxChanged(checked, row.orderItemId)}
+						/>
+					</div>
+				),
+			},
 			{
 				field: "작업",
 				label: "작업",
@@ -85,7 +139,7 @@ const DeliveryManagementPage = () => {
 			},
 			...columns,
 		],
-		[openEditModal]
+		[selectedIds, onCheckboxChanged, openEditModal]
 	);
 
 	const submitTrackingUpdate = useCallback(async () => {
@@ -181,11 +235,34 @@ const DeliveryManagementPage = () => {
 
 	const downloadUrl = useMemo(() => {
 		const params = new URLSearchParams();
+		
 		if (downloadShippingCompanyType) {
 			params.set("shippingCompanyType", downloadShippingCompanyType);
 		}
+		
 		return `/order-items/delivery/excel?${params.toString()}`;
-	}, [downloadShippingCompanyType])
+	}, [downloadShippingCompanyType]);
+
+	const handleRollbackToPreparing = useCallback(async () => {
+		if (selectedIds.length === 0) {
+			toast.warning('선택된 주문이 없습니다.');
+			return;
+		}
+		if (isReversing) return;
+		setIsReversing(true);
+
+		try {
+			await authClient.patch('/order-items/rollback-to-preparing', { orderItemIds: selectedIds }, { timeout: 60000 });
+			console.log('[DeliveryManagementPage] Rolled back to preparing for orderItemIds:', selectedIds);
+			toast.success('상품 준비 중으로 변경되었습니다.');
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			console.error('[DeliveryManagementPage] handleRollbackToPreparing error:', error);
+			toast.error(error?.response?.data?.message || '상품 준비 중으로 변경 실패');
+		} finally {
+			setIsReversing(false);
+		}
+	}, [selectedIds, isReversing]);
 
 	const confirmOrder = async (selectedItem: any) => {
 		try {
@@ -231,13 +308,25 @@ const DeliveryManagementPage = () => {
         }
     }
 
-    return (
+	return (
 		<Card>
 			<div className="p-4">
 				<PageTitle>배송/배송완료 관리</PageTitle>
 				<p className="text-sm text-gray-500 mb-4">
 					※ 배송 및 완료 상태 주문에 대해 송장 수정, 상태 강제 변경, 보류 처리 등을 수행할 수 있습니다.
 				</p>
+
+				{currentFilterStatus === 'SHIPPED' && (
+					<div className="flex gap-2 mb-4">
+						<button
+							className="bg-orange-500 text-white px-4 py-2 rounded disabled:opacity-50"
+							onClick={handleRollbackToPreparing}
+							disabled={isReversing || selectedIds.length === 0}
+						>
+							{isReversing ? <SpinnerMedium /> : '상품 준비 중으로 변경하기'}
+						</button>
+					</div>
+				)}
 
 				<GeneralTaskList
 					columns={columnInfosWithTask}
@@ -250,6 +339,11 @@ const DeliveryManagementPage = () => {
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
 					onDownloadHandled={() => setTriggerDownload(false)}
+					customFetchData={(items: any[]) => {
+						const ids = items.map((item) => item.orderItemId);
+						setAllItemIds((prev) => (JSON.stringify(prev) === JSON.stringify(ids) ? prev : ids));
+						return items;
+					}}
 				/>
 			</div>
 

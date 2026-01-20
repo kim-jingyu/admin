@@ -6,7 +6,8 @@ import Modal from 'components/Modal';
 import { formatDateTime } from 'components/Table/Simple/presets';
 import PageTitle from 'components/Title/Page';
 import GeneralTaskList from 'containers/Task/GeneralTaskList';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { columns } from './config';
 import { OrderItemStatus, OrderItemStatuses } from '../../../common/enums';
 import { toast } from 'react-toastify';
@@ -20,6 +21,9 @@ import { RedeliveryRequest } from '../../../share/dto/redelivery/redelivery.requ
 import { AxiosError, HttpStatusCode } from 'axios';
 import ConfirmModal from '../../../components/Modal/Confirm/ConfirmModal';
 import _ from 'lodash';
+import Checkbox from 'components/Form/Checkbox';
+import SpinnerMedium from 'components/Spinner/Medium';
+import { randomString } from 'utils/math';
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -34,6 +38,7 @@ interface ShippingHistory {
 }
 
 const OrderListPage = () => {
+	const [searchParams] = useSearchParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
@@ -54,6 +59,22 @@ const OrderListPage = () => {
 	const [showAccountTransferExpireModal, setShowAccountTransferExpireModal] = useState(false);
 	const [showShippingModal, setShowShippingModal] = useState(false);
 	const [shippingTrackingNumber, setShippingTrackingNumber] = useState('');
+
+	// 체크박스 선택 관련 state
+	const [selectedIds, setSelectedIds] = useState<number[]>([]);
+	const [allItemIds, setAllItemIds] = useState<number[]>([]);
+	const [isAllSelected, setIsAllSelected] = useState(false);
+	const [itemToOrderMap, setItemToOrderMap] = useState<Map<number, number>>(new Map());
+	const [itemToSellerMap, setItemToSellerMap] = useState<Map<number, number>>(new Map());
+	const [isPreparing, setIsPreparing] = useState(false);
+	const [isCanceling, setIsCanceling] = useState(false);
+	const [isCreatingTracxlogis, setIsCreatingTracxlogis] = useState(false);
+	const [isRollingBackToPaid, setIsRollingBackToPaid] = useState(false);
+
+	// URL에서 필터 상태 추적
+	const currentFilterStatus = useMemo(() => {
+		return searchParams.get('status') || '';
+	}, [searchParams]);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -110,8 +131,45 @@ const OrderListPage = () => {
 		}
 	}, []);
 
+	const onCheckboxChanged = useCallback(
+		(checked: boolean, orderItemId: number) => {
+			setSelectedIds((prev) => {
+				const updated = checked ? [...prev, orderItemId] : prev.filter((id) => id !== orderItemId);
+				setIsAllSelected(updated.length === allItemIds.length);
+				return updated;
+			});
+		},
+		[allItemIds.length],
+	);
+
+	const toggleAll = useCallback(
+		(checked: boolean) => {
+			setIsAllSelected(checked);
+			setSelectedIds(checked ? [...allItemIds] : []);
+		},
+		[allItemIds],
+	);
+
+	useEffect(() => {
+		setIsAllSelected(false);
+		setSelectedIds([]);
+	}, [refreshKey]);
+
 	const columnInfosWithTask = useMemo(
 		() => [
+			{
+				field: 'check',
+				label: '선택',
+				visible: true,
+				render: (_value: any, _field: string, row: any) => (
+					<div className="flex items-center space-x-1.5">
+						<Checkbox
+							checked={selectedIds.includes(row.orderItemId)}
+							onChange={(checked) => onCheckboxChanged(checked, row.orderItemId)}
+						/>
+					</div>
+				),
+			},
 			{
 				field: 'task',
 				label: '작업',
@@ -130,7 +188,7 @@ const OrderListPage = () => {
 			},
 			...columns,
 		],
-		[openDetailModal],
+		[selectedIds, onCheckboxChanged, openDetailModal],
 	);
 
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
@@ -519,6 +577,148 @@ const OrderListPage = () => {
 		}
 	};
 
+	// PAID 상태: 상품준비중 처리
+	const handlePrepare = useCallback(async () => {
+		if (selectedIds.length === 0) {
+			toast.warning('선택된 주문이 없습니다.');
+			return;
+		}
+		if (!window.confirm('선택한 주문을 상품 준비 중으로 처리하시겠습니까?')) return;
+		if (isPreparing) return;
+		setIsPreparing(true);
+
+		try {
+			await authClient.patch('/order-items/prepare', { orderItemIds: selectedIds });
+			console.log('[OrderLists] Prepared orderItemIds:', selectedIds);
+			toast.success('상품 준비 중으로 처리되었습니다.');
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			console.error('[OrderLists] handlePrepare error:', error);
+			toast.error(error?.response?.data?.message || '상품 준비 중 처리 실패');
+		} finally {
+			setIsPreparing(false);
+		}
+	}, [selectedIds, isPreparing]);
+
+	// PAID/PREPARING 상태: 주문취소 접수 처리
+	const handleCancelRequest = useCallback(async () => {
+		if (selectedIds.length === 0) {
+			toast.warning('선택된 주문이 없습니다.');
+			return;
+		}
+		if (isCanceling) return;
+		setIsCanceling(true);
+
+		try {
+			const reason = prompt('취소 사유를 입력하세요:');
+			if (!reason) {
+				setIsCanceling(false);
+				return;
+			}
+			const notifyCustomer = window.confirm('고객에게 알림을 보내시겠습니까?');
+			await authClient.patch('/order-items/cancel-request', {
+				orderItemIds: selectedIds,
+				reason,
+				notifyCustomer,
+			});
+			console.log('[OrderLists] Cancel requested for orderItemIds:', selectedIds);
+			toast.success('주문 취소 접수가 처리되었습니다.');
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			console.error('[OrderLists] handleCancelRequest error:', error);
+			toast.error(error?.response?.data?.message || '주문 취소 접수 처리 실패');
+		} finally {
+			setIsCanceling(false);
+		}
+	}, [selectedIds, isCanceling]);
+
+	// PREPARING 상태: Tracxlogis 주문 생성
+	const createTracxlogisOrder = useCallback(async () => {
+		if (selectedIds.length === 0) {
+			toast.warning('선택된 주문이 없습니다.');
+			return;
+		}
+		if (isCreatingTracxlogis) return;
+		setIsCreatingTracxlogis(true);
+
+		try {
+			// selectedIds를 orderId로 변환
+			const orderIds = Array.from(new Set(selectedIds.map((itemId) => itemToOrderMap.get(itemId)).filter((id) => id !== undefined) as number[]));
+			if (orderIds.length === 0) {
+				toast.error('주문 ID를 찾을 수 없습니다.');
+				setIsCreatingTracxlogis(false);
+				return;
+			}
+
+			// sellerId는 첫 번째 아이템에서 가져옴
+			const firstSellerId = itemToSellerMap.get(selectedIds[0]);
+			if (!firstSellerId) {
+				toast.error('판매자 ID를 찾을 수 없습니다.');
+				setIsCreatingTracxlogis(false);
+				return;
+			}
+
+			const response = await authClient.post(
+				'/shipping/tracxlogis/orders',
+				{
+					orderIds,
+					sellerId: firstSellerId,
+				},
+				{ timeout: 60000 },
+			);
+
+			// PDF 다운로드 (base64 문자열을 디코딩)
+			const data = response.data.data;
+			const byteCharacters = atob(data.pdf.replace(/\s/g, ''));
+			const byteNumbers = new Array(byteCharacters.length);
+			for (let i = 0; i < byteCharacters.length; i++) {
+				byteNumbers[i] = byteCharacters.charCodeAt(i);
+			}
+			const byteArray = new Uint8Array(byteNumbers);
+
+			const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+			const downloadUrl = URL.createObjectURL(pdfBlob);
+			const link = document.createElement('a');
+			link.href = downloadUrl;
+			link.download = `송장출력지_${Date.now()}.pdf`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(downloadUrl);
+
+			console.log('[OrderLists] Tracxlogis order created for orderIds:', orderIds);
+			toast.success('Tracxlogis 주문이 생성되었습니다.');
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			console.error('[OrderLists] createTracxlogisOrder error:', error);
+			toast.error(error?.response?.data?.message || 'Tracxlogis 주문 생성 실패');
+		} finally {
+			setIsCreatingTracxlogis(false);
+		}
+	}, [selectedIds, itemToOrderMap, itemToSellerMap, isCreatingTracxlogis]);
+
+	// PREPARING 상태: 결제 완료로 되돌리기
+	const handleRollbackToPaid = useCallback(async () => {
+		if (selectedIds.length === 0) {
+			toast.warning('선택된 주문이 없습니다.');
+			return;
+		}
+		if (isRollingBackToPaid) return;
+		setIsRollingBackToPaid(true);
+
+		try {
+			await authClient.patch('/order-items/rollback-to-paid', { orderItemIds: selectedIds });
+			console.log('[OrderLists] Rolled back to paid for orderItemIds:', selectedIds);
+			toast.success('결제 완료로 되돌렸습니다.');
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			console.error('[OrderLists] handleRollbackToPaid error:', error);
+			toast.error(error?.response?.data?.message || '결제 완료로 되돌리기 실패');
+		} finally {
+			setIsRollingBackToPaid(false);
+		}
+	}, [selectedIds, isRollingBackToPaid]);
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -548,6 +748,54 @@ const OrderListPage = () => {
 					}}
 				/>
 
+				{(currentFilterStatus === 'PAID' || currentFilterStatus === 'PREPARING') && (
+					<div className="flex gap-2 mb-4">
+						{currentFilterStatus === 'PAID' && (
+							<>
+								<button
+									className="bg-blue-500 text-white px-4 py-2 rounded disabled:opacity-50"
+									onClick={handlePrepare}
+									disabled={isPreparing || selectedIds.length === 0}
+								>
+									{isPreparing ? <SpinnerMedium /> : '상품준비중 처리'}
+								</button>
+								<button
+									className="bg-red-500 text-white px-4 py-2 rounded disabled:opacity-50"
+									onClick={handleCancelRequest}
+									disabled={isCanceling || selectedIds.length === 0}
+								>
+									{isCanceling ? <SpinnerMedium /> : '주문취소 접수 처리'}
+								</button>
+							</>
+						)}
+						{currentFilterStatus === 'PREPARING' && (
+							<>
+								<button
+									className="bg-green-500 text-white px-4 py-2 rounded disabled:opacity-50"
+									onClick={createTracxlogisOrder}
+									disabled={isCreatingTracxlogis || selectedIds.length === 0}
+								>
+									{isCreatingTracxlogis ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
+								</button>
+								<button
+									className="bg-red-500 text-white px-4 py-2 rounded disabled:opacity-50"
+									onClick={handleCancelRequest}
+									disabled={isCanceling || selectedIds.length === 0}
+								>
+									{isCanceling ? <SpinnerMedium /> : '주문취소 접수 처리'}
+								</button>
+								<button
+									className="bg-orange-500 text-white px-4 py-2 rounded disabled:opacity-50"
+									onClick={handleRollbackToPaid}
+									disabled={isRollingBackToPaid || selectedIds.length === 0}
+								>
+									{isRollingBackToPaid ? <SpinnerMedium /> : '결제 완료로 되돌리기'}
+								</button>
+							</>
+						)}
+					</div>
+				)}
+
 				<GeneralTaskList
 					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
@@ -562,6 +810,26 @@ const OrderListPage = () => {
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
 					onDownloadHandled={() => setTriggerDownload(false)}
+					customFetchData={(items: any[]) => {
+						const ids = items.map((item) => item.orderItemId);
+						setAllItemIds((prev) => (JSON.stringify(prev) === JSON.stringify(ids) ? prev : ids));
+
+						// itemToOrderMap, itemToSellerMap 업데이트 (Tracxlogis 주문 생성용)
+						const newOrderMap = new Map<number, number>();
+						const newSellerMap = new Map<number, number>();
+						items.forEach((item) => {
+							if (item.orderItemId && item.order?.orderId) {
+								newOrderMap.set(item.orderItemId, item.order.orderId);
+							}
+							if (item.orderItemId && item.seller?.sellerId) {
+								newSellerMap.set(item.orderItemId, item.seller.sellerId);
+							}
+						});
+						setItemToOrderMap(newOrderMap);
+						setItemToSellerMap(newSellerMap);
+
+						return items;
+					}}
 				/>
 			</div>
 
