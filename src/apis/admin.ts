@@ -3,7 +3,7 @@ import _ from "lodash";
 import authClient from "./auth";
 import { ProductStatusEnum } from "common/enums";
 import axios from "axios";
-import { ADMIN_SERVER_DOMAIN } from "common/config";
+import { ADMIN_SERVER_DOMAIN, isLocalEnvironment } from "common/config";
 import { getAccessToken, getRefreshToken, clearAuthData } from "utils/authUtils";
 
 export const logoutAndMoveToLoginPage = () => {
@@ -46,7 +46,16 @@ export const responseErrorInterceptor = async (error) => {
 };
 
 export const tokenRefreshInterceptor = async (config) => {
-	// console.log("[tokenRefreshInterceptor] cookies", cookies)
+	// 프로덕션 기본: 서버가 쿠키에서 토큰을 읽으므로 Authorization 헤더 불필요
+	// 로컬 환경 예외: 개발 편의성을 위해 localStorage/쿠키에서 토큰 확인
+	const isLocal = isLocalEnvironment();
+	
+	if (!isLocal) {
+		// 프로덕션: 쿠키가 브라우저에 의해 자동 전송되고, 서버가 쿠키에서 토큰을 읽음
+		return config;
+	}
+	
+	// 로컬 환경: localStorage/쿠키에서 토큰 확인 및 갱신
 	try {
 		if (config.url.includes("/auth/refresh")) {
 			return config;
@@ -100,7 +109,41 @@ export const tokenRefreshInterceptor = async (config) => {
 };
 
 /**
+ * 쿠키의 refresh token을 사용하여 access token을 갱신합니다.
+ * 프로덕션 환경에서 사용 (쿠키가 httpOnly이므로 JavaScript에서 읽을 수 없음)
+ * @returns 갱신 성공 시 true, 실패 시 false
+ */
+export const tryRefreshAccessTokenWithCookie = async (): Promise<boolean> => {
+	try {
+		let serverDomain = ADMIN_SERVER_DOMAIN || "";
+		serverDomain = serverDomain.replace(/\/admin\/?$/, "");
+		const refreshUrl = `${serverDomain}/auth/refresh/admin`;
+		
+		const response = await axios.post(refreshUrl, {}, {
+			withCredentials: true, // 쿠키 자동 전송
+		});
+		
+		// 204 No Content 또는 200 OK 응답이면 성공
+		if (response.status === 204 || response.status === 200) {
+			// 서버가 쿠키에 새로운 토큰을 설정했으므로 성공
+			return true;
+		}
+		
+		return false;
+	} catch (refreshError: any) {
+		// 쿠키의 refresh token도 유효하지 않으면 false 반환
+		if (refreshError.response?.status === 401) {
+			console.warn("[tryRefreshAccessTokenWithCookie] 쿠키의 refresh token이 유효하지 않습니다.");
+			return false;
+		}
+		console.error("[tryRefreshAccessTokenWithCookie] 토큰 갱신 실패:", refreshError);
+		return false;
+	}
+};
+
+/**
  * Refresh token을 사용하여 access token을 자동 갱신합니다.
+ * 로컬 환경에서 사용 (localStorage의 refresh token 사용)
  * @returns 갱신 성공 시 새로운 access token, 실패 시 null
  */
 export const tryRefreshAccessToken = async (): Promise<string | null> => {

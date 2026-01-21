@@ -5,4 +5,17 @@ export const STORE_DOMAIN = process.env.REACT_APP_STORE_DOMAIN ?? "https://39fas
 export const SIZE_ATTRIBUTE_ID = Number(process.env.REACT_APP_SIZE_ATTRIBUTE_ID);
 export const COLOR_ATTRIBUTE_ID = Number(process.env.REACT_APP_COLOR_ATTRIBUTE_ID);
 
+/**
+ * 로컬 환경인지 확인합니다.
+ * localhost 또는 127.0.0.1인 경우만 로컬 환경으로 판단합니다.
+ * QA (qa.admin.39fashion.jp)와 PROD (admin.39fashion.jp)는 프로덕션 환경으로 처리됩니다.
+ */
+export const isLocalEnvironment = (): boolean => {
+	if (typeof window === 'undefined') {
+		return false;
+	}
+	const hostname = window.location.hostname;
+	return hostname === 'localhost' || hostname === '127.0.0.1';
+};
+
 // console.log('!!!!!', SERVER_DOMAIN, ADMIN_SERVER_DOMAIN, STORE_DOMAIN)

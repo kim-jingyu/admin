@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import authClient from "apis/auth";
 import { getAccessToken, clearAuthData } from "utils/authUtils";
-import { tryRefreshAccessToken } from "apis/admin";
+import { tryRefreshAccessToken, tryRefreshAccessTokenWithCookie } from "apis/admin";
+import { isLocalEnvironment } from "common/config";
 
 interface Admin {
 	adminId: string;
@@ -34,15 +35,42 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 				console.error("[UserProvider] 사용자 정보 가져오기 실패:", error);
 				// 401 에러이고 refresh token이 있으면 갱신 시도
 				if (error.response?.status === 401) {
-					const newToken = await tryRefreshAccessToken();
-					if (newToken) {
-						try {
-							const retryResponse = await authClient.get("/profile/me");
-							setAdmin(retryResponse.data.data);
-							setIsLoggedIn(true);
+					// 프로덕션 기본: 쿠키의 refresh token 사용
+					// 로컬 환경 예외: localStorage의 refresh token 사용
+					const isLocal = isLocalEnvironment();
+					
+					if (isLocal) {
+						// 로컬 환경: localStorage의 refresh token 사용
+						const newToken = await tryRefreshAccessToken();
+						if (newToken) {
+							try {
+								const retryResponse = await authClient.get("/profile/me");
+								setAdmin(retryResponse.data.data);
+								setIsLoggedIn(true);
+								return;
+							} catch (retryError) {
+								console.error("[UserProvider] 재시도 실패:", retryError);
+							}
+						}
+					} else {
+						// 프로덕션: 쿠키의 refresh token 사용
+						const refreshed = await tryRefreshAccessTokenWithCookie();
+						if (refreshed) {
+							// 서버가 쿠키에 새로운 토큰을 설정했으므로 재시도
+							try {
+								const retryResponse = await authClient.get("/profile/me");
+								setAdmin(retryResponse.data.data);
+								setIsLoggedIn(true);
+								return;
+							} catch (retryError) {
+								console.error("[UserProvider] 재시도 실패:", retryError);
+							}
+						} else {
+							// 쿠키의 refresh token도 유효하지 않으면 로그아웃
+							console.warn("[UserProvider] 쿠키의 refresh token도 유효하지 않습니다.");
+							setAdmin(null);
+							setIsLoggedIn(false);
 							return;
-						} catch (retryError) {
-							console.error("[UserProvider] 재시도 실패:", retryError);
 						}
 					}
 				}
@@ -53,7 +81,17 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 		};
 
 		const checkAuthAndFetchUser = async () => {
-			// 공통 함수로 token 확인
+			// 프로덕션 기본: 쿠키가 브라우저에 의해 자동 전송되고, 서버가 쿠키에서 토큰을 읽음
+			// 로컬 환경 예외: 개발 편의성을 위해 localStorage/쿠키에서 토큰 확인
+			const isLocal = isLocalEnvironment();
+			
+			if (!isLocal) {
+				// 프로덕션: 바로 사용자 정보 요청 (서버가 쿠키에서 토큰 읽음)
+				await fetchUser();
+				return;
+			}
+			
+			// 로컬 환경: localStorage 또는 쿠키에서 token 확인
 			let token = getAccessToken();
 			console.log("[UserProvider] Access token:", token ? "있음" : "없음");
 			

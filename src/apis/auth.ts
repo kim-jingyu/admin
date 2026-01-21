@@ -1,8 +1,8 @@
 import axios from "axios";
 // import { SERVER_DOMAIN } from "config";
-import { ADMIN_SERVER_DOMAIN } from "common/config";
+import { ADMIN_SERVER_DOMAIN, isLocalEnvironment } from "common/config";
 import { getAccessToken, clearAuthData } from "utils/authUtils";
-import { tryRefreshAccessToken } from "./admin";
+import { tryRefreshAccessToken, tryRefreshAccessTokenWithCookie } from "./admin";
 
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,
@@ -17,23 +17,28 @@ authClient.interceptors.request.use(
 			return config;
 		}
 		
-		// 공통 함수로 token 확인
-		let token = getAccessToken();
+		// 프로덕션 기본: 서버가 쿠키에서 토큰을 읽으므로 Authorization 헤더 불필요
+		// 로컬 환경 예외: 개발 편의성을 위해 localStorage/쿠키에서 토큰 확인
+		const isLocal = isLocalEnvironment();
 		
-		// 둘 다 없으면 refresh token으로 갱신 시도
-		if (!token) {
-			token = await tryRefreshAccessToken();
-		}
-		
-		if (token) {
-			// Bearer 접두사가 없으면 추가
-			if (!token.startsWith("Bearer ")) {
-				token = `Bearer ${token}`;
+		if (isLocal) {
+			// 로컬 환경: localStorage 또는 쿠키에서 token 확인
+			let token = getAccessToken();
+			
+			// 둘 다 없으면 refresh token으로 갱신 시도
+			if (!token) {
+				token = await tryRefreshAccessToken();
 			}
-			config.headers["Authorization"] = token;
-		} else {
-			console.warn("[authClient] Access token이 없습니다. 요청이 실패할 수 있습니다.");
+			
+			if (token) {
+				// Bearer 접두사가 없으면 추가
+				if (!token.startsWith("Bearer ")) {
+					token = `Bearer ${token}`;
+				}
+				config.headers["Authorization"] = token;
+			}
 		}
+		// 프로덕션: 쿠키가 브라우저에 의해 자동 전송되고, 서버가 쿠키에서 토큰을 읽음
 		
 		return config;
 	},
@@ -54,13 +59,31 @@ authClient.interceptors.response.use(
 );
 
 const handleUnauthorized = async () => {
-	const newToken = await tryRefreshAccessToken();
+	// 프로덕션 기본: 쿠키의 refresh token 사용
+	// 로컬 환경 예외: localStorage의 refresh token 사용
+	const isLocal = isLocalEnvironment();
 	
-	if (!newToken) {
+	if (isLocal) {
+		// 로컬 환경: localStorage의 refresh token 사용
+		const newToken = await tryRefreshAccessToken();
+		if (newToken) {
+			return; // 갱신 성공
+		}
+		// localStorage에 refresh token이 없으면 로그아웃
 		console.warn("[handleUnauthorized] 토큰 갱신 실패");
 		logout();
 		return;
 	}
+	
+	// 프로덕션: 쿠키의 refresh token 사용
+	const refreshed = await tryRefreshAccessTokenWithCookie();
+	if (refreshed) {
+		return; // 갱신 성공
+	}
+	
+	// 쿠키의 refresh token도 유효하지 않으면 로그아웃
+	console.warn("[handleUnauthorized] 토큰 갱신 실패");
+	logout();
 };
 
 const logout = () => {
