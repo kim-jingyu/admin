@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import SmartImg from '../../../common/SmartImg';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from '../../../utils/file';
+import { uploadCdnImg } from '../../../utils/file';
 import authClient from '../../../apis/auth';
 import Input from '../../../components/Form/Input';
 import Select, { SelectItem } from '../../../components/Form/Select';
@@ -13,6 +13,7 @@ import { VisibilityStatus } from '../../../share/enum/visibility-status.enum';
 import { CustomDatePickerInput } from '../../../components/Form/Datepicker';
 import DatePicker from 'react-datepicker';
 import { IMAGE_MAX_SIZE } from 'constants/IMAGE_MAX_SIZE';
+import { AxiosError, HttpStatusCode } from 'axios';
 
 const sizeInfos: SelectItem[] = [
 	{ name: '작음', data: SizeInfo.SMALL },
@@ -33,8 +34,8 @@ const reviewVisibilityOptions: SelectItem[] = [
 	{ name: '예약', data: VisibilityStatus.RESERVED },
 ];
 
-const ReviewWriteForm = () => {
-	const { orderId, orderItemId } = useParams<{ orderId: string; orderItemId: string }>();
+const ReviewEditor = () => {
+	const { reviewId } = useParams();
 	const navigate = useNavigate();
 
 	const [product, setProduct] = useState<any>(null);
@@ -56,6 +57,39 @@ const ReviewWriteForm = () => {
 	const [reviewVisibilityStatus, setReviewVisibilityStatus] = useState<SelectItem>(null);
 	const [reserveDate, setReserveDate] = useState<Date>(new Date());
 	const MAX_IMAGE_COUNT = 10;
+
+	const fetchReview = async () => {
+		try {
+			const response = await authClient.get(`/reviews/${reviewId}`);
+			const data = response.data.data;
+			const statusCode = response.data.statusCode;
+
+			if (statusCode === HttpStatusCode.Ok) {
+				setReviewerName(data.reviewerName);
+				setReviewerHeight(data.height);
+				setReviewerWeight(data.weight);
+				setContent(data.content);
+				setRating(data.rating);
+				setImageUrls(data.images.map((i) => i.url));
+				setProduct(data.product);
+				setSelectedCombinationId(data.combinationId);
+				setSelectedSizeInfo(sizeInfos.find((sizeInfo) => sizeInfo.data === data.sizeInfo));
+				setReviewStatus(reviewStatusOptions.find((option) => option.data === data.approvalStatus));
+				setReviewVisibilityStatus(reviewVisibilityOptions.find((option) => option.data === data.visibilityStatus));
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e.response?.data?.data);
+			}
+		}
+	};
+
+	useEffect(() => {
+		if (reviewId) {
+			void fetchReview();
+		}
+	}, [reviewId]);
 
 	const validateImageFile = (file: File): { isValid: boolean; error?: string } => {
 		const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/tiff', 'image/svg+xml'];
@@ -213,7 +247,7 @@ const ReviewWriteForm = () => {
 		<Card>
 			<div className="hidden md:block">
 				<div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
-					<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-6">리뷰 작성</h1>
+					<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-6">{reviewId ? '리뷰 수정' : '리뷰 작성'}</h1>
 					<div className="space-y-6">
 						{/* 상품 검색 및 선택 */}
 						<div className="bg-white p-6 rounded-lg shadow-md border">
@@ -482,4 +516,4 @@ const ReviewWriteForm = () => {
 	);
 };
 
-export default ReviewWriteForm;
+export default ReviewEditor;
