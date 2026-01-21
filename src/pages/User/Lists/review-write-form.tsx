@@ -142,7 +142,6 @@ const ReviewWriteForm = () => {
 		try {
 			setIsLoadingUser(true);
 			const ret = await authClient.get(`/users/${value}`);
-			console.log('ret', ret);
 			const userData = ret.data.data;
 			setUserInfo({
 				name: userData.name,
@@ -151,7 +150,6 @@ const ReviewWriteForm = () => {
 			// userId에서 찾은 name 값을 reviewerName에 자동 설정
 			setReviewerName(userData.name);
 		} catch (error: any) {
-			console.error('사용자 정보 조회 실패:', error);
 			setUserInfo(null);
 			if (error.response?.status !== 404) {
 				toast.error('사용자 정보 조회에 실패했습니다.');

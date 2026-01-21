@@ -206,12 +206,10 @@ const DeliveryManagementPage = () => {
 
 		try {
 			await authClient.patch('/order-items/rollback-to-preparing', { orderItemIds: [orderItemId] }, { timeout: 60000 });
-			console.log('[DeliveryManagementPage] Rolled back to preparing for orderItemId:', orderItemId);
 			toast.success('상품 준비 중으로 변경되었습니다.');
 			setShowModal(false);
 			setRefreshKey(randomString());
 		} catch (error: any) {
-			console.error('[DeliveryManagementPage] handleRollbackToPreparing error:', error);
 			toast.error(error?.response?.data?.message || '상품 준비 중으로 변경 실패');
 		} finally {
 			setIsReversing(false);

@@ -407,12 +407,10 @@ const OrderListPage = () => {
 
 		try {
 			await authClient.patch('/order-items/prepare', { orderItemIds: [orderItemId] });
-			console.log('[OrderLists] Prepared orderItemId:', orderItemId);
 			toast.success('상품 준비 중으로 처리되었습니다.');
 			setShowDetailModal(false);
 			setRefreshKey(randomString());
 		} catch (error: any) {
-			console.error('[OrderLists] handlePrepare error:', error);
 			toast.error(error?.response?.data?.message || '상품 준비 중 처리 실패');
 		} finally {
 			setIsPreparing(false);
