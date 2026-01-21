@@ -1,29 +1,23 @@
 import { jwtDecode } from "jwt-decode";
 import _ from "lodash";
-import { Cookies } from "react-cookie";
-import { toast } from "react-toastify";
-import { tryAssignDevAuthCookie } from "./common";
 import authClient from "./auth";
 import { ProductStatusEnum } from "common/enums";
-
-const cookies = new Cookies();
+import axios from "axios";
+import { ADMIN_SERVER_DOMAIN } from "common/config";
+import { getAccessToken, getRefreshToken, clearAuthData } from "utils/authUtils";
 
 export const logoutAndMoveToLoginPage = () => {
 	const originPath = window.location.pathname;
 	localStorage.setItem("logoutFrom", originPath);
-	cookies.remove("Authorization");
-	localStorage.removeItem("refreshToken");
+	clearAuthData();
 	window.location.replace("/account/login");
 };
 
 const handle401Error = async (error) => {
 	console.log("401 error", error);
 	error.config._retryCount = error.config._retryCount || 0;
-	const refreshToken = localStorage.getItem("refreshToken");
-	const refreshRet = await AdminClient.tryRequestRefreshToken(refreshToken); // if replaced
-	console.log("[Handle 401 Error] tryRequestRefreshToken ret", refreshRet);
-	if (refreshRet?.isReplaced || refreshRet) {
-		console.log("[adminClient] RETRY COUNT", error.config._retryCount);
+	const newToken = await tryRefreshAccessToken();
+	if (newToken) {
 		if (error.config._retryCount < 5) {
 			error.config._retryCount += 1;
 			return authClient(error.config);
@@ -38,13 +32,11 @@ const handle401Error = async (error) => {
 };
 
 const handle403Error = async (error) => {
-	console.log("403 error");
 	logoutAndMoveToLoginPage();
 	return Promise.reject(error);
 };
 
 export const responseErrorInterceptor = async (error) => {
-	console.log("[adminClient] response error", error);
 	if (error.response.status === 401) {
 		return handle401Error(error);
 	} else if (error.response.status === 403) {
@@ -56,28 +48,50 @@ export const responseErrorInterceptor = async (error) => {
 export const tokenRefreshInterceptor = async (config) => {
 	// console.log("[tokenRefreshInterceptor] cookies", cookies)
 	try {
-		if (config.url.includes("/refresh-token")) {
+		if (config.url.includes("/auth/refresh")) {
 			return config;
 		}
-		const token = await cookies.get("Authorization");
-		const decodedToken = jwtDecode(token);
-		// console.log("[tokenRefreshInterceptor] decodedToken", decodedToken);
-		const { iat, exp } = decodedToken;
-		const now = new Date();
-		// console.log("[tokenRefreshInterceptor] auth iat", new Date(iat * 1000));
-		// console.log("[tokenRefreshInterceptor] auth now", now);
-		// console.log("[tokenRefreshInterceptor] auth exp", new Date(exp * 1000));
-
-		const refreshToken = localStorage.getItem("refreshToken");
-		if (_.isNil(refreshToken)) {
-			console.warn("[tokenRefreshInterceptor] refreshToken is null");
+		
+		let token = getAccessToken();
+		const refreshToken = getRefreshToken();
+		
+		// Access token이 없거나 만료되었을 때 refresh token으로 자동 갱신
+		if (!token && refreshToken) {
+			const newToken = await tryRefreshAccessToken();
+			if (newToken) {
+				config.headers["Authorization"] = `Bearer ${newToken}`;
+			}
 			return config;
 		}
-		const decodedRefreshToken = jwtDecode(refreshToken);
-		const { iat: refreshIat, exp: expIat } = decodedRefreshToken;
-		// console.log("[tokenRefreshInterceptor] refresh iat", new Date(refreshIat * 1000));
-		// console.log("[tokenRefreshInterceptor] refresh now", now);
-		// console.log("[tokenRefreshInterceptor] refresh exp", new Date(expIat * 1000));
+		
+		// Access token이 있는 경우 만료 체크
+		if (token) {
+			try {
+				const decodedToken = jwtDecode(token);
+				const { iat, exp } = decodedToken;
+				const now = new Date();
+				const expTime = new Date(exp * 1000);
+				
+				// Access token이 만료되었고 refresh token이 있으면 갱신 시도
+				if (now >= expTime && refreshToken) {
+					const newToken = await tryRefreshAccessToken();
+					if (newToken) {
+						config.headers["Authorization"] = `Bearer ${newToken}`;
+					}
+				} else if (now < expTime) {
+					// Access token이 유효하면 그대로 사용
+					config.headers["Authorization"] = `Bearer ${token}`;
+				}
+			} catch (e) {
+				// decode 실패 시 refresh token으로 갱신 시도
+				if (refreshToken) {
+					const newToken = await tryRefreshAccessToken();
+					if (newToken) {
+						config.headers["Authorization"] = `Bearer ${newToken}`;
+					}
+				}
+			}
+		}
 	} catch (e) {
 		console.error("[tokenRefreshInterceptor] error", e);
 	}
@@ -85,53 +99,87 @@ export const tokenRefreshInterceptor = async (config) => {
 	return config;
 };
 
+/**
+ * Refresh token을 사용하여 access token을 자동 갱신합니다.
+ * @returns 갱신 성공 시 새로운 access token, 실패 시 null
+ */
+export const tryRefreshAccessToken = async (): Promise<string | null> => {
+	const refreshToken = getRefreshToken();
+	
+	if (!refreshToken) {
+		return null;
+	}
+	
+	try {
+		const refreshRet = await AdminClient.tryRequestRefreshToken(refreshToken);
+		
+		if (refreshRet?.token || refreshRet?.isReplaced) {
+			// 갱신 성공 후 새로운 token 확인 (서버가 Cookie에 설정함)
+			let newToken = getAccessToken();
+			if (!newToken && refreshRet.token) {
+				newToken = refreshRet.token;
+			}
+			return newToken || null;
+		}
+		
+		return null;
+	} catch (e) {
+		console.error("[tryRefreshAccessToken] Token refresh failed:", e);
+		return null;
+	}
+};
+
 export namespace AdminClient {
 	export const tryRequestRefreshToken = async (refreshToken) => {
 		if (_.isNil(refreshToken)) {
-			// toast.error("Refresh 토큰이 없습니다.");
-			alert("인증정보가 없습니다.");
-			logoutAndMoveToLoginPage();
+			console.warn("[tryRequestRefreshToken] Refresh 토큰이 없습니다.");
 			return null;
 		}
-		const decodedRefreshToken = jwtDecode(refreshToken);
-		console.log("[tryRequestRefreshToken] decodedRefreshToken", decodedRefreshToken);
-		const { iat, exp } = decodedRefreshToken;
-		const now = new Date();
-
-		const authToken = cookies.get("Authorization");
-		if (_.isNil(authToken)) {
-			toast.error("Auth 토큰이 없습니다.");
-			return null;
-		}
-
-		const decodedAuthToken = jwtDecode(authToken);
-		const { exp: authTokenExp } = decodedAuthToken;
-
-		const body = {
-			refresh_token: refreshToken,
-		};
+		
 		try {
-			const ret = await authClient.post("/auth/refresh/admin", body);
-			console.log("[requestRefreshToken] ret", ret);
+			const decodedRefreshToken = jwtDecode(refreshToken);
+			const { iat, exp } = decodedRefreshToken;
+			const now = new Date();
+			const expTime = new Date(exp * 1000); // 만료 시간은 밀리초임
+			
+			// Refresh token 만료 체크
+			if (now >= expTime) {
+				return null;
+			}
+
+			const body = {
+				refresh_token: refreshToken,
+			};
+			
+			// baseURL의 /admin prefix를 제거하고 절대 경로로 요청
+			let serverDomain = ADMIN_SERVER_DOMAIN || "";
+			serverDomain = serverDomain.replace(/\/admin\/?$/, "");
+			const refreshUrl = `${serverDomain}/auth/refresh/admin`;
+			
+			// 현재 access token을 헤더에 포함
+			const accessToken = getAccessToken();
+			
+			const headers: Record<string, string> = {};
+			if (accessToken) {
+				headers.Authorization = accessToken.startsWith("Bearer ") ? accessToken : `Bearer ${accessToken}`;
+			}
+			
+			const ret = await axios.post(refreshUrl, body, {
+				withCredentials: true,
+				headers,
+			});
+			
 			if (ret.status === 204) {
-				console.log("[requestRefreshToken] 204. refresh token is replaced");
-				// toast.info("토큰이 교체되어있습니다.");
 				return { isReplaced: true };
 			}
-			const { access_token, refresh_token } = ret.data.data || ret.data;
-			if (access_token) {
-				tryAssignDevAuthCookie(access_token);
-				localStorage.setItem("access_token", access_token);
-			}
-			if (refresh_token) {
-				localStorage.setItem("refreshToken", refresh_token);
-				localStorage.setItem("refresh_token", refresh_token);
-			}
+			
+			const { access_token, refresh_token } = ret.data.data;
+			localStorage.setItem("access_token", access_token);
+			localStorage.setItem("refresh_token", refresh_token);
 			// toast.info("토큰 갱신 성공");
-			return ret.data.data || ret.data;
+			return { token: access_token, refreshToken: refresh_token };
 		} catch (e) {
-			// toast.error("토큰 갱신 실패");
-			console.error(e);
+			console.error("[tryRequestRefreshToken] 토큰 갱신 실패:", e);
 			return null;
 		}
 	};

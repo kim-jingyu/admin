@@ -1,7 +1,6 @@
 import Card from "components/Card";
 import Button from "components/Form/Button";
 import React, { useEffect, useState } from "react";
-import { useCookies } from "react-cookie";
 import { useNavigate } from "react-router-dom";
 import SimpleTable from "components/Table/Simple";
 import _ from "lodash";
@@ -9,10 +8,13 @@ import { formatDate } from "components/Table/Simple/presets";
 import { toast } from "react-toastify";
 import PageTitle from "components/Title/Page";
 import authClient from "apis/auth";
-import { authService } from "services/authService";
+import { useAdmin } from "contexts/UserProvider";
+import axios from "axios";
+import { ADMIN_SERVER_DOMAIN } from "common/config";
+import { getAccessToken } from "utils/authUtils";
 
 const ProfilePage = () => {
-	const [cookies, setCookie, removeCookie] = useCookies();
+	const { logout } = useAdmin();
 	const [profileTableData, setProfileTableData] = useState([]);
 	const [userId, setUserId] = useState("");
 	const navigate = useNavigate();
@@ -103,12 +105,23 @@ const ProfilePage = () => {
 	};
 
 	const onLogoutRequested = async () => {
-		// console.log("[MyAccount] onLogoutRequested");
-		// const ret = await authClient.post("/logout");
-		// console.log("[MyAccount] onLogout ret", ret.data);
-		// localStorage.removeItem("refreshToken");
-		// removeCookie("Authorization", { path: "/" });
-		authService.logout();
+		let serverDomain = ADMIN_SERVER_DOMAIN || "";
+		serverDomain = serverDomain.replace(/\/admin\/?$/, "");
+		const logoutUrl = `${serverDomain}/auth/logout/admin`;
+		
+		const accessToken = getAccessToken();
+		
+		const headers: Record<string, string> = {};
+		if (accessToken) {
+			headers.Authorization = accessToken.startsWith("Bearer ") ? accessToken : `Bearer ${accessToken}`;
+		}
+		
+		await axios.post(logoutUrl, {}, {
+			withCredentials: true,
+			headers,
+		});
+		
+		logout();
 		toast.success("로그아웃 되었습니다.");
 		navigate("/login");
 	};

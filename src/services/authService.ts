@@ -41,11 +41,6 @@ const getCurrentUser = async () => {
 	return response.data.data;
 };
 
-const logout = () => {
-	localStorage.removeItem("access_token");
-	localStorage.removeItem("refresh_token");
-	// window.location.href = "/login"; // Redirect to login page
-};
 
 export const authService = {
 	login,
@@ -54,5 +49,4 @@ export const authService = {
 	verifyCode,
 	checkEmailAvailability,
 	getCurrentUser,
-	logout,
 };

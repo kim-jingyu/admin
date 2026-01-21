@@ -1,21 +1,40 @@
 import axios from "axios";
 // import { SERVER_DOMAIN } from "config";
 import { ADMIN_SERVER_DOMAIN } from "common/config";
+import { getAccessToken, clearAuthData } from "utils/authUtils";
+import { tryRefreshAccessToken } from "./admin";
 
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,
 	timeout: 10000,
-	withCredentials: true, // 쿠키 전송을 위해 필요
+	withCredentials: true,
 });
 
 authClient.interceptors.request.use(
-	(config) => {
-		const token = localStorage.getItem("access_token");
-		console.log(token);
-		if (token) {
-			config.headers["Authorization"] = `Bearer ${token}`;
-			// config.headers.Authorization = `Bearer ${token}`;
+	async (config) => {
+		// refresh token 요청은 제외
+		if (config.url?.includes("/auth/refresh")) {
+			return config;
 		}
+		
+		// 공통 함수로 token 확인
+		let token = getAccessToken();
+		
+		// 둘 다 없으면 refresh token으로 갱신 시도
+		if (!token) {
+			token = await tryRefreshAccessToken();
+		}
+		
+		if (token) {
+			// Bearer 접두사가 없으면 추가
+			if (!token.startsWith("Bearer ")) {
+				token = `Bearer ${token}`;
+			}
+			config.headers["Authorization"] = token;
+		} else {
+			console.warn("[authClient] Access token이 없습니다. 요청이 실패할 수 있습니다.");
+		}
+		
 		return config;
 	},
 	(error) => {
@@ -35,26 +54,18 @@ authClient.interceptors.response.use(
 );
 
 const handleUnauthorized = async () => {
-	try {
-		const refreshToken = localStorage.getItem("refresh_token");
-		if (!refreshToken) {
-			logout();
-			return;
-		}
-
-		const response = await authClient.post("/refresh", { refresh_token: refreshToken });
-		const { access_token } = response.data;
-		localStorage.setItem("access_token", access_token);
-	} catch (error) {
-		console.error("Token refresh failed:", error);
+	const newToken = await tryRefreshAccessToken();
+	
+	if (!newToken) {
+		console.warn("[handleUnauthorized] 토큰 갱신 실패");
 		logout();
+		return;
 	}
 };
 
 const logout = () => {
-	localStorage.removeItem("access_token");
-	localStorage.removeItem("refresh_token");
-	window.location.href = "/login"; // Redirect to login page
+	clearAuthData();
+	window.location.href = "/account/login";
 };
 
 export default authClient;
