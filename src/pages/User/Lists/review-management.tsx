@@ -11,14 +11,16 @@ import { URI } from '../../../common/path';
 import Modal from '../../../components/Modal';
 import { Search } from 'lucide-react';
 import IconButton from '../../../components/Form/Button/Icon';
-import { AxiosError } from 'axios';
 import { SizeInfo } from '../../../share/enum/size-info.enum';
+import { useNavigate } from 'react-router-dom';
+import Button from '../../../components/Form/Button';
 
 const ReviewManagement = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [rating, setRating] = useState<number>(5);
+	const navigate = useNavigate();
 
 	const [inputFilters, setInputFilters] = useState({
 		productId: '',
@@ -76,39 +78,39 @@ const ReviewManagement = () => {
 		}
 	}, []);
 
-	const onEdit = useCallback(async (param) => {
-		try {
-			if ((param.height || param.weight) && param.user.userId !== 'ADMIN_39F') {
-				toast.error('일반 사용자는 키, 몸무게 수정이 불가능합니다.');
-				return false;
-			}
-
-			const data = {
-				visibilityStatus: param.visibilityStatus,
-				approvalStatus: param.approvalStatus,
-				reviewerName: param.reviewerName,
-				rating: Number(param.rating),
-				content: param.content,
-				createdAt: param.createdAt,
-				updatedAt: param.updatedAt,
-				userBodyInfoRequest: {
-					...(param.height != null && { height: Number(param.height) }),
-					...(param.weight != null && { weight: Number(param.weight) }),
-				},
-				sizeInfo: param.sizeInfo,
-			};
-			await authClient.patch(`/reviews/${param.reviewId}`, data);
-			setRefreshKey(_.uniqueId());
-			toast.success('리뷰 수정에 성공했습니다.');
-			return true;
-		} catch (e) {
-			if (e instanceof AxiosError) {
-				console.error('[onEdit] error', e.stack);
-				toast.error(e.response.data.message);
-			}
-			return false;
-		}
-	}, []);
+	// const onEdit = useCallback(async (param) => {
+	// 	try {
+	// 		if ((param.height || param.weight) && param.user.userId !== 'ADMIN_39F') {
+	// 			toast.error('일반 사용자는 키, 몸무게 수정이 불가능합니다.');
+	// 			return false;
+	// 		}
+	//
+	// 		const data = {
+	// 			visibilityStatus: param.visibilityStatus,
+	// 			approvalStatus: param.approvalStatus,
+	// 			reviewerName: param.reviewerName,
+	// 			rating: Number(param.rating),
+	// 			content: param.content,
+	// 			createdAt: param.createdAt,
+	// 			updatedAt: param.updatedAt,
+	// 			userBodyInfoRequest: {
+	// 				...(param.height != null && { height: Number(param.height) }),
+	// 				...(param.weight != null && { weight: Number(param.weight) }),
+	// 			},
+	// 			sizeInfo: param.sizeInfo,
+	// 		};
+	// 		await authClient.patch(`/reviews/${param.reviewId}`, data);
+	// 		setRefreshKey(_.uniqueId());
+	// 		toast.success('리뷰 수정에 성공했습니다.');
+	// 		return true;
+	// 	} catch (e) {
+	// 		if (e instanceof AxiosError) {
+	// 			console.error('[onEdit] error', e.stack);
+	// 			toast.error(e.response.data.message);
+	// 		}
+	// 		return false;
+	// 	}
+	// }, []);
 
 	const openDetailModal = useCallback(async (row: any) => {
 		setSelectedDetailItem(row);
@@ -191,10 +193,10 @@ const ReviewManagement = () => {
 					fetchData={fetchData}
 					additionalParams={searchFilters}
 					columns={columnInfosWithTask}
-					createUrl={URI.USER_REVIEW_WRITE}
+					createUrl={URI.USER_REVIEW_EDITOR}
 					isCrudable={true}
+					isEditable={false}
 					onCreate={onCreate}
-					onEdit={(row) => onEdit(row)}
 					isDeletable={false}
 					windowSize={20}
 				/>
@@ -279,6 +281,8 @@ const ReviewManagement = () => {
 							<hr className="border-gray-300 mb-3" />
 							<div className="whitespace-pre-wrap break-words leading-relaxed text-gray-700">{selectedDetailItem.content}</div>
 						</div>
+
+						<Button onButtonClicked={() => navigate(`/user/review/editor/${selectedDetailItem.reviewId}`)}>수정</Button>
 					</div>
 				</Modal>
 			)}
