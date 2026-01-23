@@ -34,6 +34,8 @@ export const URI = {
 	ATTRIBUTE_TYPE_EDITOR: '/category/attributes/types/editor',
 	ATTRIBUTE_VALUE_LIST: '/category/attributes/values',
 	ATTRIBUTE_VALUE_EDITOR: '/category/attributes/values/editor',
+	ATTRIBUTE_CATEGORY_LIST: '/category/attributes/categories',
+	ATTRIBUTE_CATEGORY_EDITOR: '/category/attributes/categories/editor',
 
 	MEASUREMENT_FIELD_LIST: '/category/measurements/fields',
 	MEASUREMENT_FIELD_EDITOR: '/category/measurements/fields/editor',

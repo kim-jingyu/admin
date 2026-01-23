@@ -12,6 +12,9 @@ import {toast} from "react-toastify";
 import axios, { AxiosError } from "axios";
 import {commonClient} from "../../../apis/common";
 import Input from "../../../components/Form/Input";
+import SpinnerMedium from "components/Spinner/Medium";
+import { randomString } from "utils/math";
+import { useSearchParams } from "react-router-dom";
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -26,6 +29,7 @@ interface ShippingHistory {
 }
 
 const DeliveryManagementPage = () => {
+	const [searchParams] = useSearchParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [selectedItem, setSelectedItem] = useState<any | null>(null);
 	const [showModal, setShowModal] = useState(false);
@@ -37,7 +41,13 @@ const DeliveryManagementPage = () => {
 	const [downloadShippingCompanyType, setDownloadShippingCompanyType] = useState(ShippingCompanyType.TRACXLOGIS);
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 	const [triggerDownload, setTriggerDownload] = useState(false);
-    const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
+	const [showUpdateShipmentModal, setShowUpdateShipmentModal] = useState(false);
+	const [isReversing, setIsReversing] = useState(false);
+
+	// URL에서 필터 상태 추적
+	const currentFilterStatus = useMemo(() => {
+		return searchParams.get('status') || '';
+	}, [searchParams]);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -67,6 +77,7 @@ const DeliveryManagementPage = () => {
 		setSelectedItem(row);
 		setTrackingNumber(row.trackingNumber || "");
 		setShippingCompany(row.shippingCompany || "");
+		setShippingCompanyType(row.shippingCompanyType || ShippingCompanyType.TRACXLOGIS);
 		setShowModal(true);
 	}, []);
 
@@ -181,11 +192,29 @@ const DeliveryManagementPage = () => {
 
 	const downloadUrl = useMemo(() => {
 		const params = new URLSearchParams();
+		
 		if (downloadShippingCompanyType) {
 			params.set("shippingCompanyType", downloadShippingCompanyType);
 		}
+		
 		return `/order-items/delivery/excel?${params.toString()}`;
-	}, [downloadShippingCompanyType])
+	}, [downloadShippingCompanyType]);
+
+	const handleRollbackToPreparing = useCallback(async (orderItemId: number) => {
+		if (isReversing) return;
+		setIsReversing(true);
+
+		try {
+			await authClient.patch('/order-items/rollback-to-preparing', { orderItemIds: [orderItemId] }, { timeout: 60000 });
+			toast.success('상품 준비 중으로 변경되었습니다.');
+			setShowModal(false);
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			toast.error(error?.response?.data?.message || '상품 준비 중으로 변경 실패');
+		} finally {
+			setIsReversing(false);
+		}
+	}, [isReversing]);
 
 	const confirmOrder = async (selectedItem: any) => {
 		try {
@@ -231,13 +260,13 @@ const DeliveryManagementPage = () => {
         }
     }
 
-    return (
+	return (
 		<Card>
 			<div className="p-4">
 				<PageTitle>배송/배송완료 관리</PageTitle>
-				<p className="text-sm text-gray-500 mb-4">
-					※ 배송 및 완료 상태 주문에 대해 송장 수정, 상태 강제 변경, 보류 처리 등을 수행할 수 있습니다.
-				</p>
+			<p className="text-sm text-gray-500 mb-4">
+				※ 배송 및 완료 상태 주문에 대해 송장 수정, 상태 강제 변경, 보류 처리 등을 수행할 수 있습니다.
+			</p>
 
 				<GeneralTaskList
 					columns={columnInfosWithTask}
@@ -313,6 +342,15 @@ const DeliveryManagementPage = () => {
 							)}
 							{["SHIPPED"].includes(selectedItem.status) && (
 								<Button onButtonClicked={() => forceChangeStatus("DELIVERED")}>배송완료로 강제 변경</Button>
+							)}
+							{["SHIPPED"].includes(selectedItem.status) && (
+								<Button
+									onButtonClicked={() => handleRollbackToPreparing(selectedItem.orderItemId)}
+									classNames="!bg-orange-500 !hover:bg-orange-400"
+									disabled={isReversing}
+								>
+									{isReversing ? <SpinnerMedium /> : '상품 준비 중으로 변경하기'}
+								</Button>
 							)}
 							{["DELIVERED"].includes(selectedItem.status) && (
 								<>
