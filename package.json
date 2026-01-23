@@ -44,7 +44,7 @@
 		"react-tooltip": "^5.28.0",
 		"sass": "^1.77.1",
 		"web-vitals": "^2.1.4",
-		"xlsx": "^0.18.5",
+		"xlsx": "^0.18.5"
 	},
 	"scripts": {
 		"start": "PORT=4200 react-scripts start",
