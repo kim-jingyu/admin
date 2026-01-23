@@ -52,17 +52,14 @@ const OrderListPage = () => {
 	const [pendingAction, setPendingAction] = useState<OrderItemStatus>();
 	const [showAccountTransferCompleteModal, setShowAccountTransferCompleteModal] = useState(false);
 	const [showAccountTransferExpireModal, setShowAccountTransferExpireModal] = useState(false);
-	const [showSyncTrackingModal, setShowSyncTrackingModal] = useState(false);
-	const [syncTrackingData, setSyncTrackingData] = useState({
-		mbrNumber: '',
-		orderDate: '',
-	});
-	const [selectedSyncSeller, setSelectedSyncSeller] = useState<any | null>(null);
-	const [isSyncing, setIsSyncing] = useState(false);
 	const [showTrackingUpdateModal, setShowTrackingUpdateModal] = useState(false);
 	const [trackingNumberForUpdate, setTrackingNumberForUpdate] = useState('');
 	const [shippingCompanyForUpdate, setShippingCompanyForUpdate] = useState<ShippingCompany>(ShippingCompany.JP_POST);
 	const [shippingCompanyTypeForUpdate, setShippingCompanyTypeForUpdate] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
+	const [showRecreateTrackingModal, setShowRecreateTrackingModal] = useState(false);
+	const [recreateTrackingSeller, setRecreateTrackingSeller] = useState<any | null>(null);
+	const [recreateTrackingOrderId, setRecreateTrackingOrderId] = useState('');
+	const [isRecreating, setIsRecreating] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -534,54 +531,56 @@ const OrderListPage = () => {
 		}
 	};
 
-	const handleSyncTrackingNumbers = async () => {
-		if (!syncTrackingData.mbrNumber || !selectedSyncSeller || !syncTrackingData.orderDate) {
-			toast.error('모든 필드를 입력해주세요.');
+	const handleRecreateTracking = async () => {
+		if (!recreateTrackingSeller || !recreateTrackingOrderId) {
+			toast.error('판매자와 주문번호를 모두 입력해주세요.');
 			return;
 		}
 
-		setIsSyncing(true);
+		const orderId = Number(recreateTrackingOrderId);
+		if (isNaN(orderId) || orderId <= 0) {
+			toast.error('유효한 주문번호를 입력해주세요.');
+			return;
+		}
+
+		setIsRecreating(true);
 		try {
-			const response = await authClient.post('/shipping/tracxlogis/orders/sync-tracking-numbers', {
-				mbrNumber: syncTrackingData.mbrNumber,
-				sellerId: selectedSyncSeller.sellerId,
-				orderDate: syncTrackingData.orderDate,
+			const response = await authClient.post('/shipping/tracxlogis/recreate-order', {
+				sellerId: recreateTrackingSeller.sellerId,
+				orderId: orderId,
 			});
 
-			// 응답 구조: { success: true, data: { success: 0, failed: 0, errors: [...] } }
-			const result = response.data?.data || response.data;
-			const successCount = typeof result.success === 'boolean' ? (result.success ? 1 : 0) : (result.success || 0);
-			const failedCount = typeof result.failed === 'boolean' ? (result.failed ? 1 : 0) : (result.failed || 0);
-			
-			// 에러가 있으면 먼저 표시하고 실패로 처리
-			if (result.errors && result.errors.length > 0) {
-				result.errors.forEach((error: string) => {
-					toast.error(error);
+			if (response.data?.pdf) {
+				// PDF 다운로드
+				const pdfBlob = new Blob([Uint8Array.from(atob(response.data.pdf), (c) => c.charCodeAt(0))], {
+					type: 'application/pdf',
 				});
-				// 에러가 있으면 성공 메시지를 표시하지 않음
-				return;
-			}
+				const url = window.URL.createObjectURL(pdfBlob);
+				const link = document.createElement('a');
+				link.href = url;
+				link.download = `재송장_${recreateTrackingOrderId}_${Date.now()}.pdf`;
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+				window.URL.revokeObjectURL(url);
 
-			// 성공한 경우에만 성공 메시지 표시
-			if (successCount > 0) {
-				toast.success(`운송장 번호 동기화 완료: 성공 ${successCount}개, 실패 ${failedCount}개`);
-				setShowSyncTrackingModal(false);
-				setSyncTrackingData({ mbrNumber: '', orderDate: '' });
-				setSelectedSyncSeller(null);
+				toast.success('재송장이 생성되었습니다.');
+				setShowRecreateTrackingModal(false);
+				setRecreateTrackingSeller(null);
+				setRecreateTrackingOrderId('');
 				setRefreshKey(Date.now().toString());
 			} else {
-				const totalFound = result.totalFound || 0;
-				toast.warning(`운송장 번호를 찾을 수 없습니다. (찾은 주문: ${totalFound}개)`);
+				toast.error('재송장 생성에 실패했습니다.');
 			}
 		} catch (error) {
-			console.error('Failed to sync tracking numbers:', error);
+			console.error('Failed to recreate tracking:', error);
 			if (error instanceof AxiosError) {
-				toast.error(error.response?.data?.message || '운송장 번호 동기화 실패');
+				toast.error(error.response?.data?.message || '재송장 생성 실패');
 			} else {
-				toast.error('운송장 번호 동기화 실패');
+				toast.error('재송장 생성 실패');
 			}
 		} finally {
-			setIsSyncing(false);
+			setIsRecreating(false);
 		}
 	};
 
@@ -630,10 +629,10 @@ const OrderListPage = () => {
 					onDownloadHandled={() => setTriggerDownload(false)}
 				>
 					<Button
-						onButtonClicked={() => setShowSyncTrackingModal(true)}
-						className="bg-green-600 hover:bg-green-700 text-white"
+						onButtonClicked={() => setShowRecreateTrackingModal(true)}
+						className="bg-blue-600 hover:bg-blue-700 text-white"
 					>
-						운송장 번호 동기화
+						재송장 생성
 					</Button>
 				</GeneralTaskList>
 			</div>
@@ -848,68 +847,6 @@ const OrderListPage = () => {
 				></ConfirmModal>
 			)}
 
-			{showSyncTrackingModal && (
-				<Modal
-					title="운송장 번호 동기화"
-					onClose={() => {
-						setShowSyncTrackingModal(false);
-						setSyncTrackingData({ mbrNumber: '', orderDate: '' });
-						setSelectedSyncSeller(null);
-					}}
-				>
-					<div className="p-4 space-y-4">
-						<Input
-							label="주문 참조 번호 (mbrNumber)"
-							value={syncTrackingData.mbrNumber}
-							onChange={(value) => setSyncTrackingData((prev) => ({ ...prev, mbrNumber: value }))}
-							placeholder="예: ORD123456"
-						/>
-						<div>
-							<label className="block mb-1 text-sm font-medium text-gray-700">판매자</label>
-							<SellerSearchSelect
-								selectedSeller={selectedSyncSeller}
-								onSellerChange={(seller) => {
-									if (seller) {
-										const mapped = {
-											...seller,
-											value: seller.sellerId,
-											name: seller.name,
-										};
-										setSelectedSyncSeller(mapped);
-									} else {
-										setSelectedSyncSeller(null);
-									}
-								}}
-							/>
-						</div>
-						<Input
-							label="조회 날짜"
-							value={syncTrackingData.orderDate}
-							onChange={(value) => setSyncTrackingData((prev) => ({ ...prev, orderDate: value }))}
-							placeholder="YYYY-MM-DD 형식 (예: 2024-01-01)"
-						/>
-						<div className="flex gap-2 justify-end">
-							<Button
-								onButtonClicked={() => {
-									setShowSyncTrackingModal(false);
-									setSyncTrackingData({ mbrNumber: '', orderDate: '' });
-									setSelectedSyncSeller(null);
-								}}
-								disabled={isSyncing}
-							>
-								취소
-							</Button>
-							<Button
-								onButtonClicked={handleSyncTrackingNumbers}
-								disabled={isSyncing}
-								className="bg-green-600 hover:bg-green-700"
-							>
-								{isSyncing ? '동기화 중...' : '동기화'}
-							</Button>
-						</div>
-					</div>
-				</Modal>
-			)}
 			{showTrackingUpdateModal && selectedDetailItem && (
 				<Modal
 					title="송장 수정"
@@ -965,6 +902,62 @@ const OrderListPage = () => {
 								className="bg-blue-600 hover:bg-blue-700"
 							>
 								수정
+							</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+			{showRecreateTrackingModal && (
+				<Modal
+					title="재송장 생성"
+					onClose={() => {
+						setShowRecreateTrackingModal(false);
+						setRecreateTrackingSeller(null);
+						setRecreateTrackingOrderId('');
+					}}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block mb-1 text-sm font-medium text-gray-700">판매자</label>
+							<SellerSearchSelect
+								selectedSeller={recreateTrackingSeller}
+								onSellerChange={(seller) => {
+									if (seller) {
+										const mapped = {
+											...seller,
+											value: seller.sellerId,
+											name: seller.name,
+										};
+										setRecreateTrackingSeller(mapped);
+									} else {
+										setRecreateTrackingSeller(null);
+									}
+								}}
+							/>
+						</div>
+						<Input
+							label="주문번호"
+							value={recreateTrackingOrderId}
+							onChange={(value) => setRecreateTrackingOrderId(value)}
+							placeholder="예: 123"
+						/>
+						<div className="flex gap-2 justify-end">
+							<Button
+								onButtonClicked={() => {
+									setShowRecreateTrackingModal(false);
+									setRecreateTrackingSeller(null);
+									setRecreateTrackingOrderId('');
+								}}
+								disabled={isRecreating}
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={handleRecreateTracking}
+								disabled={isRecreating}
+								className="bg-blue-600 hover:bg-blue-700"
+							>
+								{isRecreating ? '생성 중...' : '재송장 생성'}
 							</Button>
 						</div>
 					</div>
