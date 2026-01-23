@@ -10,7 +10,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { columns } from './config';
 import { OrderItemStatus, OrderItemStatuses } from '../../../common/enums';
 import { toast } from 'react-toastify';
-import { ShippingCompanyType } from 'common/constant';
+import { ShippingCompanyType, ShippingCompany } from 'common/constant';
 import { useProductParams } from 'contexts/ProductParamContext';
 import { SellerSearchSelect } from 'components/Search/seller-search';
 import Input from '../../../components/Form/Input';
@@ -59,6 +59,10 @@ const OrderListPage = () => {
 	});
 	const [selectedSyncSeller, setSelectedSyncSeller] = useState<any | null>(null);
 	const [isSyncing, setIsSyncing] = useState(false);
+	const [showTrackingUpdateModal, setShowTrackingUpdateModal] = useState(false);
+	const [trackingNumberForUpdate, setTrackingNumberForUpdate] = useState('');
+	const [shippingCompanyForUpdate, setShippingCompanyForUpdate] = useState<ShippingCompany>(ShippingCompany.JP_POST);
+	const [shippingCompanyTypeForUpdate, setShippingCompanyTypeForUpdate] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -403,10 +407,23 @@ const OrderListPage = () => {
 		};
 	};
 
+	const openUpdateShipmentModal = () => {
+		setShowUpdateShipmentModal(true);
+	};
+
+	const openTrackingUpdateModal = () => {
+		setTrackingNumberForUpdate(selectedDetailItem?.trackingNumber || '');
+		setShippingCompanyForUpdate(selectedDetailItem?.shippingCompany || ShippingCompany.JP_POST);
+		setShippingCompanyTypeForUpdate(selectedDetailItem?.shippingCompanyType || ShippingCompanyType.TRACXLOGIS);
+		setShowTrackingUpdateModal(true);
+	};
+
 	const renderAdminActionButtons = useCallback(
 		(selectedDetailItem: any) => {
 			const actions = getAvailableAdminActions(selectedDetailItem.status);
-			if (actions.length === 0) {
+			const showTrackingUpdate = selectedDetailItem.status === 'PREPARING' || selectedDetailItem.status === 'SHIPPED';
+			
+			if (actions.length === 0 && !showTrackingUpdate) {
 				return null;
 			}
 
@@ -421,15 +438,45 @@ const OrderListPage = () => {
 							{OrderItemStatuses.find((item) => item.code === action)?.label}
 						</button>
 					))}
+					{showTrackingUpdate && (
+						<Button onButtonClicked={openTrackingUpdateModal}>송장 수정</Button>
+					)}
 					<Button onButtonClicked={() => openUpdateShipmentModal()}>배송 정보 수정</Button>
 				</div>
 			);
 		},
-		[getAvailableAdminActions],
+		[getAvailableAdminActions, openTrackingUpdateModal, openUpdateShipmentModal, processOrderAction],
 	);
 
-	const openUpdateShipmentModal = () => {
-		setShowUpdateShipmentModal(true);
+	const submitTrackingUpdate = async () => {
+		if (!selectedDetailItem) return;
+		try {
+			await authClient.patch(`/order-items/delivery/tracking`, {
+				orderItemId: selectedDetailItem.orderItemId,
+				trackingNumber: trackingNumberForUpdate,
+				shippingCompany: shippingCompanyForUpdate,
+				shippingCompanyType: shippingCompanyTypeForUpdate,
+			});
+			toast.success('송장 정보가 수정되었습니다.');
+			setShowTrackingUpdateModal(false);
+			setRefreshKey(Date.now().toString());
+			// 모달을 닫지 않고 데이터만 갱신
+			if (selectedDetailItem) {
+				setSelectedDetailItem({
+					...selectedDetailItem,
+					trackingNumber: trackingNumberForUpdate,
+					shippingCompany: shippingCompanyForUpdate,
+					shippingCompanyType: shippingCompanyTypeForUpdate,
+				});
+			}
+		} catch (err) {
+			console.error('[OrderListPage] Failed to update tracking:', err);
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '송장 수정 실패');
+			} else {
+				toast.error('송장 수정 실패');
+			}
+		}
 	};
 
 	const updateShipmentInfo = async () => {
@@ -858,6 +905,66 @@ const OrderListPage = () => {
 								className="bg-green-600 hover:bg-green-700"
 							>
 								{isSyncing ? '동기화 중...' : '동기화'}
+							</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+			{showTrackingUpdateModal && selectedDetailItem && (
+				<Modal
+					title="송장 수정"
+					onClose={() => setShowTrackingUpdateModal(false)}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사 유형</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyTypeForUpdate}
+								onChange={(e) => setShippingCompanyTypeForUpdate(e.target.value as ShippingCompanyType)}
+							>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option key={type} value={type}>
+										{type}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyForUpdate}
+								onChange={(e) => setShippingCompanyForUpdate(e.target.value as ShippingCompany)}
+							>
+								{Object.values(ShippingCompany).map((company) => (
+									<option key={company} value={company}>
+										{company}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">운송장 번호</label>
+							<input
+								type="text"
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={trackingNumberForUpdate}
+								onChange={(e) => setTrackingNumberForUpdate(e.target.value)}
+								placeholder="운송장 번호 입력"
+							/>
+						</div>
+						<div className="flex flex-wrap gap-2 justify-end">
+							<Button
+								onButtonClicked={() => setShowTrackingUpdateModal(false)}
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={submitTrackingUpdate}
+								className="bg-blue-600 hover:bg-blue-700"
+							>
+								수정
 							</Button>
 						</div>
 					</div>
