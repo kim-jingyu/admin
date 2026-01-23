@@ -537,47 +537,58 @@ const OrderListPage = () => {
 			return;
 		}
 
-		const orderId = Number(recreateTrackingOrderId);
-		if (isNaN(orderId) || orderId <= 0) {
-			toast.error('유효한 주문번호를 입력해주세요.');
+		if (!recreateTrackingOrderId.trim()) {
+			toast.error('유효한 주문 참조 번호를 입력해주세요.');
 			return;
 		}
 
 		setIsRecreating(true);
 		try {
-			const response = await authClient.post('/shipping/tracxlogis/recreate-order', {
+			const response = await authClient.post('/shipping/tracxlogis/reissue-tracking', {
 				sellerId: recreateTrackingSeller.sellerId,
-				orderId: orderId,
+				mbrRefNo: recreateTrackingOrderId.trim(),
 			});
 
-			if (response.data?.pdf) {
-				// PDF 다운로드
-				const pdfBlob = new Blob([Uint8Array.from(atob(response.data.pdf), (c) => c.charCodeAt(0))], {
-					type: 'application/pdf',
-				});
-				const url = window.URL.createObjectURL(pdfBlob);
+			// 응답 구조: response.data.data.pdf
+			const pdfBase64 = response.data?.data?.pdf || response.data?.pdf;
+			
+			if (pdfBase64) {
+				// PDF 다운로드 - seller 페이지와 동일한 방식 사용
+				const byteCharacters = atob(pdfBase64.replace(/\s/g, ''));
+				const byteNumbers = new Array(byteCharacters.length);
+				for (let i = 0; i < byteCharacters.length; i++) {
+					byteNumbers[i] = byteCharacters.charCodeAt(i);
+				}
+				const byteArray = new Uint8Array(byteNumbers);
+
+				const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+				const downloadUrl = URL.createObjectURL(pdfBlob);
 				const link = document.createElement('a');
-				link.href = url;
-				link.download = `재송장_${recreateTrackingOrderId}_${Date.now()}.pdf`;
+				link.href = downloadUrl;
+				link.download = `송장재생성_${recreateTrackingOrderId}_${Date.now()}.pdf`;
 				document.body.appendChild(link);
 				link.click();
-				document.body.removeChild(link);
-				window.URL.revokeObjectURL(url);
+				link.remove();
+				URL.revokeObjectURL(downloadUrl);
 
-				toast.success('재송장이 생성되었습니다.');
+				toast.success('송장이 재생성되었습니다.');
+				
+				// 모달 닫기 전에 데이터 갱신을 위해 refreshKey 업데이트
+				setRefreshKey(Date.now().toString());
+				
+				// 모달 닫기 및 상태 초기화
 				setShowRecreateTrackingModal(false);
 				setRecreateTrackingSeller(null);
 				setRecreateTrackingOrderId('');
-				setRefreshKey(Date.now().toString());
 			} else {
-				toast.error('재송장 생성에 실패했습니다.');
+				toast.error('송장 재생성에 실패했습니다. PDF 데이터를 찾을 수 없습니다.');
 			}
 		} catch (error) {
-			console.error('Failed to recreate tracking:', error);
+			console.error('Failed to reissue tracking:', error);
 			if (error instanceof AxiosError) {
-				toast.error(error.response?.data?.message || '재송장 생성 실패');
+				toast.error(error.response?.data?.message || '송장 재생성 실패');
 			} else {
-				toast.error('재송장 생성 실패');
+				toast.error('송장 재생성 실패');
 			}
 		} finally {
 			setIsRecreating(false);
@@ -632,7 +643,7 @@ const OrderListPage = () => {
 						onButtonClicked={() => setShowRecreateTrackingModal(true)}
 						className="bg-blue-600 hover:bg-blue-700 text-white"
 					>
-						재송장 생성
+						송장 재생성
 					</Button>
 				</GeneralTaskList>
 			</div>
@@ -909,7 +920,7 @@ const OrderListPage = () => {
 			)}
 			{showRecreateTrackingModal && (
 				<Modal
-					title="재송장 생성"
+					title="송장 재생성"
 					onClose={() => {
 						setShowRecreateTrackingModal(false);
 						setRecreateTrackingSeller(null);
@@ -957,7 +968,7 @@ const OrderListPage = () => {
 								disabled={isRecreating}
 								className="bg-blue-600 hover:bg-blue-700"
 							>
-								{isRecreating ? '생성 중...' : '재송장 생성'}
+								{isRecreating ? '재생성 중...' : '송장 재생성'}
 							</Button>
 						</div>
 					</div>
