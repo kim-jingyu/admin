@@ -23,6 +23,8 @@ import ConfirmModal from '../../../components/Modal/Confirm/ConfirmModal';
 import _ from 'lodash';
 import SpinnerMedium from 'components/Spinner/Medium';
 import { randomString } from 'utils/math';
+import { useNavigate } from 'react-router-dom';
+
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -56,15 +58,16 @@ const OrderListPage = () => {
 	const [pendingAction, setPendingAction] = useState<OrderItemStatus>();
 	const [showAccountTransferCompleteModal, setShowAccountTransferCompleteModal] = useState(false);
 	const [showAccountTransferExpireModal, setShowAccountTransferExpireModal] = useState(false);
+
 	const [showShippingModal, setShowShippingModal] = useState(false);
 	const [shippingTrackingNumber, setShippingTrackingNumber] = useState('');
 	const [isPreparing, setIsPreparing] = useState(false);
 	const [isCreatingTracxlogis, setIsCreatingTracxlogis] = useState(false);
-
-	// URL에서 필터 상태 추적
 	const currentFilterStatus = useMemo(() => {
 		return searchParams.get('status') || '';
 	}, [searchParams]);
+	const navigate = useNavigate();
+
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -251,19 +254,22 @@ const OrderListPage = () => {
 						break;
 
 					case OrderItemStatus.CANCEL_REQUESTED:
-						await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
+						//await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.CANCELED_PENDING:
-						await patchAndAlert('/order-items/cancel/refund-approve', { orderItemId: orderItemId }, '취소 승인 요청이 처리되었습니다.');
+						//await patchAndAlert('/order-items/cancel/refund-approve', { orderItemId: orderItemId }, '취소 승인 요청이 처리되었습니다.');
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.CANCELED:
-						await patchAndAlert(
-							'/order-items/cancel/refund-complete',
-							{ orderItemId, refundAmount: Number(refundAmount) },
-							'취소 완료되었습니다.',
-						);
+						//	await patchAndAlert(
+						//		'/order-items/cancel/refund-complete',
+						//		{ orderItemId, refundAmount: Number(refundAmount) },
+						//		'취소 완료되었습니다.',
+						//	);
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.RETURN_REQUESTED:
@@ -342,12 +348,13 @@ const OrderListPage = () => {
 					}
 
 					case OrderItemStatus.CANCEL_CHANGE_REASON:
-						await promptAndPatch(
-							'변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):',
-							'/order-items/cancel/change-reason',
-							orderItemId,
-							'reason',
-						);
+						//await promptAndPatch(
+						//	'변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):',
+						//	'/order-items/cancel/change-reason',
+						//	orderItemId,
+						//	'reason',
+						//);
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.RETURN_CHANGE_REASON:
@@ -368,16 +375,15 @@ const OrderListPage = () => {
 						);
 						break;
 
+
 					case OrderItemStatus.PAID:
 						await patchAndAlert('/order-items/rollback-to-paid', { orderItemIds: [orderItemId] }, '결제 완료 상태로 되돌렸습니다.');
-						break;
 
-					case OrderItemStatus.CANCEL_WITHDRAW: {
-						const input = prompt('철회 사유를 입력하세요:');
-						if (!input) return;
-						await patchAndAlert('/order-items/cancel/withdraw', { orderItemIds: [orderItemId], reason: input }, '취소 철회 처리가 완료되었습니다.');
+					case OrderItemStatus.CANCEL_WITHDRAW:
+						//await promptAndPatch('철회 사유를 입력하세요:', '/order-items/cancel/withdraw', orderItemId, 'reason');
+						navigate('/order/cancel');
+
 						break;
-					}
 
 					case OrderItemStatus.RETURN_WITHDRAW:
 						await promptAndPatch('철회 사유를 입력하세요:', '/order-items/return/withdraw', orderItemId, 'reason');
@@ -479,16 +485,6 @@ const OrderListPage = () => {
 	const processOrderAction = (action: OrderItemStatus, selectedDetailItem: any) => {
 		return () => {
 			setPendingAction(action);
-
-			if (action === OrderItemStatus.CANCELED) {
-				if (isYesterday(new Date(selectedDetailItem.createdAt))) {
-					return toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
-				}
-
-				setShowRefundAmountModal(true);
-				return;
-			}
-
 			void handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.order.user.userId);
 		};
 	};
