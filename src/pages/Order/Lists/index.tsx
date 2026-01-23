@@ -418,7 +418,7 @@ const OrderListPage = () => {
 		setShowTrackingUpdateModal(true);
 	};
 
-	const renderAdminActionButtons = useCallback(
+		const renderAdminActionButtons = useCallback(
 		(selectedDetailItem: any) => {
 			const actions = getAvailableAdminActions(selectedDetailItem.status);
 			const showTrackingUpdate = selectedDetailItem.status === 'PREPARING' || selectedDetailItem.status === 'SHIPPED';
