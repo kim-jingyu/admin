@@ -11,7 +11,7 @@ import { useSearchParams } from 'react-router-dom';
 import { columns } from './config';
 import { OrderItemStatus, OrderItemStatuses } from '../../../common/enums';
 import { toast } from 'react-toastify';
-import { ShippingCompanyType } from 'common/constant';
+import { ShippingCompanyType, ShippingCompany } from 'common/constant';
 import { useProductParams } from 'contexts/ProductParamContext';
 import { SellerSearchSelect } from 'components/Search/seller-search';
 import Input from '../../../components/Form/Input';
@@ -94,6 +94,14 @@ const OrderListPage = () => {
 	const [excelRowCount, setExcelRowCount] = useState<number>(0);
 	const [uploadResult, setUploadResult] = useState<{ success: number; failed: { row: number; reason: string }[] } | null>(null);
 	const [batchShippingSeller, setBatchShippingSeller] = useState<any | null>(null);
+	const [showTrackingUpdateModal, setShowTrackingUpdateModal] = useState(false);
+	const [trackingNumberForUpdate, setTrackingNumberForUpdate] = useState('');
+	const [shippingCompanyForUpdate, setShippingCompanyForUpdate] = useState<ShippingCompany>(ShippingCompany.JP_POST);
+	const [shippingCompanyTypeForUpdate, setShippingCompanyTypeForUpdate] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
+	const [showRecreateTrackingModal, setShowRecreateTrackingModal] = useState(false);
+	const [recreateTrackingSeller, setRecreateTrackingSeller] = useState<any | null>(null);
+	const [recreateTrackingOrderId, setRecreateTrackingOrderId] = useState('');
+	const [isRecreating, setIsRecreating] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -515,11 +523,26 @@ const OrderListPage = () => {
 		};
 	};
 
-	const renderAdminActionButtons = useCallback(
+	const openUpdateShipmentModal = () => {
+		setShowUpdateShipmentModal(true);
+	};
+
+	const openTrackingUpdateModal = () => {
+		setTrackingNumberForUpdate(selectedDetailItem?.trackingNumber || '');
+		setShippingCompanyForUpdate(selectedDetailItem?.shippingCompany || ShippingCompany.JP_POST);
+		setShippingCompanyTypeForUpdate(selectedDetailItem?.shippingCompanyType || ShippingCompanyType.TRACXLOGIS);
+		setShowTrackingUpdateModal(true);
+	};
+
+		const renderAdminActionButtons = useCallback(
 		(selectedDetailItem: any) => {
 			const actions = getAvailableAdminActions(selectedDetailItem.status);
+			const showTrackingUpdate = selectedDetailItem.status === 'PREPARING' || selectedDetailItem.status === 'SHIPPED';
 			const isPaid = selectedDetailItem.status === OrderItemStatus.PAID;
 			const isPreparingStatus = selectedDetailItem.status === OrderItemStatus.PREPARING;
+			if (actions.length === 0 && !showTrackingUpdate) {
+				return null;
+			}
 
 			return (
 				<div className="flex flex-wrap items-center gap-2 mt-4">
@@ -533,6 +556,9 @@ const OrderListPage = () => {
 								{OrderItemStatuses.find((item) => item.code === action)?.label}
 							</button>
 						))}
+					{showTrackingUpdate && (
+						<Button onButtonClicked={openTrackingUpdateModal}>송장 수정</Button>
+					)}
 					{isPaid && (
 						<>
 							<Button
@@ -579,11 +605,38 @@ const OrderListPage = () => {
 				</div>
 			);
 		},
-		[getAvailableAdminActions, handlePrepare, isPreparing, createTracxlogisOrder, isCreatingTracxlogis],
+		[getAvailableAdminActions, openTrackingUpdateModal, openUpdateShipmentModal, processOrderAction, handlePrepare, isPreparing, createTracxlogisOrder, isCreatingTracxlogis],
 	);
 
-	const openUpdateShipmentModal = () => {
-		setShowUpdateShipmentModal(true);
+	const submitTrackingUpdate = async () => {
+		if (!selectedDetailItem) return;
+		try {
+			await authClient.patch(`/order-items/delivery/tracking`, {
+				orderItemId: selectedDetailItem.orderItemId,
+				trackingNumber: trackingNumberForUpdate,
+				shippingCompany: shippingCompanyForUpdate,
+				shippingCompanyType: shippingCompanyTypeForUpdate,
+			});
+			toast.success('송장 정보가 수정되었습니다.');
+			setShowTrackingUpdateModal(false);
+			setRefreshKey(Date.now().toString());
+			// 모달을 닫지 않고 데이터만 갱신
+			if (selectedDetailItem) {
+				setSelectedDetailItem({
+					...selectedDetailItem,
+					trackingNumber: trackingNumberForUpdate,
+					shippingCompany: shippingCompanyForUpdate,
+					shippingCompanyType: shippingCompanyTypeForUpdate,
+				});
+			}
+		} catch (err) {
+			console.error('[OrderListPage] Failed to update tracking:', err);
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '송장 수정 실패');
+			} else {
+				toast.error('송장 수정 실패');
+			}
+		}
 	};
 
 	const updateShipmentInfo = async () => {
@@ -827,6 +880,70 @@ const OrderListPage = () => {
 		}
 	}, [shipInfos, selectedCourier, batchShippingSeller]);
 
+	const handleRecreateTracking = async () => {
+		if (!recreateTrackingSeller || !recreateTrackingOrderId) {
+			toast.error('판매자와 주문번호를 모두 입력해주세요.');
+			return;
+		}
+
+		if (!recreateTrackingOrderId.trim()) {
+			toast.error('유효한 주문 참조 번호를 입력해주세요.');
+			return;
+		}
+
+		setIsRecreating(true);
+		try {
+			const response = await authClient.post('/shipping/tracxlogis/reissue-tracking', {
+				sellerId: recreateTrackingSeller.sellerId,
+				mbrRefNo: recreateTrackingOrderId.trim(),
+			});
+
+			// 응답 구조: response.data.data.pdf
+			const pdfBase64 = response.data?.data?.pdf || response.data?.pdf;
+			
+			if (pdfBase64) {
+				// PDF 다운로드 - seller 페이지와 동일한 방식 사용
+				const byteCharacters = atob(pdfBase64.replace(/\s/g, ''));
+				const byteNumbers = new Array(byteCharacters.length);
+				for (let i = 0; i < byteCharacters.length; i++) {
+					byteNumbers[i] = byteCharacters.charCodeAt(i);
+				}
+				const byteArray = new Uint8Array(byteNumbers);
+
+				const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+				const downloadUrl = URL.createObjectURL(pdfBlob);
+				const link = document.createElement('a');
+				link.href = downloadUrl;
+				link.download = `송장재생성_${recreateTrackingOrderId}_${Date.now()}.pdf`;
+				document.body.appendChild(link);
+				link.click();
+				link.remove();
+				URL.revokeObjectURL(downloadUrl);
+
+				toast.success('송장이 재생성되었습니다.');
+				
+				// 모달 닫기 전에 데이터 갱신을 위해 refreshKey 업데이트
+				setRefreshKey(Date.now().toString());
+				
+				// 모달 닫기 및 상태 초기화
+				setShowRecreateTrackingModal(false);
+				setRecreateTrackingSeller(null);
+				setRecreateTrackingOrderId('');
+			} else {
+				toast.error('송장 재생성에 실패했습니다. PDF 데이터를 찾을 수 없습니다.');
+			}
+		} catch (error) {
+			console.error('Failed to reissue tracking:', error);
+			if (error instanceof AxiosError) {
+				toast.error(error.response?.data?.message || '송장 재생성 실패');
+			} else {
+				toast.error('송장 재생성 실패');
+			}
+		} finally {
+			setIsRecreating(false);
+		}
+	};
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -871,12 +988,18 @@ const OrderListPage = () => {
 					triggerDownload={triggerDownload}
 					onDownloadHandled={() => setTriggerDownload(false)}
 				>
-					<button
+					<Button
+						onButtonClicked={() => setShowRecreateTrackingModal(true)}
+						className="bg-blue-600 hover:bg-blue-700 text-white"
+					>
+						송장 재생성
+					</Button>
+					<Button
 						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-pink-500 hover:bg-pink-600 px-2 py-2 whitespace-nowrap"
 						onClick={() => setShowShipBatchUploadModal(true)}
 					>
 						송장 일괄 등록
-					</button>
+					</Button>
 				</GeneralTaskList>
 			</div>
 
@@ -1090,7 +1213,7 @@ const OrderListPage = () => {
 				></ConfirmModal>
 			)}
 
-			{showShippingModal && selectedDetailItem && (
+{showShippingModal && selectedDetailItem && (
 				<Modal
 					title="배송 처리"
 					onClose={() => setShowShippingModal(false)}
@@ -1194,6 +1317,122 @@ const OrderListPage = () => {
 							</div>
 						</div>
 					)}
+				</Modal>
+			)}
+			{showTrackingUpdateModal && selectedDetailItem && (
+				<Modal
+					title="송장 수정"
+					onClose={() => setShowTrackingUpdateModal(false)}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사 유형</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyTypeForUpdate}
+								onChange={(e) => setShippingCompanyTypeForUpdate(e.target.value as ShippingCompanyType)}
+							>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option key={type} value={type}>
+										{type}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyForUpdate}
+								onChange={(e) => setShippingCompanyForUpdate(e.target.value as ShippingCompany)}
+							>
+								{Object.values(ShippingCompany).map((company) => (
+									<option key={company} value={company}>
+										{company}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">운송장 번호</label>
+							<input
+								type="text"
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={trackingNumberForUpdate}
+								onChange={(e) => setTrackingNumberForUpdate(e.target.value)}
+								placeholder="운송장 번호 입력"
+							/>
+						</div>
+						<div className="flex flex-wrap gap-2 justify-end">
+							<Button
+								onButtonClicked={() => setShowTrackingUpdateModal(false)}
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={submitTrackingUpdate}
+								className="bg-blue-600 hover:bg-blue-700"
+							>
+								수정
+							</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+			{showRecreateTrackingModal && (
+				<Modal
+					title="송장 재생성"
+					onClose={() => {
+						setShowRecreateTrackingModal(false);
+						setRecreateTrackingSeller(null);
+						setRecreateTrackingOrderId('');
+					}}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block mb-1 text-sm font-medium text-gray-700">판매자</label>
+							<SellerSearchSelect
+								selectedSeller={recreateTrackingSeller}
+								onSellerChange={(seller) => {
+									if (seller) {
+										const mapped = {
+											...seller,
+											value: seller.sellerId,
+											name: seller.name,
+										};
+										setRecreateTrackingSeller(mapped);
+									} else {
+										setRecreateTrackingSeller(null);
+									}
+								}}
+							/>
+						</div>
+						<Input
+							label="주문번호"
+							value={recreateTrackingOrderId}
+							onChange={(value) => setRecreateTrackingOrderId(value)}
+							placeholder="예: 123"
+						/>
+						<div className="flex gap-2 justify-end">
+							<Button
+								onButtonClicked={() => {
+									setShowRecreateTrackingModal(false);
+									setRecreateTrackingSeller(null);
+									setRecreateTrackingOrderId('');
+								}}
+								disabled={isRecreating}
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={handleRecreateTracking}
+								disabled={isRecreating}
+								className="bg-blue-600 hover:bg-blue-700"
+							>
+								{isRecreating ? '재생성 중...' : '송장 재생성'}
+							</Button>
+						</div>
+					</div>
 				</Modal>
 			)}
 		</Card>
