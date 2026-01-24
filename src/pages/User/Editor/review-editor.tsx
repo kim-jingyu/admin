@@ -56,6 +56,9 @@ const ReviewEditor = () => {
 	const [reviewStatus, setReviewStatus] = useState<SelectItem>(null);
 	const [reviewVisibilityStatus, setReviewVisibilityStatus] = useState<SelectItem>(null);
 	const [reserveDate, setReserveDate] = useState<Date>(new Date());
+	const [userId, setUserId] = useState<string>('');
+	const [userInfo, setUserInfo] = useState<{ name: string; email: string } | null>(null);
+	const [isLoadingUser, setIsLoadingUser] = useState(false);
 	const MAX_IMAGE_COUNT = 10;
 
 	const fetchReview = async () => {
@@ -164,6 +167,32 @@ const ReviewEditor = () => {
 		return `${name}${pid ? ` (ProductId: ${pid})` : ''}`;
 	}, [product]);
 
+	const handleUserIdChange = async (value: string) => {
+		setUserId(value);
+		if (!value.trim()) {
+			setUserInfo(null);
+			return;
+		}
+		try {
+			setIsLoadingUser(true);
+			const ret = await authClient.get(`/users/${value}`);
+			const userData = ret.data.data;
+			setUserInfo({
+				name: userData.name,
+				email: userData.email,
+			});
+			// userId에서 찾은 name 값을 reviewerName에 자동 설정
+			setReviewerName(userData.name);
+		} catch (error: any) {
+			setUserInfo(null);
+			if (error.response?.status !== 404) {
+				toast.error('사용자 정보 조회에 실패했습니다.');
+			}
+		} finally {
+			setIsLoadingUser(false);
+		}
+	};
+
 	const handleSubmit = async () => {
 		if (!content.trim()) {
 			toast.error('리뷰 내용을 입력해주세요.');
@@ -181,6 +210,7 @@ const ReviewEditor = () => {
 			content,
 			images: imageUrls,
 			reviewerName,
+			userId: userId.trim() || undefined,
 			userBodyInfoRequest: { height: Number(reviewerHeight), weight: Number(reviewerWeight) },
 			sizeInfo: selectedSizeInfo?.data,
 			visibilityStatus: reviewVisibilityStatus?.data,
@@ -347,6 +377,35 @@ const ReviewEditor = () => {
 						</div>
 
 						<div className="space-y-6">
+							<div className="bg-white p-6 rounded-lg shadow-md border">
+								<label className="block text-sm font-semibold text-gray-900 mb-3">사용자 정보 (옵션)</label>
+								<div className="space-y-3">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">사용자 ID</label>
+										<input
+											value={userId}
+											onChange={(e) => handleUserIdChange(e.target.value)}
+											onBlur={(e) => handleUserIdChange(e.target.value)}
+											className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+											placeholder="사용자 ID를 입력하세요 (예: USER_123)"
+										/>
+										{isLoadingUser && <p className="text-sm text-gray-500 mt-1">사용자 정보 조회 중...</p>}
+									</div>
+									{userInfo && (
+										<div className="bg-gray-50 p-3 rounded-lg">
+											<p className="text-sm text-gray-700">
+												<strong>고객명:</strong> {userInfo.name}
+											</p>
+											<p className="text-sm text-gray-700">
+												<strong>고객이메일:</strong> {userInfo.email}
+											</p>
+										</div>
+									)}
+									{userId && !userInfo && !isLoadingUser && (
+										<p className="text-sm text-yellow-600">사용자를 찾을 수 없습니다. 사용자 ID를 확인해주세요.</p>
+									)}
+								</div>
+							</div>
 							<div className="bg-white p-6 rounded-lg shadow-md border">
 								<label className="block text-sm font-semibold text-gray-900 mb-3">리뷰어 이름 입력(옵션)</label>
 								<div className="flex gap-2">

@@ -572,12 +572,12 @@ const InfluencerSponsorshipProductList = () => {
                         <Input
                             label="수령인(한자)"
                             value={updateForm.recipientName}
-                            onChange={(e) => setUpdateForm((prev) => ({ ...prev, recipientName: e.target.value }))}
+                            onChange={(value) => setUpdateForm((prev) => ({ ...prev, recipientName: value }))}
                         />
                         <Input
                             label="수령인(후리가나)"
                             value={updateForm.recipientHuriName}
-                            onChange={(e) => setUpdateForm((prev) => ({ ...prev, recipientHuriName: e.target.value }))}
+                            onChange={(value) => setUpdateForm((prev) => ({ ...prev, recipientHuriName: value }))}
                         />
                         <Input
                             label="연락처"

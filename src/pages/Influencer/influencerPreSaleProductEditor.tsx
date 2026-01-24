@@ -98,7 +98,7 @@ export const InfluencerPreSaleProductEditor = () => {
 		});
 		try {
 			const influencerPreSaleProductId = await saveInfluencerPreSaleProduct({ isEditMode, id, body });
-			navigate(`${URI.INFLUENCER_PRE_SALE_PRODUCT_EDITOR}/${influencerPreSaleProductId}`);
+			navigate(URI.INFLUENCER_PRE_SALE_PRODUCT_LIST);
 			toast.success(isEditMode ? '프리세일 상품이 수정되었습니다.' : '프리세일 상품이 생성되었습니다.');
 		} catch (error: any) {
 			const message = error?.response?.data?.message ?? '프리세일 상품 생성 중 오류가 발생했습니다.';
