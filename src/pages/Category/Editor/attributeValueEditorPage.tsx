@@ -70,7 +70,7 @@ const AttributeValueEditorPage = () => {
 			]);
 
 			setAttributeTypes(typeResponse.data.data.items || []);
-			setAttributeCategories(categoryResponse.data.data.items || []);
+			setAttributeCategories(categoryResponse.data.data || []);
 
 			if (isEditMode) {
 				const valueResponse = await authClient.get(`/attributes/values/${id}`);
