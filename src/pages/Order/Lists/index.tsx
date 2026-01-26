@@ -6,20 +6,27 @@ import Modal from 'components/Modal';
 import { formatDateTime } from 'components/Table/Simple/presets';
 import PageTitle from 'components/Title/Page';
 import GeneralTaskList from 'containers/Task/GeneralTaskList';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { columns } from './config';
 import { OrderItemStatus, OrderItemStatuses } from '../../../common/enums';
 import { toast } from 'react-toastify';
-import { ShippingCompanyType } from 'common/constant';
+import { ShippingCompanyType, ShippingCompany } from 'common/constant';
 import { useProductParams } from 'contexts/ProductParamContext';
 import { SellerSearchSelect } from 'components/Search/seller-search';
 import Input from '../../../components/Form/Input';
 import Button from '../../../components/Form/Button';
-import { isYesterday } from '../../../utils/date';
+import { isYesterday, normalizeDateString } from '../../../utils/date';
 import { RedeliveryRequest } from '../../../share/dto/redelivery/redelivery.request';
 import { AxiosError, HttpStatusCode } from 'axios';
 import ConfirmModal from '../../../components/Modal/Confirm/ConfirmModal';
 import _ from 'lodash';
+import SpinnerMedium from 'components/Spinner/Medium';
+import { randomString } from 'utils/math';
+import { useNavigate } from 'react-router-dom';
+
+import * as XLSX from 'xlsx/xlsx.mjs';
+import excelIcon from '../../../assets/logo/excel.png';
 
 interface ShippingHistory {
 	orderItemId: number;
@@ -33,7 +40,25 @@ interface ShippingHistory {
 	statusDate: Date;
 }
 
+interface UpdateOrderItemInvoice {
+	// 필수 식별 정보
+	mbrRefNo: string;
+	productType: string;
+	productId: string;
+	// 검증용 (선택)
+	siteOrderDate?: string;
+	// 필수 정보
+	recipientName: string;
+	recipientHuriName: string;
+	address: string;
+	zipcode: string;
+	// 송장 정보 (필수)
+	trackingNumber: string;
+	courier: string;
+}
+
 const OrderListPage = () => {
+	const [searchParams] = useSearchParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
@@ -52,6 +77,31 @@ const OrderListPage = () => {
 	const [pendingAction, setPendingAction] = useState<OrderItemStatus>();
 	const [showAccountTransferCompleteModal, setShowAccountTransferCompleteModal] = useState(false);
 	const [showAccountTransferExpireModal, setShowAccountTransferExpireModal] = useState(false);
+
+	const [showShippingModal, setShowShippingModal] = useState(false);
+	const [shippingTrackingNumber, setShippingTrackingNumber] = useState('');
+	const [isPreparing, setIsPreparing] = useState(false);
+	const [isCreatingTracxlogis, setIsCreatingTracxlogis] = useState(false);
+	const currentFilterStatus = useMemo(() => {
+		return searchParams.get('status') || '';
+	}, [searchParams]);
+	const navigate = useNavigate();
+
+	const [showShipBatchUploadModal, setShowShipBatchUploadModal] = useState(false);
+	const [selectedCourier, setSelectedCourier] = useState<string | null>(null);
+	const [shipInfos, setShipInfos] = useState<UpdateOrderItemInvoice[]>([]);
+	const [isLoading, setIsLoading] = useState(false);
+	const [excelRowCount, setExcelRowCount] = useState<number>(0);
+	const [uploadResult, setUploadResult] = useState<{ success: number; failed: { row: number; reason: string }[] } | null>(null);
+	const [batchShippingSeller, setBatchShippingSeller] = useState<any | null>(null);
+	const [showTrackingUpdateModal, setShowTrackingUpdateModal] = useState(false);
+	const [trackingNumberForUpdate, setTrackingNumberForUpdate] = useState('');
+	const [shippingCompanyForUpdate, setShippingCompanyForUpdate] = useState<ShippingCompany>(ShippingCompany.JP_POST);
+	const [shippingCompanyTypeForUpdate, setShippingCompanyTypeForUpdate] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
+	const [showRecreateTrackingModal, setShowRecreateTrackingModal] = useState(false);
+	const [recreateTrackingSeller, setRecreateTrackingSeller] = useState<any | null>(null);
+	const [recreateTrackingOrderId, setRecreateTrackingOrderId] = useState('');
+	const [isRecreating, setIsRecreating] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -133,7 +183,7 @@ const OrderListPage = () => {
 
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
 		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
-		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED],
+		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED, OrderItemStatus.PAID],
 		[OrderItemStatus.DELIVERED]: [
 			OrderItemStatus.RETURN_REQUESTED,
 			OrderItemStatus.EXCHANGE_REQUESTED,
@@ -238,19 +288,22 @@ const OrderListPage = () => {
 						break;
 
 					case OrderItemStatus.CANCEL_REQUESTED:
-						await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
+						//await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.CANCELED_PENDING:
-						await patchAndAlert('/order-items/cancel/refund-approve', { orderItemId: orderItemId }, '취소 승인 요청이 처리되었습니다.');
+						//await patchAndAlert('/order-items/cancel/refund-approve', { orderItemId: orderItemId }, '취소 승인 요청이 처리되었습니다.');
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.CANCELED:
-						await patchAndAlert(
-							'/order-items/cancel/refund-complete',
-							{ orderItemId, refundAmount: Number(refundAmount) },
-							'취소 완료되었습니다.',
-						);
+						//	await patchAndAlert(
+						//		'/order-items/cancel/refund-complete',
+						//		{ orderItemId, refundAmount: Number(refundAmount) },
+						//		'취소 완료되었습니다.',
+						//	);
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.RETURN_REQUESTED:
@@ -329,12 +382,13 @@ const OrderListPage = () => {
 					}
 
 					case OrderItemStatus.CANCEL_CHANGE_REASON:
-						await promptAndPatch(
-							'변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):',
-							'/order-items/cancel/change-reason',
-							orderItemId,
-							'reason',
-						);
+						//await promptAndPatch(
+						//	'변경할 사유 코드를 입력하세요 (예: CHANGE_OF_MIND):',
+						//	'/order-items/cancel/change-reason',
+						//	orderItemId,
+						//	'reason',
+						//);
+						navigate('/order/cancel');
 						break;
 
 					case OrderItemStatus.RETURN_CHANGE_REASON:
@@ -355,8 +409,14 @@ const OrderListPage = () => {
 						);
 						break;
 
+
+					case OrderItemStatus.PAID:
+						await patchAndAlert('/order-items/rollback-to-paid', { orderItemIds: [orderItemId] }, '결제 완료 상태로 되돌렸습니다.');
+
 					case OrderItemStatus.CANCEL_WITHDRAW:
-						await promptAndPatch('철회 사유를 입력하세요:', '/order-items/cancel/withdraw', orderItemId, 'reason');
+						//await promptAndPatch('철회 사유를 입력하세요:', '/order-items/cancel/withdraw', orderItemId, 'reason');
+						navigate('/order/cancel');
+
 						break;
 
 					case OrderItemStatus.RETURN_WITHDRAW:
@@ -379,50 +439,204 @@ const OrderListPage = () => {
 		[refundAmount, selectedDetailItem],
 	);
 
-	const processOrderAction = (action: OrderItemStatus, selectedDetailItem: any) => {
-		return () => {
-			setPendingAction(action);
+	// PAID 상태: 상품준비중 처리 (개별 아이템용)
+	const handlePrepare = useCallback(async (orderItemId: number) => {
+		if (!window.confirm('이 주문을 상품 준비 중으로 처리하시겠습니까?')) return;
+		if (isPreparing) return;
+		setIsPreparing(true);
 
-			if (action === OrderItemStatus.CANCELED) {
-				if (isYesterday(new Date(selectedDetailItem.createdAt))) {
-					return toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
-				}
+		try {
+			await authClient.patch('/order-items/prepare', { orderItemIds: [orderItemId] });
+			toast.success('상품 준비 중으로 처리되었습니다.');
+			setShowDetailModal(false);
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			toast.error(error?.response?.data?.message || '상품 준비 중 처리 실패');
+		} finally {
+			setIsPreparing(false);
+		}
+	}, [isPreparing]);
 
-				setShowRefundAmountModal(true);
+	// PREPARING 상태: Tracxlogis 주문 생성 (개별 아이템용)
+	const createTracxlogisOrder = useCallback(async (orderItem: any) => {
+		if (isCreatingTracxlogis) return;
+		setIsCreatingTracxlogis(true);
+
+		try {
+			const orderId = orderItem.order?.orderId;
+			const sellerId = orderItem.seller?.sellerId;
+
+			if (!orderId) {
+				toast.error('주문 ID를 찾을 수 없습니다.');
+				setIsCreatingTracxlogis(false);
 				return;
 			}
 
+			if (!sellerId) {
+				toast.error('판매자 ID를 찾을 수 없습니다.');
+				setIsCreatingTracxlogis(false);
+				return;
+			}
+
+			const response = await authClient.post(
+				'/shipping/tracxlogis/orders',
+				{
+					orderIds: [orderId],
+					sellerId: sellerId,
+				},
+				{ timeout: 60000 },
+			);
+
+			// PDF 다운로드 (base64 문자열을 디코딩)
+			const data = response.data.data;
+			const byteCharacters = atob(data.pdf.replace(/\s/g, ''));
+			const byteNumbers = new Array(byteCharacters.length);
+			for (let i = 0; i < byteCharacters.length; i++) {
+				byteNumbers[i] = byteCharacters.charCodeAt(i);
+			}
+			const byteArray = new Uint8Array(byteNumbers);
+
+			const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+			const downloadUrl = URL.createObjectURL(pdfBlob);
+			const link = document.createElement('a');
+			link.href = downloadUrl;
+			link.download = `송장출력지_${Date.now()}.pdf`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(downloadUrl);
+
+			toast.success('Tracxlogis 주문이 생성되었습니다.');
+			setShowDetailModal(false);
+			setRefreshKey(randomString());
+		} catch (error: any) {
+			toast.error(error?.response?.data?.message || 'Tracxlogis 주문 생성 실패');
+		} finally {
+			setIsCreatingTracxlogis(false);
+		}
+	}, [isCreatingTracxlogis]);
+
+	const processOrderAction = (action: OrderItemStatus, selectedDetailItem: any) => {
+		return () => {
+			setPendingAction(action);
 			void handleAdminAction(action, selectedDetailItem.orderItemId, selectedDetailItem.order.user.userId);
 		};
 	};
 
-	const renderAdminActionButtons = useCallback(
+	const openUpdateShipmentModal = () => {
+		setShowUpdateShipmentModal(true);
+	};
+
+	const openTrackingUpdateModal = () => {
+		setTrackingNumberForUpdate(selectedDetailItem?.trackingNumber || '');
+		setShippingCompanyForUpdate(selectedDetailItem?.shippingCompany || ShippingCompany.JP_POST);
+		setShippingCompanyTypeForUpdate(selectedDetailItem?.shippingCompanyType || ShippingCompanyType.TRACXLOGIS);
+		setShowTrackingUpdateModal(true);
+	};
+
+		const renderAdminActionButtons = useCallback(
 		(selectedDetailItem: any) => {
 			const actions = getAvailableAdminActions(selectedDetailItem.status);
-			if (actions.length === 0) {
+			const showTrackingUpdate = selectedDetailItem.status === 'PREPARING' || selectedDetailItem.status === 'SHIPPED';
+			const isPaid = selectedDetailItem.status === OrderItemStatus.PAID;
+			const isPreparingStatus = selectedDetailItem.status === OrderItemStatus.PREPARING;
+			if (actions.length === 0 && !showTrackingUpdate) {
 				return null;
 			}
 
 			return (
 				<div className="flex flex-wrap items-center gap-2 mt-4">
-					{actions.map((action) => (
-						<button
-							key={action}
-							className={`px-3 py-1 rounded text-white ${action.includes('WITHDRAW') ? 'bg-red-500' : action.includes('REDELIVERY') ? 'bg-green-500' : 'bg-blue-500'}`}
-							onClick={processOrderAction(action, selectedDetailItem)}
-						>
-							{OrderItemStatuses.find((item) => item.code === action)?.label}
-						</button>
-					))}
+					{actions.length > 0 &&
+						actions.map((action) => (
+							<button
+								key={action}
+								className={`px-3 py-1 rounded text-white ${action.includes('WITHDRAW') ? 'bg-rose-400' : action.includes('REDELIVERY') ? 'bg-green-500' : 'bg-blue-500'}`}
+								onClick={processOrderAction(action, selectedDetailItem)}
+							>
+								{OrderItemStatuses.find((item) => item.code === action)?.label}
+							</button>
+						))}
+					{showTrackingUpdate && (
+						<Button onButtonClicked={openTrackingUpdateModal}>송장 수정</Button>
+					)}
+					{isPaid && (
+						<>
+							<Button
+								classNames="!bg-blue-500 !hover:bg-blue-400"
+								onButtonClicked={() => handlePrepare(selectedDetailItem.orderItemId)}
+								disabled={isPreparing}
+							>
+								{isPreparing ? <SpinnerMedium /> : '상품준비 중 처리'}
+							</Button>
+							<Button
+								classNames="!bg-blue-500 !hover:bg-blue-400"
+								onButtonClicked={() => {
+									setShippingTrackingNumber('');
+									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
+									setShowShippingModal(true);
+								}}
+							>
+								배송 처리
+							</Button>
+						</>
+					)}
+					{isPreparingStatus && (
+						<>
+							<Button
+								classNames="!bg-green-500 !hover:bg-green-400"
+								onButtonClicked={() => createTracxlogisOrder(selectedDetailItem)}
+								disabled={isCreatingTracxlogis}
+							>
+								{isCreatingTracxlogis ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
+							</Button>
+							<Button
+								classNames="!bg-blue-500 !hover:bg-blue-400"
+								onButtonClicked={() => {
+									setShippingTrackingNumber('');
+									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
+									setShowShippingModal(true);
+								}}
+							>
+								배송 처리
+							</Button>
+						</>
+					)}
 					<Button onButtonClicked={() => openUpdateShipmentModal()}>배송 정보 수정</Button>
 				</div>
 			);
 		},
-		[getAvailableAdminActions],
+		[getAvailableAdminActions, openTrackingUpdateModal, openUpdateShipmentModal, processOrderAction, handlePrepare, isPreparing, createTracxlogisOrder, isCreatingTracxlogis],
 	);
 
-	const openUpdateShipmentModal = () => {
-		setShowUpdateShipmentModal(true);
+	const submitTrackingUpdate = async () => {
+		if (!selectedDetailItem) return;
+		try {
+			await authClient.patch(`/order-items/delivery/tracking`, {
+				orderItemId: selectedDetailItem.orderItemId,
+				trackingNumber: trackingNumberForUpdate,
+				shippingCompany: shippingCompanyForUpdate,
+				shippingCompanyType: shippingCompanyTypeForUpdate,
+			});
+			toast.success('송장 정보가 수정되었습니다.');
+			setShowTrackingUpdateModal(false);
+			setRefreshKey(Date.now().toString());
+			// 모달을 닫지 않고 데이터만 갱신
+			if (selectedDetailItem) {
+				setSelectedDetailItem({
+					...selectedDetailItem,
+					trackingNumber: trackingNumberForUpdate,
+					shippingCompany: shippingCompanyForUpdate,
+					shippingCompanyType: shippingCompanyTypeForUpdate,
+				});
+			}
+		} catch (err) {
+			console.error('[OrderListPage] Failed to update tracking:', err);
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '송장 수정 실패');
+			} else {
+				toast.error('송장 수정 실패');
+			}
+		}
 	};
 
 	const updateShipmentInfo = async () => {
@@ -480,6 +694,256 @@ const OrderListPage = () => {
 		}
 	};
 
+	const handleShippingProcess = async () => {
+		if (!shippingTrackingNumber || !shippingCompanyType) {
+			toast.error('운송장 번호와 택배사 유형을 입력하세요.');
+			return;
+		}
+
+		if (!selectedDetailItem) return;
+
+		try {
+			await authClient.patch(`/order-items/${selectedDetailItem.orderItemId}/shipping`, {
+				trackingNumber: shippingTrackingNumber,
+				shippingCompanyType: shippingCompanyType,
+			});
+			toast.success('배송 처리가 완료되었습니다.');
+			setShowShippingModal(false);
+			setShippingTrackingNumber('');
+			setRefreshKey(Date.now().toString());
+			setShowDetailModal(false);
+		} catch (err) {
+			if (err instanceof AxiosError) {
+				console.error(err.stack);
+				toast.error(err.response?.data?.message || '배송 처리에 실패했습니다.');
+			}
+		}
+	};
+
+
+	const handleBatchShipping = useCallback(() => {
+		setShowShipBatchUploadModal(true);
+	}, []);
+
+	const downloadXlsx = useCallback(async (url: string, params: any, fileName = 'download.xlsx') => {
+		try {
+			const ret = await authClient.get(url, { params, responseType: 'blob' });
+			const blob = new Blob([ret.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+			const downloadUrl = window.URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = downloadUrl;
+			link.download = fileName;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			window.URL.revokeObjectURL(downloadUrl);
+			console.log('[OrderListPage] Excel downloaded:', fileName);
+		} catch (error) {
+			console.error('[OrderListPage] downloadXlsx error:', error);
+			alert('엑셀 다운로드 실패');
+		}
+	}, []);
+
+	const handleShipBatchDownload = useCallback(async () => {
+		if (!selectedCourier) {
+			toast.info('택배사를 선택해주세요.');
+			return;
+		}
+		if (selectedCourier.toLocaleLowerCase() === 'shipnergy') {
+			toast.info('아직 준비되지 않은 서비스 입니다.');
+			return;
+		}
+		await downloadXlsx(`/shipping/batch/${selectedCourier}/excel/template`, {}, `${selectedCourier}_송장일괄등록샘플.xlsx`);
+	}, [downloadXlsx, selectedCourier]);
+
+	const processExcelFile = async (file: File) => {
+		if (selectedCourier === ShippingCompanyType.TRACXLOGIS) {
+			const reader = new FileReader();
+			reader.onload = async (e) => {
+				const data = new Uint8Array(e.target?.result as ArrayBuffer);
+				const workbook = XLSX.read(data, { type: 'array' });
+				const sheetName = workbook.SheetNames[0];
+				const sheet = workbook.Sheets[sheetName];
+				const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as string[][];
+
+				// Extract header and rows
+				const [header, ...rows] = jsonData;
+
+				// 빈 행 필터링 및 유효한 데이터만 추출
+				const validRows = rows.filter((row) => {
+					// 행이 존재하고, 주문번호(mbrRefNo)가 있는 행만 유효한 데이터로 간주
+					if (!row || !Array.isArray(row)) return false;
+					// 헤더에서 '주문번호'의 인덱스 찾기
+					const mbrRefNoIndex = header.findIndex((h) => h?.toString().trim() === '주문번호');
+					if (mbrRefNoIndex === -1) return false;
+					const mbrRefNo = row[mbrRefNoIndex];
+					return mbrRefNo !== null && mbrRefNo !== undefined && String(mbrRefNo).trim() !== '';
+				});
+
+				// Map rows to UpdateOrderItemInvoice objects using header-based mapping
+				const shipInfos: UpdateOrderItemInvoice[] = validRows
+					.map((row) => {
+					const rowObj = header.reduce(
+						(acc, key, index) => {
+							const value = row[index];
+							acc[key?.toString().trim()] = value !== null && value !== undefined ? String(value).trim() : '';
+							return acc;
+						},
+						{} as Record<string, string>,
+					);
+
+					return {
+						// 필수 식별 정보
+						mbrRefNo: rowObj['주문번호'] || '',
+						productType: rowObj['상품유형'] || '',
+						productId: rowObj['상품번호'] || '',
+						// 검증용 (선택)
+						siteOrderDate: normalizeDateString(rowObj['사이트 주문일'] as string) || rowObj['사이트 주문일'] || undefined,
+						// 필수 정보
+						recipientName: rowObj['수취인(가타카나)'] || rowObj['수취인'] || '',
+						recipientHuriName: rowObj['수취인(후리가나)'] || '',
+						address: rowObj['수취인 주소'] || '',
+						zipcode: rowObj['우편번호'] || '',
+						// 송장 정보 (필수)
+						trackingNumber: rowObj['배송사 송장번호'] || '',
+						courier: rowObj['배송사'] || '',
+					};
+					})
+					.filter((info) => {
+						// 필수 필드가 모두 있는 데이터만 포함
+						return info.mbrRefNo && info.productId && info.productType;
+					});
+
+				// Update row count state
+				setExcelRowCount(shipInfos.length);
+
+				setShipInfos(shipInfos);
+
+				console.log('shipInfos: ', shipInfos);
+			};
+			reader.readAsArrayBuffer(file);
+		}
+	};
+
+	const enrollShipInBatch = useCallback(async () => {
+		try {
+			if (shipInfos.length === 0) {
+				toast.error('등록할 송장 정보가 없습니다. Excel 파일에 주문번호, 상품번호, 상품유형이 모두 입력된 데이터가 필요합니다.');
+				return;
+			}
+
+			if (!batchShippingSeller?.sellerId) {
+				toast.error('판매자를 선택해주세요.');
+				return;
+			}
+
+			setIsLoading(true);
+			const response = await authClient.patch('/shipping/batch', shipInfos, {
+				headers: { 'Content-Type': 'application/json' },
+				params: { 
+					companyType: selectedCourier,
+					sellerId: batchShippingSeller.sellerId,
+				},
+			});
+
+			if (response.status === 200) {
+				const data = response.data.data;
+				let successCount = 0;
+				let failCount = 0;
+				for (const d of data) {
+					if (!d.success) {
+						failCount++;
+						toast.warning(d.error);
+					} else {
+						successCount++;
+					}
+				}
+				if (successCount > 0) {
+					toast.success(`송장 일괄 등록이 완료되었습니다. (성공: ${successCount}건${failCount > 0 ? `, 실패: ${failCount}건` : ''})`);
+					// 목록 자동 새로고침
+					setRefreshKey(randomString());
+					// 모달 닫기
+					setShowShipBatchUploadModal(false);
+					// 업로드한 데이터 초기화
+					setShipInfos([]);
+					setBatchShippingSeller(null);
+					setSelectedCourier(null);
+				}
+			} else {
+				toast.error('송장 일괄 등록에 실패했습니다.');
+			}
+		} catch (error) {
+			console.error('Error enrolling products:', error);
+			toast.error(error?.response?.data?.message);
+		} finally {
+			setIsLoading(false);
+		}
+	}, [shipInfos, selectedCourier, batchShippingSeller]);
+
+	const handleRecreateTracking = async () => {
+		if (!recreateTrackingSeller || !recreateTrackingOrderId) {
+			toast.error('판매자와 주문번호를 모두 입력해주세요.');
+			return;
+		}
+
+		if (!recreateTrackingOrderId.trim()) {
+			toast.error('유효한 주문 참조 번호를 입력해주세요.');
+			return;
+		}
+
+		setIsRecreating(true);
+		try {
+			const response = await authClient.post('/shipping/tracxlogis/reissue-tracking', {
+				sellerId: recreateTrackingSeller.sellerId,
+				mbrRefNo: recreateTrackingOrderId.trim(),
+			});
+
+			// 응답 구조: response.data.data.pdf
+			const pdfBase64 = response.data?.data?.pdf || response.data?.pdf;
+			
+			if (pdfBase64) {
+				// PDF 다운로드 - seller 페이지와 동일한 방식 사용
+				const byteCharacters = atob(pdfBase64.replace(/\s/g, ''));
+				const byteNumbers = new Array(byteCharacters.length);
+				for (let i = 0; i < byteCharacters.length; i++) {
+					byteNumbers[i] = byteCharacters.charCodeAt(i);
+				}
+				const byteArray = new Uint8Array(byteNumbers);
+
+				const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+				const downloadUrl = URL.createObjectURL(pdfBlob);
+				const link = document.createElement('a');
+				link.href = downloadUrl;
+				link.download = `송장재생성_${recreateTrackingOrderId}_${Date.now()}.pdf`;
+				document.body.appendChild(link);
+				link.click();
+				link.remove();
+				URL.revokeObjectURL(downloadUrl);
+
+				toast.success('송장이 재생성되었습니다.');
+				
+				// 모달 닫기 전에 데이터 갱신을 위해 refreshKey 업데이트
+				setRefreshKey(Date.now().toString());
+				
+				// 모달 닫기 및 상태 초기화
+				setShowRecreateTrackingModal(false);
+				setRecreateTrackingSeller(null);
+				setRecreateTrackingOrderId('');
+			} else {
+				toast.error('송장 재생성에 실패했습니다. PDF 데이터를 찾을 수 없습니다.');
+			}
+		} catch (error) {
+			console.error('Failed to reissue tracking:', error);
+			if (error instanceof AxiosError) {
+				toast.error(error.response?.data?.message || '송장 재생성 실패');
+			} else {
+				toast.error('송장 재생성 실패');
+			}
+		} finally {
+			setIsRecreating(false);
+		}
+	};
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -509,7 +973,7 @@ const OrderListPage = () => {
 					}}
 				/>
 
-				<GeneralTaskList
+			<GeneralTaskList
 					additionalParams={additionalParams}
 					columns={columnInfosWithTask}
 					fetchDataUrl="/order-items"
@@ -523,7 +987,20 @@ const OrderListPage = () => {
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
 					onDownloadHandled={() => setTriggerDownload(false)}
-				/>
+				>
+					<Button
+						onButtonClicked={() => setShowRecreateTrackingModal(true)}
+						className="bg-blue-600 hover:bg-blue-700 text-white"
+					>
+						송장 재생성
+					</Button>
+					<Button
+						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-pink-500 hover:bg-pink-600 px-2 py-2 whitespace-nowrap"
+						onClick={() => setShowShipBatchUploadModal(true)}
+					>
+						송장 일괄 등록
+					</Button>
+				</GeneralTaskList>
 			</div>
 
 			{showDetailModal && selectedDetailItem && (
@@ -734,6 +1211,229 @@ const OrderListPage = () => {
 					onClose={() => setShowAccountTransferExpireModal(false)}
 					onConfirm={expireAccountTransfer}
 				></ConfirmModal>
+			)}
+
+{showShippingModal && selectedDetailItem && (
+				<Modal
+					title="배송 처리"
+					onClose={() => setShowShippingModal(false)}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사 유형</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyType}
+								onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+							>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option
+										key={type}
+										value={type}
+									>
+										{type}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">운송장 번호</label>
+							<Input
+								value={shippingTrackingNumber}
+								onChange={(value) => setShippingTrackingNumber(value)}
+								placeholder="운송장 번호 입력"
+							/>
+						</div>
+						<div className="flex justify-end gap-2">
+							<Button onButtonClicked={() => setShowShippingModal(false)}>취소</Button>
+							<Button onButtonClicked={handleShippingProcess}>확인</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+						{showShipBatchUploadModal && (
+				<Modal
+					title="송장 일괄 등록"
+					onClose={() => {
+						setShowShipBatchUploadModal(false);
+						setBatchShippingSeller(null);
+						setSelectedCourier(null);
+						setShipInfos([]);
+					}}
+				>
+					<div className="flex gap-2 mb-4">
+						{Object.values(ShippingCompanyType).map((company) => (
+							<button
+								key={company}
+								onClick={() => setSelectedCourier(company)}
+								className={`px-4 py-2 rounded border ${
+									selectedCourier === company ? 'bg-blue-500 text-white border-blue-500' : 'bg-white text-gray-800 border-gray-300'
+								}`}
+							>
+								{company}
+							</button>
+						))}
+					</div>
+
+					{selectedCourier && (
+						<div
+							key={selectedCourier}
+							className="p-4 space-y-4"
+						>
+							<div className="mb-4">
+								<SellerSearchSelect
+									selectedSeller={batchShippingSeller}
+									onSellerChange={(seller) => {
+										setBatchShippingSeller(seller);
+									}}
+									upperLabel="판매자 선택"
+									placeholder="판매자를 선택하세요"
+								/>
+							</div>
+							<IconButton onButtonClicked={handleShipBatchDownload}>
+								<img
+									src={excelIcon}
+									alt="excel"
+									className="size-5"
+								/>
+								샘플 파일 다운로드
+							</IconButton>
+
+							<input
+								type="file"
+								accept=".xlsx,.xls"
+								onChange={(e) => {
+									const file = e.target.files?.[0];
+									if (file) {
+										processExcelFile(file);
+									}
+								}}
+							/>
+
+							<div className="flex justify-between">
+								<Button onButtonClicked={enrollShipInBatch} disabled={isLoading}>
+									{isLoading ? <SpinnerMedium /> : '업로드'}
+								</Button>
+							</div>
+						</div>
+					)}
+				</Modal>
+			)}
+			{showTrackingUpdateModal && selectedDetailItem && (
+				<Modal
+					title="송장 수정"
+					onClose={() => setShowTrackingUpdateModal(false)}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사 유형</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyTypeForUpdate}
+								onChange={(e) => setShippingCompanyTypeForUpdate(e.target.value as ShippingCompanyType)}
+							>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option key={type} value={type}>
+										{type}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={shippingCompanyForUpdate}
+								onChange={(e) => setShippingCompanyForUpdate(e.target.value as ShippingCompany)}
+							>
+								{Object.values(ShippingCompany).map((company) => (
+									<option key={company} value={company}>
+										{company}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">운송장 번호</label>
+							<input
+								type="text"
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={trackingNumberForUpdate}
+								onChange={(e) => setTrackingNumberForUpdate(e.target.value)}
+								placeholder="운송장 번호 입력"
+							/>
+						</div>
+						<div className="flex flex-wrap gap-2 justify-end">
+							<Button
+								onButtonClicked={() => setShowTrackingUpdateModal(false)}
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={submitTrackingUpdate}
+								className="bg-blue-600 hover:bg-blue-700"
+							>
+								수정
+							</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+			{showRecreateTrackingModal && (
+				<Modal
+					title="송장 재생성"
+					onClose={() => {
+						setShowRecreateTrackingModal(false);
+						setRecreateTrackingSeller(null);
+						setRecreateTrackingOrderId('');
+					}}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block mb-1 text-sm font-medium text-gray-700">판매자</label>
+							<SellerSearchSelect
+								selectedSeller={recreateTrackingSeller}
+								onSellerChange={(seller) => {
+									if (seller) {
+										const mapped = {
+											...seller,
+											value: seller.sellerId,
+											name: seller.name,
+										};
+										setRecreateTrackingSeller(mapped);
+									} else {
+										setRecreateTrackingSeller(null);
+									}
+								}}
+							/>
+						</div>
+						<Input
+							label="주문번호"
+							value={recreateTrackingOrderId}
+							onChange={(value) => setRecreateTrackingOrderId(value)}
+							placeholder="예: 123"
+						/>
+						<div className="flex gap-2 justify-end">
+							<Button
+								onButtonClicked={() => {
+									setShowRecreateTrackingModal(false);
+									setRecreateTrackingSeller(null);
+									setRecreateTrackingOrderId('');
+								}}
+								disabled={isRecreating}
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={handleRecreateTracking}
+								disabled={isRecreating}
+								className="bg-blue-600 hover:bg-blue-700"
+							>
+								{isRecreating ? '재생성 중...' : '송장 재생성'}
+							</Button>
+						</div>
+					</div>
+				</Modal>
 			)}
 		</Card>
 	);

@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import SmartImg from '../../../common/SmartImg';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from '../../../utils/file';
+import { uploadCdnImg } from '../../../utils/file';
 import authClient from '../../../apis/auth';
 import Input from '../../../components/Form/Input';
 import Select, { SelectItem } from '../../../components/Form/Select';
@@ -13,6 +13,7 @@ import { VisibilityStatus } from '../../../share/enum/visibility-status.enum';
 import { CustomDatePickerInput } from '../../../components/Form/Datepicker';
 import DatePicker from 'react-datepicker';
 import { IMAGE_MAX_SIZE } from 'constants/IMAGE_MAX_SIZE';
+import { AxiosError, HttpStatusCode } from 'axios';
 
 const sizeInfos: SelectItem[] = [
 	{ name: '작음', data: SizeInfo.SMALL },
@@ -33,8 +34,8 @@ const reviewVisibilityOptions: SelectItem[] = [
 	{ name: '예약', data: VisibilityStatus.RESERVED },
 ];
 
-const ReviewWriteForm = () => {
-	const { orderId, orderItemId } = useParams<{ orderId: string; orderItemId: string }>();
+const ReviewEditor = () => {
+	const { reviewId } = useParams();
 	const navigate = useNavigate();
 
 	const [product, setProduct] = useState<any>(null);
@@ -55,7 +56,43 @@ const ReviewWriteForm = () => {
 	const [reviewStatus, setReviewStatus] = useState<SelectItem>(null);
 	const [reviewVisibilityStatus, setReviewVisibilityStatus] = useState<SelectItem>(null);
 	const [reserveDate, setReserveDate] = useState<Date>(new Date());
+	const [userId, setUserId] = useState<string>('');
+	const [userInfo, setUserInfo] = useState<{ name: string; email: string } | null>(null);
+	const [isLoadingUser, setIsLoadingUser] = useState(false);
 	const MAX_IMAGE_COUNT = 10;
+
+	const fetchReview = async () => {
+		try {
+			const response = await authClient.get(`/reviews/${reviewId}`);
+			const data = response.data.data;
+			const statusCode = response.data.statusCode;
+
+			if (statusCode === HttpStatusCode.Ok) {
+				setReviewerName(data.reviewerName);
+				setReviewerHeight(data.height);
+				setReviewerWeight(data.weight);
+				setContent(data.content);
+				setRating(data.rating);
+				setImageUrls(data.images.map((i) => i.url));
+				setProduct(data.product);
+				setSelectedCombinationId(data.combinationId);
+				setSelectedSizeInfo(sizeInfos.find((sizeInfo) => sizeInfo.data === data.sizeInfo));
+				setReviewStatus(reviewStatusOptions.find((option) => option.data === data.approvalStatus));
+				setReviewVisibilityStatus(reviewVisibilityOptions.find((option) => option.data === data.visibilityStatus));
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e.response?.data?.data);
+			}
+		}
+	};
+
+	useEffect(() => {
+		if (reviewId) {
+			void fetchReview();
+		}
+	}, [reviewId]);
 
 	const validateImageFile = (file: File): { isValid: boolean; error?: string } => {
 		const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/bmp', 'image/tiff', 'image/svg+xml'];
@@ -130,6 +167,32 @@ const ReviewWriteForm = () => {
 		return `${name}${pid ? ` (ProductId: ${pid})` : ''}`;
 	}, [product]);
 
+	const handleUserIdChange = async (value: string) => {
+		setUserId(value);
+		if (!value.trim()) {
+			setUserInfo(null);
+			return;
+		}
+		try {
+			setIsLoadingUser(true);
+			const ret = await authClient.get(`/users/${value}`);
+			const userData = ret.data.data;
+			setUserInfo({
+				name: userData.name,
+				email: userData.email,
+			});
+			// userId에서 찾은 name 값을 reviewerName에 자동 설정
+			setReviewerName(userData.name);
+		} catch (error: any) {
+			setUserInfo(null);
+			if (error.response?.status !== 404) {
+				toast.error('사용자 정보 조회에 실패했습니다.');
+			}
+		} finally {
+			setIsLoadingUser(false);
+		}
+	};
+
 	const handleSubmit = async () => {
 		if (!content.trim()) {
 			toast.error('리뷰 내용을 입력해주세요.');
@@ -147,6 +210,7 @@ const ReviewWriteForm = () => {
 			content,
 			images: imageUrls,
 			reviewerName,
+			userId: userId.trim() || undefined,
 			userBodyInfoRequest: { height: Number(reviewerHeight), weight: Number(reviewerWeight) },
 			sizeInfo: selectedSizeInfo?.data,
 			visibilityStatus: reviewVisibilityStatus?.data,
@@ -213,7 +277,7 @@ const ReviewWriteForm = () => {
 		<Card>
 			<div className="hidden md:block">
 				<div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
-					<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-6">리뷰 작성</h1>
+					<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-6">{reviewId ? '리뷰 수정' : '리뷰 작성'}</h1>
 					<div className="space-y-6">
 						{/* 상품 검색 및 선택 */}
 						<div className="bg-white p-6 rounded-lg shadow-md border">
@@ -313,6 +377,35 @@ const ReviewWriteForm = () => {
 						</div>
 
 						<div className="space-y-6">
+							<div className="bg-white p-6 rounded-lg shadow-md border">
+								<label className="block text-sm font-semibold text-gray-900 mb-3">사용자 정보 (옵션)</label>
+								<div className="space-y-3">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">사용자 ID</label>
+										<input
+											value={userId}
+											onChange={(e) => handleUserIdChange(e.target.value)}
+											onBlur={(e) => handleUserIdChange(e.target.value)}
+											className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+											placeholder="사용자 ID를 입력하세요 (예: USER_123)"
+										/>
+										{isLoadingUser && <p className="text-sm text-gray-500 mt-1">사용자 정보 조회 중...</p>}
+									</div>
+									{userInfo && (
+										<div className="bg-gray-50 p-3 rounded-lg">
+											<p className="text-sm text-gray-700">
+												<strong>고객명:</strong> {userInfo.name}
+											</p>
+											<p className="text-sm text-gray-700">
+												<strong>고객이메일:</strong> {userInfo.email}
+											</p>
+										</div>
+									)}
+									{userId && !userInfo && !isLoadingUser && (
+										<p className="text-sm text-yellow-600">사용자를 찾을 수 없습니다. 사용자 ID를 확인해주세요.</p>
+									)}
+								</div>
+							</div>
 							<div className="bg-white p-6 rounded-lg shadow-md border">
 								<label className="block text-sm font-semibold text-gray-900 mb-3">리뷰어 이름 입력(옵션)</label>
 								<div className="flex gap-2">
@@ -482,4 +575,4 @@ const ReviewWriteForm = () => {
 	);
 };
 
-export default ReviewWriteForm;
+export default ReviewEditor;
