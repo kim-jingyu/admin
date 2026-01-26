@@ -430,8 +430,9 @@ const OrderListPage = () => {
 							{
 								orderItemId,
 								trackingNumber,
-								shippingCompany,
-								shippingCompanyType,
+								// 서버에서 shippingCompany를 shippingCompanyType으로, shippingCompanyType을 shippingCompany로 사용하므로 반대로 전송
+								shippingCompanyType: shippingCompanyType,
+								shippingCompany: shippingCompany,
 							},
 							'재배송 입력이 완료되었습니다.',
 						);
