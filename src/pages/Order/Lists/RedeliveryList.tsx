@@ -45,6 +45,9 @@ const RedeliveryList = () => {
 	const [selectedIds, setSelectedIds] = useState<number[]>([]);
 	const [isSavingOne, setIsSavingOne] = useState(false);
 	const [allRequestedItemIds, setAllRequestedItemIds] = useState<number[]>([]);
+	const [allRequestedItems, setAllRequestedItems] = useState<
+		Array<{ redeliveryItemId: number; orderId?: number; sellerId: number }>
+	>([]);
 	const [isAllRequestedSelected, setIsAllRequestedSelected] = useState(false);
 
 	useEffect(() => {
@@ -250,11 +253,18 @@ const RedeliveryList = () => {
 			};
 			Object.keys(params).forEach((key) => params[key] === undefined && delete params[key]);
 			const res = await authClient.get('/redelivery-items', { params });
-			setAllRequestedItemIds(
-				res.data.data.items.filter((item) => item.status === RedeliveryStatus.REQUESTED).map((item) => item.redeliveryItemId),
+			const items = res.data?.data.items || [];
+			const requested = items.filter((item: any) => item.status === RedeliveryStatus.REQUESTED);
+			setAllRequestedItemIds(requested.map((item: any) => item.redeliveryItemId));
+			setAllRequestedItems(
+				requested.map((item: any) => ({
+					redeliveryItemId: item.redeliveryItemId,
+					orderId: item.orderId,
+					sellerId: item.sellerId,
+				})),
 			);
 			return {
-				items: res.data?.data.items || [],
+				items,
 				page,
 				total: res.data?.data.total || 0,
 			};
@@ -336,8 +346,35 @@ const RedeliveryList = () => {
 
 	const createTracxlogisOrder = async () => {
 		if (!selectedIds || selectedIds.length === 0) {
-			toast.error('배송 처리할 주문 건을 선택해주세요.');
+			toast.warning(
+				'같은 주문·같은 판매자의 재배송 건은 함께 선택하시면 한 장의 송장으로 발행됩니다. 배송 처리할 건을 선택해 주세요.',
+			);
 			return;
+		}
+		// 선택된 재배송 건은 모두 같은 주문에 속해야 함
+		const selectedSet = new Set(selectedIds);
+		const selectedRequested = allRequestedItems.filter((r) => selectedSet.has(r.redeliveryItemId));
+		const uniqueOrderIds = new Set(selectedRequested.map((r) => r.orderId).filter((x): x is number => x != null));
+		if (uniqueOrderIds.size > 1) {
+			toast.error('선택한 재배송 건은 모두 같은 주문에 속해야 합니다. 서로 다른 주문의 건은 한 번에 송장 발행할 수 없습니다.');
+			return;
+		}
+		// 같은 주문·같은 판매자 재배송 건이 전부 선택되었는지 확인 (현재 페이지 기준)
+		for (const sel of selectedRequested) {
+			if (sel.orderId == null) {
+				toast.error('주문 정보가 없는 재배송 건이 있습니다. 재배송 ID: ' + sel.redeliveryItemId);
+				return;
+			}
+			const sameGroup = allRequestedItems.filter(
+				(r) => r.orderId === sel.orderId && r.sellerId === sel.sellerId,
+			);
+			const notSelected = sameGroup.filter((r) => !selectedSet.has(r.redeliveryItemId));
+			if (notSelected.length > 0) {
+				toast.warning(
+					`같은 주문·같은 판매자의 재배송 건이 ${notSelected.length}건 더 있습니다. 함께 선택하시면 한 장의 송장으로 발행됩니다.`,
+				);
+				return;
+			}
 		}
 		if (isSavingOne) return;
 		setIsSavingOne(true);
@@ -367,7 +404,7 @@ const RedeliveryList = () => {
 
 			// sellerId 검증: 동일한 판매자의 재배송 항목만 선택 가능
 			if (sellerIdGroups.size > 1) {
-				toast.warning('동일한 판매자의 재배송 항목만 선택할 수 있습니다.');
+				toast.warning('같은 주문이라도 동일한 판매자의 재배송 항목만 선택할 수 있습니다.');
 				setIsSavingOne(false);
 				return;
 			}
