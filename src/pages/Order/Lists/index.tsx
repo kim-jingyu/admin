@@ -430,7 +430,6 @@ const OrderListPage = () => {
 							{
 								orderItemId,
 								trackingNumber,
-								// 서버에서 shippingCompany를 shippingCompanyType으로, shippingCompanyType을 shippingCompany로 사용하므로 반대로 전송
 								shippingCompanyType: shippingCompanyType,
 								shippingCompany: shippingCompany,
 							},

@@ -212,6 +212,7 @@ export default function ReturnExchangeBasePage({
 			await authClient.patch(`/order-items/${actionType}/reship`, {
 				orderItemId: selectedIds[0],
 				trackingNumber,
+				shippingCompanyType,
 				shippingCompany,
 			});
 			console.log("[ReturnExchangeBasePage] Reship processed for orderItemId:", selectedIds[0]);
@@ -222,7 +223,7 @@ export default function ReturnExchangeBasePage({
 			console.error("[ReturnExchangeBasePage] Failed to process reship:", err);
 			alert("재배송 처리 실패");
 		}
-	}, [actionType, selectedIds, trackingNumber, shippingCompany]);
+	}, [actionType, selectedIds, selectedOrderIds, trackingNumber, shippingCompanyType, shippingCompany]);
 
 	const handleChangeReason = useCallback(() => {
 		if (selectedIds.length !== 1) return alert("하나만 선택하세요.");
@@ -376,6 +377,20 @@ export default function ReturnExchangeBasePage({
 			{showReshipModal && (
 				<Modal title="교환 상품 재배송 입력" onClose={() => setShowReshipModal(false)}>
 					<div className="p-4 space-y-4">
+						<div>
+							<label className="block mb-1 text-sm font-medium">택배사 유형</label>
+							<select
+								className="w-full border p-2 rounded"
+								value={shippingCompanyType}
+								onChange={(e) => setShippingCompanyType(e.target.value as ShippingCompanyType)}
+							>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option key={type} value={type}>
+										{type}
+									</option>
+								))}
+							</select>
+						</div>
 						<div>
 							<label className="block mb-1 text-sm font-medium">운송장 번호</label>
 							<input
