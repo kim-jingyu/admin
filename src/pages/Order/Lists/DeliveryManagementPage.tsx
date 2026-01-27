@@ -340,7 +340,7 @@ const DeliveryManagementPage = () => {
 							{["SHIPPED"].includes(selectedItem.status) && (
 								<Button onButtonClicked={submitTrackingUpdate}>송장 수정</Button>
 							)}
-							{["SHIPPED"].includes(selectedItem.status) && (
+							{["SHIPPED", "DELIVERY_FAILED"].includes(selectedItem.status) && (
 								<Button onButtonClicked={() => forceChangeStatus("DELIVERED")}>배송완료로 강제 변경</Button>
 							)}
 							{["SHIPPED"].includes(selectedItem.status) && (
