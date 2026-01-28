@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAutoResizeTextarea } from 'hooks/useAutoResizeTextarea';
 import { useNavigate, useParams } from 'react-router-dom';
 import authClient from 'apis/auth';
 import Card from 'components/Card';
@@ -57,15 +58,7 @@ const InfluencerProductEditor = () => {
 	const [products, setProducts] = useState([]);
 	const [productSearchTerm, setProductSearchTerm] = useState('');
 	const [imgUrls, setImgUrls] = useState<Array<{ url: string; file?: File }>>([]);
-	const descriptionTextareaRef = useRef<HTMLTextAreaElement>(null);
-
-	useEffect(() => {
-		const el = descriptionTextareaRef.current;
-		if (el) {
-			el.style.height = 'auto';
-			el.style.height = `${el.scrollHeight}px`;
-		}
-	}, [product.description]);
+	const descriptionTextareaRef = useAutoResizeTextarea(product.description);
 
 	const handleFilesSelected = async (files: FileList) => {
 		try {

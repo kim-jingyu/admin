@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useAutoResizeTextarea } from 'hooks/useAutoResizeTextarea';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import PageTitle from '../../../components/Title/Page';
@@ -70,16 +71,7 @@ const PreSaleProductEditorPage = () => {
 	const [page, setPage] = useState(1);
 
 	const [selectedProduct, setSelectedProduct] = useState<ProductSearchResult | null>(null);
-	const scheduledShipmentDateRef = useRef<HTMLTextAreaElement>(null);
-
-	// 배송 예정일 문구 내용에 맞게 높이 자동 조절
-	useEffect(() => {
-		const el = scheduledShipmentDateRef.current;
-		if (el) {
-			el.style.height = 'auto';
-			el.style.height = `${el.scrollHeight}px`;
-		}
-	}, [formData.scheduledShipmentDate]);
+	const scheduledShipmentDateRef = useAutoResizeTextarea(formData.scheduledShipmentDate);
 
 	useEffect(() => {
 		if (isEditMode) {
