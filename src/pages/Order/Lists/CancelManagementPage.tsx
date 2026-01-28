@@ -13,8 +13,10 @@ import { randomString } from 'utils/math';
 import Checkbox from 'components/Form/Checkbox';
 import { ShippingCompanyType } from 'common/constant';
 import Input from '../../../components/Form/Input';
-import { isYesterday } from '../../../utils/date';
+import { is2DaysAfter } from '../../../utils/date';
 import { toast } from 'react-toastify';
+import { AxiosError, HttpStatusCode } from 'axios';
+import { PaymentMethodEn } from '../../../share/enum/payment-method.enum';
 
 const CancelManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
@@ -191,10 +193,22 @@ const CancelManagementPage = () => {
 				return {
 					...common,
 					message: '선택된 주문에 대해 취소 완료 처리를 진행합니다.',
-					onConfirm: () => {
+					onConfirm: async () => {
 						setGuideType(null);
 						setRefundAmount(null);
-						setShowRefundAmountModal(true);
+
+						switch (selectedDetailItem.order.paymentMethod) {
+							case PaymentMethodEn.BANK_TRANSFER: {
+								await handleOpenRefundComplete();
+								break;
+							}
+							case PaymentMethodEn.CREDIT_CARD: {
+								setShowRefundAmountModal(true);
+								break;
+							}
+							default:
+								break;
+						}
 					},
 				};
 		}
@@ -214,34 +228,39 @@ const CancelManagementPage = () => {
 	}, [selectedOrderId]);
 
 	const handleOpenRefundComplete = useCallback(async () => {
-		if (!selectedOrderId) return alert('주문을 선택하세요.');
-		if (isYesterday(new Date(selectedDetailItem.createdAt))) {
-			return toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
+		if (!selectedOrderId) {
+			toast.error('주문을 선택하세요.');
+			return;
 		}
-		if (!refundAmount || isNaN(Number(refundAmount)) || Number(refundAmount) <= 0) {
-			return toast.error('유효한 취소 금액을 입력하세요.');
+
+		if (!is2DaysAfter(new Date(selectedDetailItem.createdAt))) {
+			toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
+			return;
 		}
-		if (!window.confirm('취소 완료 처리하시겠습니까?')) return;
+
+		if (selectedDetailItem.order.paymentMethod === 'CREDIT_CARD' && (!refundAmount || isNaN(Number(refundAmount)) || Number(refundAmount) <= 0)) {
+			toast.error('유효한 취소 금액을 입력하세요.');
+			return;
+		}
+
 		try {
-			await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-complete`, {
+			const response = await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-complete`, {
 				orderItemId: selectedOrderId,
 				refundAmount: Number(refundAmount),
 			});
-			alert('취소 완료 처리됨');
+
+			if (response.status === HttpStatusCode.Ok) {
+				toast.success('취소 완료 처리됨');
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				toast.error(e.response.data.message);
+			}
+		} finally {
 			setRefreshKey(randomString());
 			setShowRefundAmountModal(false);
-		} catch (err) {
-			let message = '';
-			const status = err.response?.status;
-			console.error('[CancelManagementPage] Failed to complete refund:', err);
-			if (status === 500) {
-				message = '취소 처리 중 오류가 발생했습니다.';
-			} else if (status === 404) {
-				message = '이미 처리된 상품이거나 존재하지 않는 상품입니다.';
-			}
-			alert(message);
 		}
-	}, [refundAmount, selectedOrderId, selectedDetailItem?.createdAt]);
+	}, [refundAmount, selectedOrderId, selectedDetailItem?.createdAt, selectedDetailItem?.order?.paymentMethod]);
 
 	const handleOpenChangeReason = useCallback(() => {
 		if (!selectedOrderId) return alert('주문을 선택하세요.');
