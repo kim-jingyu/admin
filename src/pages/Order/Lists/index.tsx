@@ -102,6 +102,13 @@ const OrderListPage = () => {
 	const [recreateTrackingSeller, setRecreateTrackingSeller] = useState<any | null>(null);
 	const [recreateTrackingOrderId, setRecreateTrackingOrderId] = useState('');
 	const [isRecreating, setIsRecreating] = useState(false);
+	const [showRedeliveryQuantityModal, setShowRedeliveryQuantityModal] = useState(false);
+	const [redeliveryQuantity, setRedeliveryQuantity] = useState<number>(1);
+	const [pendingRedeliveryOrderItemId, setPendingRedeliveryOrderItemId] = useState<number | null>(null);
+	const [pendingRedeliveryUserId, setPendingRedeliveryUserId] = useState<string | null>(null);
+	const [showDeliveryCompleteConfirmModal, setShowDeliveryCompleteConfirmModal] = useState(false);
+	const [deliveryCompleteConfirmText, setDeliveryCompleteConfirmText] = useState('');
+	const [pendingDeliveryCompleteOrderItemId, setPendingDeliveryCompleteOrderItemId] = useState<number | null>(null);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -222,7 +229,7 @@ const OrderListPage = () => {
 		[OrderItemStatus.EXCHANGE_CHANGE_REASON]: [],
 		[OrderItemStatus.EXCHANGE_WITHDRAW]: [],
 		[OrderItemStatus.EXCHANGE_REDELIVERY]: [OrderItemStatus.EXCHANGE_WITHDRAW],
-		[OrderItemStatus.DELIVERY_FAILED]: [],
+		[OrderItemStatus.DELIVERY_FAILED]: [OrderItemStatus.DELIVERED],
 		[OrderItemStatus.GET_SHIPPING_HISTORY]: [],
 		[OrderItemStatus.REDELIVERY]: [],
 	};
@@ -257,7 +264,7 @@ const OrderListPage = () => {
 		}
 	};
 
-	const requestRedelivery = async (orderItemId: number, userId: string) => {
+	const requestRedelivery = async (orderItemId: number, userId: string, quantity?: number) => {
 		const request: RedeliveryRequest = {
 			orderItemId,
 			productId: selectedDetailItem?.product?.id,
@@ -271,12 +278,67 @@ const OrderListPage = () => {
 			shippingAddress: selectedDetailItem.shippingAddress,
 			shippingAddressDetail: selectedDetailItem.shippingAddressDetail,
 			shippingAddressZipCode: selectedDetailItem.shippingAddressZipCode,
-			quantity: selectedDetailItem.quantity,
+			quantity: quantity ?? selectedDetailItem.quantity,
 			shippingCompanyType: selectedDetailItem.shippingCompanyType as ShippingCompanyType,
 		};
 
 		const response = await authClient.post('/redelivery-items', request);
 		if (response.status === 201) toast.success('재배송 처리되었습니다.');
+		setRefreshKey(Date.now().toString());
+		setShowRedeliveryQuantityModal(false);
+		setPendingRedeliveryOrderItemId(null);
+		setPendingRedeliveryUserId(null);
+	};
+
+	const openRedeliveryQuantityModal = (orderItemId: number, userId: string) => {
+		setPendingRedeliveryOrderItemId(orderItemId);
+		setPendingRedeliveryUserId(userId);
+		setRedeliveryQuantity(1);
+		setShowRedeliveryQuantityModal(true);
+	};
+
+	const submitRedeliveryQuantity = async () => {
+		if (!pendingRedeliveryOrderItemId || !pendingRedeliveryUserId) return;
+		if (redeliveryQuantity <= 0) {
+			toast.error('재배송 수량은 1개 이상이어야 합니다.');
+			return;
+		}
+		if (selectedDetailItem && redeliveryQuantity > selectedDetailItem.quantity) {
+			toast.error(`재배송 수량은 주문 수량(${selectedDetailItem.quantity}개)을 초과할 수 없습니다.`);
+			return;
+		}
+		await requestRedelivery(pendingRedeliveryOrderItemId, pendingRedeliveryUserId, redeliveryQuantity);
+	};
+
+	const openDeliveryCompleteConfirmModal = (orderItemId: number) => {
+		setPendingDeliveryCompleteOrderItemId(orderItemId);
+		setDeliveryCompleteConfirmText('');
+		setShowDeliveryCompleteConfirmModal(true);
+	};
+
+	const submitDeliveryComplete = async () => {
+		if (!pendingDeliveryCompleteOrderItemId) return;
+		if (!deliveryCompleteConfirmText.trim()) {
+			toast.error('배송 완료 확인 텍스트를 입력해주세요.');
+			return;
+		}
+		try {
+			await authClient.patch('/order-items/mark-delivered', {
+				orderItemIds: [pendingDeliveryCompleteOrderItemId],
+			});
+			toast.success('배송 완료 처리되었습니다.');
+			setRefreshKey(Date.now().toString());
+			setShowDeliveryCompleteConfirmModal(false);
+			setPendingDeliveryCompleteOrderItemId(null);
+			setDeliveryCompleteConfirmText('');
+		} catch (err) {
+			console.error('[OrderListPage] Failed to mark delivered:', err);
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '배송 완료 처리 실패');
+			} else {
+				toast.error('배송 완료 처리 실패');
+			}
+		}
 	};
 
 	const handleAdminAction = useCallback(
@@ -284,7 +346,7 @@ const OrderListPage = () => {
 			try {
 				switch (action) {
 					case OrderItemStatus.REDELIVERY:
-						await requestRedelivery(orderItemId, userId);
+						openRedeliveryQuantityModal(orderItemId, userId);
 						break;
 
 					case OrderItemStatus.CANCEL_REQUESTED:
@@ -368,8 +430,8 @@ const OrderListPage = () => {
 							{
 								orderItemId,
 								trackingNumber,
-								shippingCompany,
-								shippingCompanyType,
+								shippingCompanyType: shippingCompanyType,
+								shippingCompany: shippingCompany,
 							},
 							'재배송 입력이 완료되었습니다.',
 						);
@@ -378,6 +440,12 @@ const OrderListPage = () => {
 
 					case OrderItemStatus.GET_SHIPPING_HISTORY: {
 						await retrieveShippingHistory(orderItemId);
+						break;
+					}
+
+					case OrderItemStatus.DELIVERED: {
+						// DELIVERY_FAILED 상태에서 배송 완료로 변경
+						openDeliveryCompleteConfirmModal(orderItemId);
 						break;
 					}
 
@@ -1430,6 +1498,113 @@ const OrderListPage = () => {
 								className="bg-blue-600 hover:bg-blue-700"
 							>
 								{isRecreating ? '재생성 중...' : '송장 재생성'}
+							</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+			{showRedeliveryQuantityModal && selectedDetailItem && (
+				<Modal
+					title="재배송 수량 선택"
+					onClose={() => {
+						setShowRedeliveryQuantityModal(false);
+						setPendingRedeliveryOrderItemId(null);
+						setPendingRedeliveryUserId(null);
+						setRedeliveryQuantity(1);
+					}}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<label className="block mb-1 text-sm font-medium text-gray-700">
+								재배송 수량 (최대: {selectedDetailItem.quantity}개)
+							</label>
+							<input
+								type="number"
+								min="1"
+								max={selectedDetailItem.quantity}
+								value={redeliveryQuantity}
+								onChange={(e) => {
+									const value = parseInt(e.target.value, 10);
+									if (!isNaN(value) && value >= 1 && value <= selectedDetailItem.quantity) {
+										setRedeliveryQuantity(value);
+									} else if (e.target.value === '') {
+										setRedeliveryQuantity(1);
+									}
+								}}
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								placeholder="재배송 수량을 입력하세요"
+							/>
+							<p className="mt-1 text-xs text-gray-500">
+								주문 수량: {selectedDetailItem.quantity}개 중 {redeliveryQuantity}개 재배송
+							</p>
+						</div>
+						<div className="flex gap-2 justify-end">
+							<Button
+								onButtonClicked={() => {
+									setShowRedeliveryQuantityModal(false);
+									setPendingRedeliveryOrderItemId(null);
+									setPendingRedeliveryUserId(null);
+									setRedeliveryQuantity(1);
+								}}
+								className="bg-gray-500 hover:bg-gray-600"
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={submitRedeliveryQuantity}
+								className="bg-blue-600 hover:bg-blue-700"
+							>
+								재배송 처리
+							</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+			{showDeliveryCompleteConfirmModal && selectedDetailItem && (
+				<Modal
+					title="배송 완료 확인"
+					onClose={() => {
+						setShowDeliveryCompleteConfirmModal(false);
+						setPendingDeliveryCompleteOrderItemId(null);
+						setDeliveryCompleteConfirmText('');
+					}}
+				>
+					<div className="p-4 space-y-4">
+						<div>
+							<p className="mb-2 text-sm text-gray-700">
+								배송 실패 상태의 주문 아이템을 배송 완료로 변경합니다.
+							</p>
+							<label className="block mb-1 text-sm font-medium text-gray-700">
+								배송 완료 확인 텍스트 <span className="text-red-500">*</span>
+							</label>
+							<input
+								type="text"
+								value={deliveryCompleteConfirmText}
+								onChange={(e) => setDeliveryCompleteConfirmText(e.target.value)}
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								placeholder="예: 배송 완료로 변경합니다"
+							/>
+							<p className="mt-1 text-xs text-gray-500">
+								배송 완료로 변경하는 것이 맞는지 확인하는 텍스트를 입력해주세요.
+							</p>
+						</div>
+						<div className="flex gap-2 justify-end">
+							<Button
+								onButtonClicked={() => {
+									setShowDeliveryCompleteConfirmModal(false);
+									setPendingDeliveryCompleteOrderItemId(null);
+									setDeliveryCompleteConfirmText('');
+								}}
+								className="bg-gray-500 hover:bg-gray-600"
+							>
+								취소
+							</Button>
+							<Button
+								onButtonClicked={submitDeliveryComplete}
+								className="bg-blue-600 hover:bg-blue-700"
+								disabled={!deliveryCompleteConfirmText.trim()}
+							>
+								배송 완료 처리
 							</Button>
 						</div>
 					</div>
