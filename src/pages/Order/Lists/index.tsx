@@ -76,7 +76,8 @@ const OrderListPage = () => {
 	const [pendingAction, setPendingAction] = useState<OrderItemStatus>();
 	const [showAccountTransferCompleteModal, setShowAccountTransferCompleteModal] = useState(false);
 	const [showAccountTransferExpireModal, setShowAccountTransferExpireModal] = useState(false);
-
+	const [showKonbiniTransferCompleteModal, setShowKonbiniTransferCompleteModal] = useState(false);
+	const [showKonbiniTransferExpireModal, setShowKonbiniTransferExpireModal] = useState(false);
 	const [showShippingModal, setShowShippingModal] = useState(false);
 	const [shippingTrackingNumber, setShippingTrackingNumber] = useState('');
 	const [isPreparing, setIsPreparing] = useState(false);
@@ -231,6 +232,9 @@ const OrderListPage = () => {
 		[OrderItemStatus.DELIVERY_FAILED]: [OrderItemStatus.DELIVERED],
 		[OrderItemStatus.GET_SHIPPING_HISTORY]: [],
 		[OrderItemStatus.REDELIVERY]: [],
+		[OrderItemStatus.KONBINI_PREPARING]: [OrderItemStatus.KONBINI_COMPLETED, OrderItemStatus.KONBINI_EXPIRED],
+		[OrderItemStatus.KONBINI_EXPIRED]: [OrderItemStatus.KONBINI_COMPLETED],
+		[OrderItemStatus.KONBINI_COMPLETED]: [],
 	};
 
 	const getAvailableAdminActions = useCallback((status: OrderItemStatus): OrderItemStatus[] => statusActionMap[status] ?? [], [statusActionMap]);
@@ -417,6 +421,14 @@ const OrderListPage = () => {
 
 					case OrderItemStatus.PAYMENT_EXPIRED:
 						setShowAccountTransferExpireModal(true);
+						break;
+
+					case OrderItemStatus.KONBINI_COMPLETED:
+						setShowKonbiniTransferCompleteModal(true);
+						break;
+
+					case OrderItemStatus.KONBINI_EXPIRED:
+						setShowKonbiniTransferExpireModal(true);
 						break;
 
 					case OrderItemStatus.EXCHANGE_REDELIVERY: {
@@ -768,6 +780,44 @@ const OrderListPage = () => {
 			}
 		} finally {
 			setShowAccountTransferExpireModal(false);
+			setRefreshKey(_.uniqueId());
+			setSelectedDetailItem(null);
+		}
+	};
+
+	const completeKonbiniTransfer = async () => {
+		try {
+			const response = await authClient.patch(`/orders/${selectedDetailItem.order.orderId}/complete-konbini-transfer`, {
+				itemStatuses: [OrderItemStatus.KONBINI_PREPARING, OrderItemStatus.KONBINI_EXPIRED],
+			});
+			if (response.status === HttpStatusCode.Ok) {
+				toast.info('편의점 결제 완료되었습니다.');
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e.response?.data?.message);
+			}
+		} finally {
+			setShowKonbiniTransferCompleteModal(false);
+			setRefreshKey(_.uniqueId());
+			setSelectedDetailItem(null);
+		}
+	};
+
+	const expireKonbiniTransfer = async () => {
+		try {
+			const response = await authClient.patch(`/orders/${selectedDetailItem.order.orderId}/expire-konbini-transfer`);
+			if (response.status === HttpStatusCode.Ok) {
+				toast.info('편의점 결제 만료 상태로 변경되었습니다.');
+			}
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				console.error(e.stack);
+				toast.error(e.response?.data?.message);
+			}
+		} finally {
+			setShowKonbiniTransferExpireModal(false);
 			setRefreshKey(_.uniqueId());
 			setSelectedDetailItem(null);
 		}
@@ -1288,6 +1338,22 @@ const OrderListPage = () => {
 					phrase={`${selectedDetailItem?.order?.orderId}번 전체 주문에 대한 계좌이체 만료 확인`}
 					onClose={() => setShowAccountTransferExpireModal(false)}
 					onConfirm={expireAccountTransfer}
+				></ConfirmModal>
+			)}
+
+			{showKonbiniTransferCompleteModal && (
+				<ConfirmModal
+					phrase={`${selectedDetailItem?.order?.orderId}번 전체 주문에 대한 편의점 결제 확인`}
+					onClose={() => setShowKonbiniTransferCompleteModal(false)}
+					onConfirm={completeKonbiniTransfer}
+				></ConfirmModal>
+			)}
+
+			{showKonbiniTransferExpireModal && (
+				<ConfirmModal
+					phrase={`${selectedDetailItem?.order?.orderId}번 전체 주문에 대한 편의점 결제 만료 확인`}
+					onClose={() => setShowKonbiniTransferExpireModal(false)}
+					onConfirm={expireKonbiniTransfer}
 				></ConfirmModal>
 			)}
 
