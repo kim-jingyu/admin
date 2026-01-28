@@ -346,6 +346,11 @@ export const redeliveryColumns: Column[] = [
 		visible: true,
 	},
 	{
+		field: 'orderId',
+		label: '주문 ID',
+		visible: true,
+	},
+	{
 		field: 'product.name',
 		label: '상품명',
 		visible: true,
