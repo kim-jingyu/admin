@@ -1,4 +1,4 @@
-import { isSameDay, subDays } from 'date-fns';
+import { addDays } from 'date-fns';
 
 export const formatYearMonth = (date: Date | undefined) => {
 	if (!date) return '';
@@ -7,10 +7,8 @@ export const formatYearMonth = (date: Date | undefined) => {
 	return `${year}-${month}`;
 };
 
-export const isYesterday = (targetDate: Date) => {
-	const today = new Date();
-	const yesterday = subDays(today, 1);
-	return isSameDay(targetDate, yesterday);
+export const is2DaysAfter = (targetDate: Date) => {
+	return addDays(targetDate, 2) < new Date();
 };
 
 export const toDateInputValue = (date?: Date | null): string => {
