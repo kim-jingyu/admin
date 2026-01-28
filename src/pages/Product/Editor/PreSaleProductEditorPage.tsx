@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import PageTitle from '../../../components/Title/Page';
@@ -70,6 +70,16 @@ const PreSaleProductEditorPage = () => {
 	const [page, setPage] = useState(1);
 
 	const [selectedProduct, setSelectedProduct] = useState<ProductSearchResult | null>(null);
+	const scheduledShipmentDateRef = useRef<HTMLTextAreaElement>(null);
+
+	// 배송 예정일 문구 내용에 맞게 높이 자동 조절
+	useEffect(() => {
+		const el = scheduledShipmentDateRef.current;
+		if (el) {
+			el.style.height = 'auto';
+			el.style.height = `${el.scrollHeight}px`;
+		}
+	}, [formData.scheduledShipmentDate]);
 
 	useEffect(() => {
 		if (isEditMode) {
@@ -155,7 +165,7 @@ const PreSaleProductEditorPage = () => {
 		setQuery('');
 	};
 
-	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+	const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 		const { name, value } = e.target;
 		setFormData((prev) => ({ ...prev, [name]: value }));
 	};
@@ -454,14 +464,15 @@ const PreSaleProductEditorPage = () => {
 						>
 							배송 예정일 (문구) <span className="text-red-500">*</span>
 						</label>
-						<input
-							type="text"
+						<textarea
+							ref={scheduledShipmentDateRef}
 							id="scheduledShipmentDate"
 							name="scheduledShipmentDate"
 							value={formData.scheduledShipmentDate}
 							onChange={handleChange}
 							required
-							className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+							rows={1}
+							className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none resize-none overflow-hidden"
 							placeholder="예) 12월 25일부터 순차 배송"
 						/>
 					</div>
