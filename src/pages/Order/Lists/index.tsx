@@ -14,7 +14,7 @@ import { toast } from 'react-toastify';
 import { ShippingCompany, ShippingCompanyType } from 'common/constant';
 import { useProductParams } from 'contexts/ProductParamContext';
 import { SellerSearchSelect } from 'components/Search/seller-search';
-import Input from '../../../components/Form/Input';
+import Input, { InputFormat } from '../../../components/Form/Input';
 import Button from '../../../components/Form/Button';
 import { normalizeDateString } from '../../../utils/date';
 import { RedeliveryRequest } from '../../../share/dto/redelivery/redelivery.request';
@@ -109,6 +109,9 @@ const OrderListPage = () => {
 	const [showDeliveryCompleteConfirmModal, setShowDeliveryCompleteConfirmModal] = useState(false);
 	const [deliveryCompleteConfirmText, setDeliveryCompleteConfirmText] = useState('');
 	const [pendingDeliveryCompleteOrderItemId, setPendingDeliveryCompleteOrderItemId] = useState<number | null>(null);
+	const [showOrderCancelRequestModal, setShowOrderCancelRequestModal] = useState(false);
+	const [orderIdForCancelRequest, setOrderIdForCancelRequest] = useState<string>('');
+	const [isSubmittingOrderCancelRequest, setIsSubmittingOrderCancelRequest] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -189,8 +192,9 @@ const OrderListPage = () => {
 	);
 
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
-		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
-		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED, OrderItemStatus.PAID],
+		[OrderItemStatus.PAID]: [],
+		[OrderItemStatus.PREPARING]: [OrderItemStatus.PAID],
+		
 		[OrderItemStatus.DELIVERED]: [
 			OrderItemStatus.RETURN_REQUESTED,
 			OrderItemStatus.EXCHANGE_REQUESTED,
@@ -344,6 +348,36 @@ const OrderListPage = () => {
 		}
 	};
 
+	const submitOrderCancelRequest = async () => {
+		const orderId = orderIdForCancelRequest.trim() ? Number(orderIdForCancelRequest) : NaN;
+		if (!Number.isInteger(orderId) || orderId <= 0) {
+			toast.error('유효한 주문 ID를 입력해주세요.');
+			return;
+		}
+		setIsSubmittingOrderCancelRequest(true);
+		try {
+			const res = await authClient.patch<{ data?: { updatedCount?: number }; updatedCount?: number }>('/order-items/cancel/request-by-order', {
+				orderId,
+			});
+			const payload = res.data?.data ?? res.data;
+			const updatedCount = (payload && typeof payload === 'object' && 'updatedCount' in payload ? payload.updatedCount : 0) ?? 0;
+			toast.success(`해당 주문의 주문상품 ${updatedCount}건이 취소요청 상태로 변경되었습니다.`);
+			setShowOrderCancelRequestModal(false);
+			setOrderIdForCancelRequest('');
+			setRefreshKey(Date.now().toString());
+			navigate('/order/cancel');
+		} catch (err) {
+			console.error('[OrderListPage] Failed to request cancel by order:', err);
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '주문 단위 취소요청 처리 실패');
+			} else {
+				toast.error('주문 단위 취소요청 처리 실패');
+			}
+		} finally {
+			setIsSubmittingOrderCancelRequest(false);
+		}
+	};
+
 	const handleAdminAction = useCallback(
 		async (action: OrderItemStatus, orderItemId: number, userId: string) => {
 			try {
@@ -353,7 +387,7 @@ const OrderListPage = () => {
 						break;
 
 					case OrderItemStatus.CANCEL_REQUESTED:
-						//await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
+						await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
 						navigate('/order/cancel');
 						break;
 
@@ -624,7 +658,9 @@ const OrderListPage = () => {
 			const showTrackingUpdate = selectedDetailItem.status === 'PREPARING' || selectedDetailItem.status === 'SHIPPED';
 			const isPaid = selectedDetailItem.status === OrderItemStatus.PAID;
 			const isPreparingStatus = selectedDetailItem.status === OrderItemStatus.PREPARING;
-			if (actions.length === 0 && !showTrackingUpdate) {
+			const hasAnyAction =
+				actions.length > 0 || showTrackingUpdate || isPaid || isPreparingStatus;
+			if (!hasAnyAction) {
 				return null;
 			}
 
@@ -1128,6 +1164,15 @@ const OrderListPage = () => {
 					>
 						송장 일괄 등록
 					</Button>
+					<Button
+						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600 px-2 py-2 whitespace-nowrap"
+						onButtonClicked={() => {
+							setOrderIdForCancelRequest('');
+							setShowOrderCancelRequestModal(true);
+						}}
+					>
+						주문 단위 취소요청
+					</Button>
 				</GeneralTaskList>
 			</div>
 
@@ -1250,6 +1295,39 @@ const OrderListPage = () => {
 						>
 							확인
 						</button>
+					</div>
+				</Modal>
+			)}
+			{showOrderCancelRequestModal && (
+				<Modal
+					title="주문 단위 취소요청"
+					onClose={() => !isSubmittingOrderCancelRequest && setShowOrderCancelRequestModal(false)}
+				>
+					<div className="p-4 space-y-4">
+						<p className="text-sm text-gray-600">
+							취소요청할 주문 ID를 입력하세요. 해당 주문의 <strong>모든 주문상품이 결제완료(PAID) 또는 배송대기(PREPARING)</strong>일 때만 전체가 취소요청 상태로 변경됩니다. 하나라도 결제완료 또는 배송대기가 아니면 처리되지 않습니다.
+						</p>
+						<Input
+							label="주문 ID"
+							format={InputFormat.NUMBER}
+							value={orderIdForCancelRequest}
+							onChange={(value) => setOrderIdForCancelRequest(value)}
+							placeholder="예: 1001"
+						/>
+						<div className="flex gap-2">
+							<Button
+								onButtonClicked={submitOrderCancelRequest}
+								disabled={isSubmittingOrderCancelRequest || !orderIdForCancelRequest.trim()}
+							>
+								{isSubmittingOrderCancelRequest ? <SpinnerMedium /> : '취소요청'}
+							</Button>
+							<Button
+								onButtonClicked={() => setShowOrderCancelRequestModal(false)}
+								disabled={isSubmittingOrderCancelRequest}
+							>
+								닫기
+							</Button>
+						</div>
 					</div>
 				</Modal>
 			)}
