@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import authClient from 'apis/auth';
 import Card from 'components/Card';
@@ -57,6 +57,15 @@ const InfluencerProductEditor = () => {
 	const [products, setProducts] = useState([]);
 	const [productSearchTerm, setProductSearchTerm] = useState('');
 	const [imgUrls, setImgUrls] = useState<Array<{ url: string; file?: File }>>([]);
+	const descriptionTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+	useEffect(() => {
+		const el = descriptionTextareaRef.current;
+		if (el) {
+			el.style.height = 'auto';
+			el.style.height = `${el.scrollHeight}px`;
+		}
+	}, [product.description]);
 
 	const handleFilesSelected = async (files: FileList) => {
 		try {
@@ -632,24 +641,24 @@ const InfluencerProductEditor = () => {
 							</div>
 							{/* 설명 */}
 							<div className="space-y-2">
-								<div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-									<label className="block text-sm font-medium text-gray-700">설명</label>
-									<span className="text-xs text-pink-500 font-bold">
-										*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)
-									</span>
-								</div>
-
+								<label className="block text-sm font-medium text-gray-700">설명</label>
 								<textarea
+									ref={descriptionTextareaRef}
 									name="description"
-									value={product.description}
+									value={product.description ?? ''}
 									onChange={handleChange}
-									// required
-									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-32"
+									rows={1}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 resize-none overflow-hidden"
 								/>
 							</div>
 							{/* Contents */}
 							<div className="space-y-2">
-								<label className="block text-sm font-medium text-gray-700">Contents</label>
+								<div className="flex items-center gap-2 flex-wrap">
+									<label className="block text-sm font-medium text-gray-700">Contents</label>
+									<span className="text-xs text-pink-500 font-bold">
+										*인플루언서 스냅샷 이미지 사이즈 1080 × 1350 (3:4, 4:5 비율 유지)
+									</span>
+								</div>
 								<QuillEditorWithImageUploader
 									placeholder="Enter product details..."
 									initialContents={product.contents}
