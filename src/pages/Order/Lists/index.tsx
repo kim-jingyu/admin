@@ -996,7 +996,7 @@ const OrderListPage = () => {
 					</Button>
 					<Button
 						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-pink-500 hover:bg-pink-600 px-2 py-2 whitespace-nowrap"
-						onClick={() => setShowShipBatchUploadModal(true)}
+						onButtonClicked={() => setShowShipBatchUploadModal(true)}
 					>
 						송장 일괄 등록
 					</Button>
