@@ -1,5 +1,4 @@
 import papagoIcon from 'assets/logo/papago.png';
-import QuillMadeArticle from 'components/Article/QuillMade';
 import IconButton from 'components/Form/Button/Icon';
 import _ from 'lodash';
 import React from 'react';
@@ -25,8 +24,10 @@ const ShortFieldViewer = ({ field, value, withPapago = false, label }: ShortFiel
 					<div className="relative px-2 py-1.5 flex justify-between items-center">
 						{
 							<>
-								<div className="w-full">
-									<QuillMadeArticle htmlText={value}></QuillMadeArticle>
+								<div className="w-full min-w-0">
+									<div className="overflow-auto text-sm" style={{ whiteSpace: 'pre-wrap' }}>
+										{value}
+									</div>
 								</div>
 								{withPapago && (
 									<div className="absolute top-[4px] right-[6px]">
