@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import authClient from 'apis/auth';
@@ -9,25 +9,48 @@ import { toast } from 'react-toastify';
 import { URI } from 'common/path';
 import { ShapeImagePreview } from 'utils/components/shape-profile-preview';
 import { fileSizeCheck } from 'utils/file';
+import { SellerStatus } from '../../../share/enum/seller-status.enum';
+
+interface Profile {
+	name: string;
+	nameEn: string;
+	businessLicense: string;
+	description: string;
+	logoUrl: string;
+	imageUrl: string;
+	businessNumber: string;
+	representativeName: string;
+	businessAddress: string;
+	businessPhone: string;
+	email: string;
+	bankName: string;
+	bankAccount: string;
+	bankHolder: string;
+	status: SellerStatus;
+	isActive: boolean;
+}
+
+const INITIAL_PROFILE = {
+	name: '',
+	nameEn: '',
+	businessLicense: '',
+	description: '',
+	logoUrl: '',
+	imageUrl: '',
+	businessNumber: '',
+	representativeName: '',
+	businessAddress: '',
+	businessPhone: '',
+	email: '',
+	bankName: '',
+	bankAccount: '',
+	bankHolder: '',
+	status: SellerStatus.ACTIVE,
+	isActive: true,
+};
 
 const EditSellerProfile = () => {
-	const [profile, setProfile] = useState({
-		name: '',
-		nameEn: '',
-		businessLicense: '',
-		description: '',
-		logoUrl: '',
-		imageUrl: '',
-		businessNumber: '',
-		representativeName: '',
-		businessAddress: '',
-		businessPhone: '',
-		email: '',
-		bankName: '',
-		bankAccount: '',
-		bankHolder: '',
-		status: 'ACTIVE',
-	});
+	const [profile, setProfile] = useState<Profile>(INITIAL_PROFILE);
 	const navigate = useNavigate();
 	const { sellerId } = useParams();
 	const isEditMode = !!sellerId;
@@ -46,7 +69,8 @@ const EditSellerProfile = () => {
 	}, [isEditMode, sellerId]);
 
 	const handleChange = (e) => {
-		setProfile({ ...profile, [e.target.name]: e.target.value });
+		const { name, value } = e.target;
+		setProfile({ ...profile, [name]: name === 'isActive' ? value === 'true' : value });
 	};
 
 	const uploadImage = async (file) => {
@@ -297,6 +321,18 @@ const EditSellerProfile = () => {
 								<option value="REJECTED">승인거절</option>
 								<option value="PENDING">승인대기</option>
 								<option value="BLIND">숨김</option>
+							</select>
+						</div>
+						<div className="space-y-2">
+							<label className="block text-sm font-medium text-gray-700">활성화 여부</label>
+							<select
+								name="isActive"
+								value={String(profile.isActive)}
+								onChange={handleChange}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+							>
+								<option value="true">활성화</option>
+								<option value="false">비활성화</option>
 							</select>
 						</div>
 					</div>
