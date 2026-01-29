@@ -3,6 +3,7 @@ import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { Collaboration } from 'enum/collaboration';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAutoResizeTextarea } from 'hooks/useAutoResizeTextarea';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Select from 'react-select';
@@ -56,6 +57,7 @@ export const InfluencerPreSaleProductEditor = () => {
 	const [form, setForm] = useState<PreSaleProduct>(defaultPreSaleProduct);
 	const [selectedProductSnapshot, setSelectedProductSnapshot] = useState<ProductItem | null>(null);
 	const [selectedInfluencerSnapshot, setSelectedInfluencerSnapshot] = useState<{ influencerId: string; name: string } | null>(null);
+	const descriptionTextareaRef = useAutoResizeTextarea(form.description);
 
 	const navigate = useNavigate();
 	const setField = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
@@ -349,14 +351,16 @@ export const InfluencerPreSaleProductEditor = () => {
 							</div>
 						)}
 
-						{/* 설명 */}
+						{/* 설명 - 내용 길이에 맞게 높이 자동 조절 */}
 						{form.collaboration === Collaboration.COLLABORATED && (
 							<div className="space-y-2 md:col-span-2">
 								<label className="block text-sm font-medium text-gray-700">설명</label>
 								<textarea
-									value={form.description}
+									ref={descriptionTextareaRef}
+									value={form.description ?? ''}
 									onChange={(e) => setField('description', e.target.value)}
-									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 h-28"
+									rows={1}
+									className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500 resize-none overflow-hidden"
 								/>
 							</div>
 						)}
