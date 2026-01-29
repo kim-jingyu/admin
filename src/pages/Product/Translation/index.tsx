@@ -2,12 +2,11 @@ import authClient from 'apis/auth';
 import { AxiosError } from 'axios';
 import { SERVER_DOMAIN } from 'common/config';
 import { DEFAULT_LOCALE } from 'common/constant';
-import { URI } from 'common/path';
 import Card from 'components/Card';
 import Button from 'components/Form/Button';
 import QuillEditorWithImageUploader from 'components/Form/Editor/Quill/WithImageUploader';
 import { useApproval } from 'contexts/ApprovalContextType';
-import { ArrowRightLeft, ClipboardCopy, Copy, FileText, PenLine } from 'lucide-react';
+import { ArrowRightLeft, Copy, FileText, PenLine } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -15,8 +14,6 @@ import ShortFieldViewer from 'share/Editor/shortFieldViewer';
 import ShortWriteForm from 'share/Editor/shortWriteForm';
 import QuillEditor from 'share/Quill/editor';
 import ProductDetailInformationPage from './ProductDetailInformationPage';
-import ProductQuantityPage from './ProductQuantityPage';
-import { ProductParamProvider } from 'contexts/ProductParamContext';
 import SpinnerMedium from 'components/Spinner/Medium';
 
 type ProductOptionType = {
@@ -42,6 +39,36 @@ interface TranslatedManufacturingOption {
 	description?: string | null;
 }
 
+enum ProductUpdateStatus {
+	CHANGED = 'CHANGED',
+	DELETED = 'DELETED',
+}
+
+const mapProductUpdateStatus: Record<ProductUpdateStatus, string> = {
+	[ProductUpdateStatus.CHANGED]: '수정됨',
+	[ProductUpdateStatus.DELETED]: '삭제됨',
+};
+
+interface DetectedUpdateData {
+	productName: ProductUpdateStatus | null;
+	productDescription: ProductUpdateStatus | null;
+	price: ProductUpdateStatus | null;
+	discountAmount: ProductUpdateStatus | null;
+	images: ProductUpdateStatus | null;
+	attributes: ProductUpdateStatus | null;
+	manufacturingOptions: ProductUpdateStatus | null;
+}
+
+const INITIAL_DETECTED_UPDATE_DATA: DetectedUpdateData = {
+	productName: null,
+	productDescription: null,
+	price: null,
+	discountAmount: null,
+	images: null,
+	attributes: null,
+	manufacturingOptions: null,
+};
+
 const ProductTranslation = () => {
 	const { productId } = useParams();
 	const navigate = useNavigate();
@@ -58,6 +85,7 @@ const ProductTranslation = () => {
 	const [isCompletingReview, setIsCompletingReview] = useState(false);
 	const [manufacturingOptions, setManufacturingOptions] = useState<ManufacturingOption[]>([]);
 	const [translatedManufacturingOptions, setTranslatedManufacturingOptions] = useState<TranslatedManufacturingOption[]>([]);
+	const [detectedUpdateData, setDetectedUpdateData] = useState<DetectedUpdateData>(INITIAL_DETECTED_UPDATE_DATA);
 
 	useEffect(() => {
 		if (productId) {
@@ -95,6 +123,11 @@ const ProductTranslation = () => {
 
 			if (product.category) {
 				setSelectedCategory(product.category);
+			}
+
+			if (product.productUpdateDetection) {
+				console.log(product.productUpdateDetection);
+				setDetectedUpdateData(product.productUpdateDetection);
 			}
 		} catch (error) {
 			toast.error('원본 데이터를 불러오는 중 오류가 발생했습니다.');
@@ -331,55 +364,122 @@ const ProductTranslation = () => {
 		setTranslatedManufacturingOptions(newOptions);
 	};
 
+	const StatusBadge = ({ status }: { status?: string }) => {
+		if (!status) return <span className="text-gray-400 text-sm">-</span>;
+
+		const isChanged = status === 'CHANGED' || status === '수정됨';
+		const colorClass = isChanged ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
+
+		return <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${colorClass}`}>{status}</span>;
+	};
+
 	return (
 		<div className="p-4">
 			<Card>
 				<div className="p-2 flex flex-col space-y-4">
-					{/* 상품 상세 정보 */}
-					<div className="w-full mb-6">
-						<div className="flex justify-end space-x-2">
-							<Button onButtonClicked={() => navigate(-1)}>뒤로가기</Button>
-							<Button
-								onButtonClicked={async () => {
-									const confirmed = window.confirm(
-										'상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.',
-									);
-									if (confirmed) {
-										await onDelete(productData); // 실제 삭제 함수 호출
-									}
-								}}
-							>
-								상품삭제
-							</Button>
-							<Button onButtonClicked={handleSave}>저장</Button>
-							{!isApproval && <Button onButtonClicked={handleReviewComplete}>검수 완료</Button>}
-							{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
+					<div className="w-full mb-8 max-w-7xl mx-auto">
+						<div className="bg-white p-4 rounded-t-xl border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm">
+							<h2 className="text-lg font-bold text-gray-800">상품 정보</h2>
+							<div className="flex flex-wrap justify-end gap-2">
+								<Button
+									onButtonClicked={() => navigate(-1)}
+									className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+								>
+									뒤로가기
+								</Button>
+
+								<div className="h-6 w-px bg-gray-300 mx-2 hidden sm:block"></div>
+
+								<Button
+									className="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200"
+									onButtonClicked={async () => {
+										if (
+											window.confirm(
+												'상품이 한번도 서비스에 노출되지 않았을때만 삭제가 가능합니다\n정말 삭제하시겠습니까?\n되돌릴 수 없습니다.',
+											)
+										) {
+											await onDelete(productData);
+										}
+									}}
+								>
+									상품삭제
+								</Button>
+
+								{!isApproval && (
+									<Button
+										className="bg-red-600 text-white hover:bg-red-700"
+										onButtonClicked={handleReviewReject}
+									>
+										검수 반려
+									</Button>
+								)}
+
+								{!isApproval && (
+									<Button
+										className="bg-green-600 text-white hover:bg-green-700"
+										onButtonClicked={handleReviewComplete}
+									>
+										검수 완료
+									</Button>
+								)}
+
+								<Button
+									className="bg-blue-600 text-white hover:bg-blue-700"
+									onButtonClicked={handleSave}
+								>
+									저장
+								</Button>
+							</div>
 						</div>
-						<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-							<div className="space-y-4">
-								<div className="flex items-center space-x-4">
-									{productData?.mainImage && (
-										<img
-											src={productData.mainImage}
-											alt="상품 이미지"
-											className="w-32 h-32 object-cover rounded-lg"
-										/>
+
+						<div className="bg-white p-6 rounded-b-xl shadow-sm border border-t-0 border-gray-200 space-y-8">
+							<div className="flex flex-col lg:flex-row gap-8">
+								<div className="flex-shrink-0">
+									{productData?.mainImage ? (
+										<div className="relative group">
+											<img
+												src={productData.mainImage}
+												alt="Main Product"
+												className="w-full lg:w-64 lg:h-64 object-cover rounded-xl border border-gray-100 shadow-sm"
+											/>
+											<div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-5 transition-all rounded-xl" />
+										</div>
+									) : (
+										<div className="w-full lg:w-64 lg:h-64 bg-gray-100 rounded-xl flex items-center justify-center text-gray-400">
+											No Image
+										</div>
 									)}
-									<div className="flex-1">
-										<div className="grid grid-cols-2 gap-2 text-sm">
-											<div className="text-gray-500">상품 ID</div>
-											<div>{`${productData?.id} (${productData?.productId})`}</div>
-											<div className="text-gray-500">버전</div>
-											<div>{productData?.version}</div>
-											<div className="text-gray-500">판매자</div>
-											<div>
-												{productData?.seller?.name} (ID: {productData?.seller?.sellerId})
-											</div>
-											<div className="text-gray-500">카테고리</div>
-											<div className="flex items-center space-x-2">
+								</div>
+
+								<div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 content-start">
+									<div>
+										<label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">상품 ID</label>
+										<div className="text-gray-900 font-mono text-sm break-all">
+											{productData?.id} <span className="text-gray-400">({productData?.productId})</span>
+										</div>
+									</div>
+									<div>
+										<label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">판매자</label>
+										<div className="text-gray-900 text-sm">
+											<span className="font-medium">{productData?.seller?.name}</span>
+											<span className="text-gray-400 ml-1 text-xs">(ID: {productData?.seller?.sellerId})</span>
+										</div>
+									</div>
+									<div>
+										<label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">버전</label>
+										<div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+											v{productData?.version}
+										</div>
+									</div>
+
+									<div className="md:col-span-2">
+										<label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
+											카테고리 설정
+										</label>
+										<div className="flex items-center gap-2 max-w-md">
+											<div className="relative flex-1">
 												<select
-													className="border border-gray-300 rounded-md px-2 pr-8 py-1.5 text-sm w-48 truncate
-															focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+													className="w-full appearance-none bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 pr-8 transition-colors bg-none"
 													value={selectedCategory?.categoryId || ''}
 													onChange={(e) => {
 														const category = categoryList.find((cat) => cat.categoryId === Number(e.target.value));
@@ -396,53 +496,109 @@ const ProductTranslation = () => {
 														</option>
 													))}
 												</select>
-												<Button onButtonClicked={editCategory}>변경</Button>
+												<div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+													<svg
+														className="fill-current h-4 w-4"
+														xmlns="http://www.w3.org/2000/svg"
+														viewBox="0 0 20 20"
+													>
+														<path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+													</svg>
+												</div>
 											</div>
+											<Button
+												className="shrink-0 px-4 py-2 bg-gray-800 text-white rounded-lg text-sm hover:bg-gray-700"
+												onButtonClicked={editCategory}
+											>
+												변경
+											</Button>
 										</div>
 									</div>
 								</div>
 							</div>
-							<div className="grid grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
-								<div>
-									<div className="text-sm text-gray-500">정상가</div>
-									<div className="text-lg font-semibold">{Number(productData?.price).toLocaleString()}엔</div>
+
+							<div className="grid grid-cols-3 gap-0 border border-gray-200 rounded-lg overflow-hidden bg-gray-50 divide-x divide-gray-200 text-center">
+								<div className="p-4 hover:bg-white transition-colors">
+									<div className="text-xs text-gray-500 mb-1">정상가</div>
+									<div className="text-xl font-bold text-gray-900">{Number(productData?.price).toLocaleString()}엔</div>
 								</div>
-								<div>
-									<div className="text-sm text-gray-500">할인금액</div>
-									<div className="text-lg font-semibold text-red-600">{Number(productData?.discountAmount).toLocaleString()}엔</div>
+								<div className="p-4 hover:bg-white transition-colors">
+									<div className="text-xs text-gray-500 mb-1">할인금액</div>
+									<div className="text-xl font-bold text-red-600">-{Number(productData?.discountAmount).toLocaleString()}엔</div>
 								</div>
-								<div>
-									<div className="text-sm text-gray-500">재고</div>
-									<div className="text-lg font-semibold">{Number(productData?.quantity).toLocaleString()}개</div>
+								<div className="p-4 hover:bg-white transition-colors">
+									<div className="text-xs text-gray-500 mb-1">현재 재고</div>
+									<div className="text-xl font-bold text-blue-600">{Number(productData?.quantity).toLocaleString()}개</div>
 								</div>
 							</div>
+
+							{productData?.images && productData.images.length > 0 && (
+								<div>
+									<h3 className="text-sm font-semibold text-gray-900 mb-3">상세 이미지 ({productData.images.length})</h3>
+									<div className="flex overflow-x-auto gap-3 pb-2 scrollbar-hide">
+										{productData.images.map((image, index: number) => (
+											<a
+												key={index}
+												href={image.url}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="flex-none group relative w-32 h-32 rounded-lg overflow-hidden border border-gray-200"
+											>
+												<img
+													src={image.url}
+													alt={`Sub ${index + 1}`}
+													className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+												/>
+												<div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+											</a>
+										))}
+									</div>
+								</div>
+							)}
+
+							<hr className="border-gray-100" />
+
+							<div>
+								<div className="flex items-center justify-between mb-4">
+									<h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+										<span className="w-1.5 h-6 bg-blue-500 rounded-full"></span>
+										변경 사항 감지 영역
+									</h3>
+								</div>
+
+								<div className="bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
+									<div className="grid grid-cols-1 md:grid-cols-2 text-sm">
+										{[
+											{ label: '상품 이름', key: 'productName' },
+											{ label: '상품 설명', key: 'productDescription' },
+											{ label: '상품 가격', key: 'price' },
+											{ label: '할인 금액', key: 'discountAmount' },
+											{ label: '이미지', key: 'images' },
+											{ label: '속성 옵션', key: 'attributes' },
+											{ label: '제작 옵션', key: 'manufacturingOptions' },
+										].map((item, idx) => (
+											<div
+												key={item.key}
+												className={`p-4 flex items-center justify-between border-b border-gray-100 md:border-r last:border-b-0 ${idx % 2 === 1 ? 'md:border-r-0' : ''} hover:bg-white transition-colors`}
+											>
+												<span className="text-gray-600 font-medium">{item.label}</span>
+												<StatusBadge
+													status={
+														detectedUpdateData[item.key]
+															? mapProductUpdateStatus[detectedUpdateData[item.key]]
+															: undefined
+													}
+												/>
+											</div>
+										))}
+									</div>
+								</div>
+							</div>
+
+							<ProductDetailInformationPage productId={Number(productId)} />
 						</div>
-						{productData?.images && productData.images.length > 0 && (
-							<div className="mt-4">
-								<div className="flex overflow-x-auto space-x-4 pb-4">
-									{productData.images.map((image, index: number) => (
-										<a
-											key={index}
-											href={image.url}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="flex-none"
-										>
-											<img
-												src={image.url}
-												alt={`상품 이미지 ${index + 1}`}
-												className="w-48 h-48 object-cover rounded-lg hover:opacity-90 transition-opacity"
-											/>
-										</a>
-									))}
-								</div>
-							</div>
-						)}
 					</div>
 
-					<ProductDetailInformationPage productId={Number(productId)} />
-
-					{/* 상품 번역 */}
 					<div className="w-full space-y-6">
 						<div className="flex items-center justify-between mb-2 px-1">
 							<h2 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
@@ -516,12 +672,10 @@ const ProductTranslation = () => {
 
 										<hr className="border-gray-100" />
 
-										{/* 에디터 영역 */}
 										<div>
 											<div className="flex items-center justify-between mb-2">
 												<h4 className="text-sm font-semibold text-gray-700">상세 내용 번역</h4>
 
-												{/* 원본 가져오기 버튼 스타일링 */}
 												<button
 													type="button"
 													onClick={() => {
