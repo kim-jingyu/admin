@@ -109,6 +109,13 @@ const OrderListPage = () => {
 	const [showDeliveryCompleteConfirmModal, setShowDeliveryCompleteConfirmModal] = useState(false);
 	const [deliveryCompleteConfirmText, setDeliveryCompleteConfirmText] = useState('');
 	const [pendingDeliveryCompleteOrderItemId, setPendingDeliveryCompleteOrderItemId] = useState<number | null>(null);
+	const [showOrderSellerShippingModal, setShowOrderSellerShippingModal] = useState(false);
+	const [orderSellerShippingOrderId, setOrderSellerShippingOrderId] = useState('');
+	const [orderSellerShippingSeller, setOrderSellerShippingSeller] = useState<{ sellerId: number; name: string } | null>(null);
+	const [orderSellerShippingTrackingNumber, setOrderSellerShippingTrackingNumber] = useState('');
+	const [orderSellerShippingCompanyType, setOrderSellerShippingCompanyType] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
+	const [isSubmittingOrderSellerShipping, setIsSubmittingOrderSellerShipping] = useState(false);
+	const [showIndividualShippingConfirmModal, setShowIndividualShippingConfirmModal] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -655,10 +662,10 @@ const OrderListPage = () => {
 								onButtonClicked={() => {
 									setShippingTrackingNumber('');
 									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
-									setShowShippingModal(true);
+									setShowIndividualShippingConfirmModal(true);
 								}}
 							>
-								배송 처리
+								개별 배송 처리
 							</Button>
 						</>
 					)}
@@ -676,10 +683,10 @@ const OrderListPage = () => {
 								onButtonClicked={() => {
 									setShippingTrackingNumber('');
 									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
-									setShowShippingModal(true);
+									setShowIndividualShippingConfirmModal(true);
 								}}
 							>
-								배송 처리
+								개별 배송 처리
 							</Button>
 						</>
 					)}
@@ -848,6 +855,49 @@ const OrderListPage = () => {
 			}
 		}
 	};
+
+	const handleOrderSellerShippingProcess = useCallback(async () => {
+		const orderId = Number(orderSellerShippingOrderId);
+		const sellerId = orderSellerShippingSeller?.sellerId;
+		if (!orderId || Number.isNaN(orderId)) {
+			toast.error('주문 ID를 입력하세요.');
+			return;
+		}
+		if (!sellerId) {
+			toast.error('판매자를 검색하여 선택하세요.');
+			return;
+		}
+		if (!orderSellerShippingTrackingNumber?.trim()) {
+			toast.error('운송장 번호를 입력하세요.');
+			return;
+		}
+		setIsSubmittingOrderSellerShipping(true);
+		try {
+			await authClient.patch('/order-items/shipping-by-order-seller', {
+				orderId,
+				sellerId,
+				trackingNumber: orderSellerShippingTrackingNumber.trim(),
+				shippingCompanyType: orderSellerShippingCompanyType,
+			});
+			toast.success('주문×셀러 배송 처리가 완료되었습니다.');
+			setShowOrderSellerShippingModal(false);
+			setOrderSellerShippingOrderId('');
+			setOrderSellerShippingSeller(null);
+			setOrderSellerShippingTrackingNumber('');
+			setRefreshKey(Date.now().toString());
+		} catch (err) {
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '주문×셀러 배송 처리에 실패했습니다.');
+			}
+		} finally {
+			setIsSubmittingOrderSellerShipping(false);
+		}
+	}, [
+		orderSellerShippingOrderId,
+		orderSellerShippingSeller,
+		orderSellerShippingTrackingNumber,
+		orderSellerShippingCompanyType,
+	]);
 
 	const handleBatchShipping = useCallback(() => {
 		setShowShipBatchUploadModal(true);
@@ -1128,6 +1178,18 @@ const OrderListPage = () => {
 					>
 						송장 일괄 등록
 					</Button>
+					<Button
+						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-2 py-2 whitespace-nowrap"
+						onButtonClicked={() => {
+							setOrderSellerShippingOrderId('');
+							setOrderSellerShippingSeller(null);
+							setOrderSellerShippingTrackingNumber('');
+							setOrderSellerShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
+							setShowOrderSellerShippingModal(true);
+						}}
+					>
+						주문×셀러 배송 처리
+					</Button>
 				</GeneralTaskList>
 			</div>
 
@@ -1357,9 +1419,20 @@ const OrderListPage = () => {
 				></ConfirmModal>
 			)}
 
+			{showIndividualShippingConfirmModal && (
+				<ConfirmModal
+					phrase="이 주문아이템 1건만 배송 처리합니다. 진행할까요?"
+					onClose={() => setShowIndividualShippingConfirmModal(false)}
+					onConfirm={() => {
+						setShowIndividualShippingConfirmModal(false);
+						setShowShippingModal(true);
+					}}
+				></ConfirmModal>
+			)}
+
 			{showShippingModal && selectedDetailItem && (
 				<Modal
-					title="배송 처리"
+					title="개별 배송 처리"
 					onClose={() => setShowShippingModal(false)}
 				>
 					<div className="p-4 space-y-4">
@@ -1391,6 +1464,71 @@ const OrderListPage = () => {
 						<div className="flex justify-end gap-2">
 							<Button onButtonClicked={() => setShowShippingModal(false)}>취소</Button>
 							<Button onButtonClicked={handleShippingProcess}>확인</Button>
+						</div>
+					</div>
+				</Modal>
+			)}
+			{showOrderSellerShippingModal && (
+				<Modal
+					title="주문×셀러 배송 처리"
+					onClose={() => setShowOrderSellerShippingModal(false)}
+				>
+					<div className="p-4 space-y-4">
+						<p className="text-sm text-gray-600">
+							해당 주문의 해당 셀러(PREPARING 상태) 상품 전체를 배송 처리합니다. 운송장 번호와 택배사를 입력하세요.
+						</p>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">주문 ID</label>
+							<Input
+								value={orderSellerShippingOrderId}
+								onChange={(value) => setOrderSellerShippingOrderId(value)}
+								placeholder="주문 ID"
+							/>
+						</div>
+						<div>
+							<SellerSearchSelect
+								upperLabel="판매자"
+								placeholder="판매자명으로 검색"
+								selectedSeller={orderSellerShippingSeller ? { sellerId: orderSellerShippingSeller.sellerId, name: orderSellerShippingSeller.name } : null}
+								onSellerChange={(seller) => {
+									if (seller) {
+										setOrderSellerShippingSeller({ sellerId: seller.sellerId, name: seller.name });
+									} else {
+										setOrderSellerShippingSeller(null);
+									}
+								}}
+							/>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">택배사 유형</label>
+							<select
+								className="w-full border border-gray-300 rounded px-3 py-2"
+								value={orderSellerShippingCompanyType}
+								onChange={(e) => setOrderSellerShippingCompanyType(e.target.value as ShippingCompanyType)}
+							>
+								{Object.values(ShippingCompanyType).map((type) => (
+									<option key={type} value={type}>
+										{type}
+									</option>
+								))}
+							</select>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">운송장 번호</label>
+							<Input
+								value={orderSellerShippingTrackingNumber}
+								onChange={(value) => setOrderSellerShippingTrackingNumber(value)}
+								placeholder="운송장 번호 입력"
+							/>
+						</div>
+						<div className="flex justify-end gap-2">
+							<Button onButtonClicked={() => setShowOrderSellerShippingModal(false)}>취소</Button>
+							<Button
+								onButtonClicked={handleOrderSellerShippingProcess}
+								disabled={isSubmittingOrderSellerShipping}
+							>
+								{isSubmittingOrderSellerShipping ? '처리 중...' : '확인'}
+							</Button>
 						</div>
 					</div>
 				</Modal>
