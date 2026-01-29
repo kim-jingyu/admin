@@ -115,7 +115,6 @@ const OrderListPage = () => {
 	const [orderSellerShippingTrackingNumber, setOrderSellerShippingTrackingNumber] = useState('');
 	const [orderSellerShippingCompanyType, setOrderSellerShippingCompanyType] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
 	const [isSubmittingOrderSellerShipping, setIsSubmittingOrderSellerShipping] = useState(false);
-	const [showIndividualShippingConfirmModal, setShowIndividualShippingConfirmModal] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -660,9 +659,10 @@ const OrderListPage = () => {
 							<Button
 								classNames="!bg-blue-500 !hover:bg-blue-400"
 								onButtonClicked={() => {
+									if (!window.confirm('이 주문아이템 1건만 배송 처리합니다. 진행할까요?')) return;
 									setShippingTrackingNumber('');
 									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
-									setShowIndividualShippingConfirmModal(true);
+									setShowShippingModal(true);
 								}}
 							>
 								개별 배송 처리
@@ -681,9 +681,10 @@ const OrderListPage = () => {
 							<Button
 								classNames="!bg-blue-500 !hover:bg-blue-400"
 								onButtonClicked={() => {
+									if (!window.confirm('이 주문아이템 1건만 배송 처리합니다. 진행할까요?')) return;
 									setShippingTrackingNumber('');
 									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
-									setShowIndividualShippingConfirmModal(true);
+									setShowShippingModal(true);
 								}}
 							>
 								개별 배송 처리
@@ -1416,17 +1417,6 @@ const OrderListPage = () => {
 					phrase={`${selectedDetailItem?.order?.orderId}번 전체 주문에 대한 편의점 결제 만료 확인`}
 					onClose={() => setShowKonbiniTransferExpireModal(false)}
 					onConfirm={expireKonbiniTransfer}
-				></ConfirmModal>
-			)}
-
-			{showIndividualShippingConfirmModal && (
-				<ConfirmModal
-					phrase="이 주문아이템 1건만 배송 처리합니다. 진행할까요?"
-					onClose={() => setShowIndividualShippingConfirmModal(false)}
-					onConfirm={() => {
-						setShowIndividualShippingConfirmModal(false);
-						setShowShippingModal(true);
-					}}
 				></ConfirmModal>
 			)}
 
