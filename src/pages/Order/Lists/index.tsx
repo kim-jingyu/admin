@@ -57,6 +57,25 @@ interface UpdateOrderItemInvoice {
 }
 
 const OrderListPage = () => {
+	// CSS 애니메이션 추가
+	React.useEffect(() => {
+		const style = document.createElement('style');
+		style.textContent = `
+			@keyframes slideInRight {
+				from {
+					transform: translateX(100%);
+				}
+				to {
+					transform: translateX(0);
+				}
+			}
+		`;
+		document.head.appendChild(style);
+		return () => {
+			document.head.removeChild(style);
+		};
+	}, []);
+
 	const [searchParams] = useSearchParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
@@ -1125,7 +1144,7 @@ const OrderListPage = () => {
 
 	return (
 		<Card>
-			<div className="p-4">
+			<div className={`p-4 transition-all duration-300 ease-in-out ${showOrderSellerShippingModal ? 'mr-[480px]' : ''}`}>
 				<PageTitle>전체 주문 목록</PageTitle>
 				<SellerSearchSelect
 					selectedSeller={selectedSeller}
@@ -1182,11 +1201,15 @@ const OrderListPage = () => {
 					<Button
 						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-2 py-2 whitespace-nowrap"
 						onButtonClicked={() => {
-							setOrderSellerShippingOrderId('');
-							setOrderSellerShippingSeller(null);
-							setOrderSellerShippingTrackingNumber('');
-							setOrderSellerShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
-							setShowOrderSellerShippingModal(true);
+							if (showOrderSellerShippingModal) {
+								setShowOrderSellerShippingModal(false);
+							} else {
+								setOrderSellerShippingOrderId('');
+								setOrderSellerShippingSeller(null);
+								setOrderSellerShippingTrackingNumber('');
+								setOrderSellerShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
+								setShowOrderSellerShippingModal(true);
+							}
 						}}
 					>
 						주문×셀러 배송 처리
@@ -1458,23 +1481,51 @@ const OrderListPage = () => {
 					</div>
 				</Modal>
 			)}
-			{showOrderSellerShippingModal && (
-				<Modal
-					title="주문×셀러 배송 처리"
-					onClose={() => setShowOrderSellerShippingModal(false)}
+		{showOrderSellerShippingModal && (
+			<>
+				{/* 사이드 패널 */}
+				<div 
+					className="fixed right-0 top-0 h-full w-full sm:w-[480px] bg-white shadow-2xl z-50 flex flex-col border-l-2 border-rose-400 transition-transform duration-300 ease-in-out"
+					style={{
+						animation: 'slideInRight 0.3s ease-in-out'
+					}}
 				>
-					<div className="p-4 space-y-4">
-						<p className="text-sm text-gray-600">
-							해당 주문의 해당 셀러(PREPARING 상태) 상품 전체를 배송 처리합니다. 운송장 번호와 택배사를 입력하세요.
-						</p>
+					{/* 헤더 */}
+					<div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-rose-50 to-rose-100">
+						<h2 className="text-lg font-semibold text-rose-400">주문×셀러 배송 처리</h2>
+						<button
+							onClick={() => setShowOrderSellerShippingModal(false)}
+							className="text-gray-500 hover:text-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300 rounded-full p-1 transition-colors duration-200"
+						>
+							<svg
+								className="w-6 h-6"
+								fill="none"
+								stroke="currentColor"
+								viewBox="0 0 24 24"
+								xmlns="http://www.w3.org/2000/svg"
+							>
+								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+							</svg>
+						</button>
+					</div>
+
+					{/* 내용 - 스크롤 가능 */}
+					<div className="flex-1 overflow-y-auto p-6 space-y-6">
+						<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+							<p className="text-sm text-blue-800">
+								💡 해당 주문의 해당 셀러(PREPARING 상태) 상품 전체를 배송 처리합니다. 운송장 번호와 택배사를 입력하세요.
+							</p>
+						</div>
+
 						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">주문 ID</label>
+							<label className="block text-sm font-medium text-gray-700 mb-2">주문 ID</label>
 							<Input
 								value={orderSellerShippingOrderId}
 								onChange={(value) => setOrderSellerShippingOrderId(value)}
-								placeholder="주문 ID"
+								placeholder="주문 ID를 입력하세요"
 							/>
 						</div>
+
 						<div>
 							<SellerSearchSelect
 								upperLabel="판매자"
@@ -1489,10 +1540,11 @@ const OrderListPage = () => {
 								}}
 							/>
 						</div>
+
 						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">택배사 유형</label>
+							<label className="block text-sm font-medium text-gray-700 mb-2">택배사 유형</label>
 							<select
-								className="w-full border border-gray-300 rounded px-3 py-2"
+								className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-rose-400 focus:border-transparent transition-all"
 								value={orderSellerShippingCompanyType}
 								onChange={(e) => setOrderSellerShippingCompanyType(e.target.value as ShippingCompanyType)}
 							>
@@ -1503,26 +1555,38 @@ const OrderListPage = () => {
 								))}
 							</select>
 						</div>
+
 						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">운송장 번호</label>
+							<label className="block text-sm font-medium text-gray-700 mb-2">운송장 번호</label>
 							<Input
 								value={orderSellerShippingTrackingNumber}
 								onChange={(value) => setOrderSellerShippingTrackingNumber(value)}
-								placeholder="운송장 번호 입력"
+								placeholder="운송장 번호를 입력하세요"
 							/>
 						</div>
-						<div className="flex justify-end gap-2">
-							<Button onButtonClicked={() => setShowOrderSellerShippingModal(false)}>취소</Button>
+					</div>
+
+					{/* 푸터 - 고정 버튼 영역 */}
+					<div className="border-t border-gray-200 p-4 bg-gray-50">
+						<div className="flex justify-end gap-3">
+							<Button 
+								onButtonClicked={() => setShowOrderSellerShippingModal(false)}
+								classNames="!bg-gray-500 !hover:bg-gray-600"
+							>
+								취소
+							</Button>
 							<Button
 								onButtonClicked={handleOrderSellerShippingProcess}
 								disabled={isSubmittingOrderSellerShipping}
+								classNames="!bg-rose-400 !hover:bg-rose-500"
 							>
-								{isSubmittingOrderSellerShipping ? '처리 중...' : '확인'}
+								{isSubmittingOrderSellerShipping ? '처리 중...' : '배송 처리 확인'}
 							</Button>
 						</div>
 					</div>
-				</Modal>
-			)}
+				</div>
+			</>
+		)}
 			{showShipBatchUploadModal && (
 				<Modal
 					title="송장 일괄 등록"
