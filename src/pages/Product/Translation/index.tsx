@@ -50,8 +50,9 @@ const mapProductUpdateStatus: Record<ProductUpdateStatus, string> = {
 };
 
 interface DetectedUpdateData {
-	productName: ProductUpdateStatus | null;
-	productDescription: ProductUpdateStatus | null;
+	name: ProductUpdateStatus | null;
+	description: ProductUpdateStatus | null;
+	contents: ProductUpdateStatus | null;
 	price: ProductUpdateStatus | null;
 	discountAmount: ProductUpdateStatus | null;
 	images: ProductUpdateStatus | null;
@@ -60,8 +61,9 @@ interface DetectedUpdateData {
 }
 
 const INITIAL_DETECTED_UPDATE_DATA: DetectedUpdateData = {
-	productName: null,
-	productDescription: null,
+	name: null,
+	description: null,
+	contents: null,
 	price: null,
 	discountAmount: null,
 	images: null,
