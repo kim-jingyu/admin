@@ -309,7 +309,7 @@ export const preSaleProductColumns: Column[] = [
 		field: 'scheduledShipmentDate',
 		label: '출고예정일',
 		visible: true,
-		render: (value, field, row) => row.scheduledShipmentDate,
+		render: (value, field, row) => ellipsisString((row.scheduledShipmentDate ?? '').replace(/\n/g, ' '), 16),
 	},
 	{
 		field: 'discountPrice',
