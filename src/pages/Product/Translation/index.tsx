@@ -1,5 +1,5 @@
 import authClient from 'apis/auth';
-import { AxiosError } from 'axios';
+import { AxiosError, HttpStatusCode } from 'axios';
 import { SERVER_DOMAIN } from 'common/config';
 import { DEFAULT_LOCALE } from 'common/constant';
 import Card from 'components/Card';
@@ -15,6 +15,7 @@ import ShortWriteForm from 'share/Editor/shortWriteForm';
 import QuillEditor from 'share/Quill/editor';
 import ProductDetailInformationPage from './ProductDetailInformationPage';
 import SpinnerMedium from 'components/Spinner/Medium';
+import Modal from '../../../components/Modal';
 
 type ProductOptionType = {
 	optionId: string;
@@ -88,6 +89,8 @@ const ProductTranslation = () => {
 	const [manufacturingOptions, setManufacturingOptions] = useState<ManufacturingOption[]>([]);
 	const [translatedManufacturingOptions, setTranslatedManufacturingOptions] = useState<TranslatedManufacturingOption[]>([]);
 	const [detectedUpdateData, setDetectedUpdateData] = useState<DetectedUpdateData>(INITIAL_DETECTED_UPDATE_DATA);
+	const [rejectReasonModal, setRejectReasonModal] = useState<boolean>(false);
+	const [rejectReason, setRejectReason] = useState<string>('');
 
 	useEffect(() => {
 		if (productId) {
@@ -303,9 +306,12 @@ const ProductTranslation = () => {
 
 	const handleReviewReject = async () => {
 		try {
-			await authClient.post(`/products/${productId}/reject`);
-			toast.success('검수 반려가 완료되었습니다.');
-			navigate(-1);
+			const response = await authClient.patch(`/products/${productId}/reject`, { rejectReason });
+
+			if (response.status === HttpStatusCode.Ok) {
+				toast.success('검수 반려가 완료되었습니다.');
+				navigate(-1);
+			}
 		} catch (error) {
 			toast.error('검수 반려 처리 중 오류가 발생했습니다.');
 		}
@@ -410,7 +416,7 @@ const ProductTranslation = () => {
 								{!isApproval && (
 									<Button
 										className="bg-red-600 text-white hover:bg-red-700"
-										onButtonClicked={handleReviewReject}
+										onButtonClicked={() => setRejectReasonModal(true)}
 									>
 										검수 반려
 									</Button>
@@ -841,8 +847,35 @@ const ProductTranslation = () => {
 								{isCompletingReview ? <SpinnerMedium /> : '검수 완료'}
 							</Button>
 						)}
-						{!isApproval && <Button onButtonClicked={handleReviewReject}>검수 반려</Button>}
+						{!isApproval && <Button onButtonClicked={() => setRejectReasonModal(true)}>검수 반려</Button>}
 					</div>
+
+					{rejectReasonModal && (
+						<Modal
+							title={'검수 반려 이유 입력'}
+							onClose={() => setRejectReasonModal(false)}
+						>
+							<div className="flex flex-col gap-4 mt-2">
+								<label className="text-sm font-medium text-gray-700">반려 사유를 상세히 적어주세요</label>
+
+								<textarea
+									className="w-full h-32 p-3 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all"
+									placeholder="반려 사유를 입력해주세요."
+									value={rejectReason}
+									onChange={(e) => setRejectReason(e.target.value)}
+								/>
+
+								<div className="flex justify-end">
+									<Button
+										onButtonClicked={handleReviewReject}
+										className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+									>
+										검수 반려
+									</Button>
+								</div>
+							</div>
+						</Modal>
+					)}
 				</div>
 			</Card>
 		</div>
