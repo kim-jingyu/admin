@@ -59,7 +59,24 @@ const ReviewEditor = () => {
 	const [userId, setUserId] = useState<string>('');
 	const [userInfo, setUserInfo] = useState<{ name: string; email: string } | null>(null);
 	const [isLoadingUser, setIsLoadingUser] = useState(false);
+	const [orderItemId, setOrderItemId] = useState<string>('');
+	const [orderItemsForReview, setOrderItemsForReview] = useState<
+		Array<{ orderItemId: number; orderId: number; userId: string; quantity: number; createdAt: string; hasReview: boolean }>
+	>([]);
+	const [isLoadingOrderItems, setIsLoadingOrderItems] = useState(false);
+	const [orderItemSearch, setOrderItemSearch] = useState('');
 	const MAX_IMAGE_COUNT = 10;
+
+	const filteredOrderItemsForReview = useMemo(() => {
+		if (!orderItemSearch.trim()) return orderItemsForReview;
+		const q = orderItemSearch.trim().toLowerCase();
+		return orderItemsForReview.filter(
+			(item) =>
+				String(item.orderItemId).includes(q) ||
+				String(item.orderId).includes(q) ||
+				(item.userId && item.userId.toLowerCase().includes(q)),
+		);
+	}, [orderItemsForReview, orderItemSearch]);
 
 	const fetchReview = async () => {
 		try {
@@ -73,12 +90,13 @@ const ReviewEditor = () => {
 				setReviewerWeight(data.weight);
 				setContent(data.content);
 				setRating(data.rating);
-				setImageUrls(data.images.map((i) => i.url));
+				setImageUrls(data.images?.map((i) => i.url) ?? []);
 				setProduct(data.product);
 				setSelectedCombinationId(data.combinationId);
 				setSelectedSizeInfo(sizeInfos.find((sizeInfo) => sizeInfo.data === data.sizeInfo));
 				setReviewStatus(reviewStatusOptions.find((option) => option.data === data.approvalStatus));
 				setReviewVisibilityStatus(reviewVisibilityOptions.find((option) => option.data === data.visibilityStatus));
+				setOrderItemId(data.orderItemId != null ? String(data.orderItemId) : '');
 			}
 		} catch (e) {
 			if (e instanceof AxiosError) {
@@ -145,10 +163,49 @@ const ReviewEditor = () => {
 
 	const handleSelectProduct = (p: any) => {
 		setProduct(p);
-		// 기본 선택 조합: 첫 번째 attributeCombinations가 있으면 선택
 		const firstComb = p?.attributeCombinations?.[0];
 		setSelectedCombinationId(firstComb ? firstComb.id : null);
+		setOrderItemId('');
+		setOrderItemsForReview([]);
 	};
+
+	const productIdForApi = product?.productId ?? product?.product_id;
+
+	// 사용자 + 상품(·옵션)이 모두 정해졌을 때만 해당 사용자의 주문아이템 조회
+	useEffect(() => {
+		const uid = userId.trim();
+		if (!(uid && productIdForApi != null && productIdForApi !== '')) {
+			setOrderItemsForReview([]);
+			setOrderItemId('');
+			return;
+		}
+		let cancelled = false;
+		(async () => {
+			setIsLoadingOrderItems(true);
+			try {
+				const params: { productId: number; combinationId?: number; userId: string } = {
+					productId: Number(productIdForApi),
+					userId: uid,
+				};
+				if (selectedCombinationId != null) params.combinationId = selectedCombinationId;
+				const res = await authClient.get('/reviews/order-items', { params });
+				if (cancelled) return;
+				const data = res?.data?.data ?? res?.data ?? [];
+				setOrderItemsForReview(Array.isArray(data) ? data : []);
+				setOrderItemSearch('');
+			} catch (e) {
+				if (!cancelled) {
+					console.error('[fetchOrderItemsForReview]', e);
+					setOrderItemsForReview([]);
+				}
+			} finally {
+				if (!cancelled) setIsLoadingOrderItems(false);
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [userId, productIdForApi, selectedCombinationId]);
 
 	const optionDisplay = (comb: any) => {
 		// 조합의 옵션명을 사람이 읽기 좋게 구성 (가능한 필드 기준)
@@ -171,6 +228,8 @@ const ReviewEditor = () => {
 		setUserId(value);
 		if (!value.trim()) {
 			setUserInfo(null);
+			setOrderItemsForReview([]);
+			setOrderItemId('');
 			return;
 		}
 		try {
@@ -202,10 +261,16 @@ const ReviewEditor = () => {
 			toast.error('상품을 선택해주세요.');
 			return;
 		}
-		// 백엔드가 productId, combinationId를 기대
+		// 백엔드가 productId, combinationId, orderItemId(옵션,없으면 admin review) 등을 기대
+		const parsedOrderItemId = orderItemId.trim() ? Number(orderItemId) : undefined;
+		if (orderItemId.trim() && (Number.isNaN(parsedOrderItemId) || parsedOrderItemId! <= 0)) {
+			toast.error('주문 상세 ID는 1 이상의 숫자만 입력할 수 있습니다.');
+			return;
+		}
 		const reviewData = {
 			productId: product.productId ?? product.product_id,
 			combinationId: selectedCombinationId ?? undefined,
+			orderItemId: parsedOrderItemId,
 			rating,
 			content,
 			images: imageUrls,
@@ -279,6 +344,40 @@ const ReviewEditor = () => {
 				<div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
 					<h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-6">{reviewId ? '리뷰 수정' : '리뷰 작성'}</h1>
 					<div className="space-y-6">
+						{/* 사용자 정보: 상품 검색보다 먼저 두어, 사용자+상품 선택 시 해당 사용자 주문만 조회되도록 함 */}
+						<div className="bg-white p-6 rounded-lg shadow-md border">
+							<label className="block text-sm font-semibold text-gray-900 mb-3">사용자 정보 (옵션)</label>
+							<p className="text-sm text-gray-500 mb-2">
+								사용자를 먼저 선택한 뒤 상품을 고르면, 해당 사용자의 주문만 주문 아이템 목록에 표시됩니다.
+							</p>
+							<div className="space-y-3">
+								<div>
+									<label className="block text-sm font-medium text-gray-700 mb-1">사용자 ID</label>
+									<input
+										value={userId}
+										onChange={(e) => handleUserIdChange(e.target.value)}
+										onBlur={(e) => handleUserIdChange(e.target.value)}
+										className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+										placeholder="사용자 ID를 입력하세요 (예: USER_123)"
+									/>
+									{isLoadingUser && <p className="text-sm text-gray-500 mt-1">사용자 정보 조회 중...</p>}
+								</div>
+								{userInfo && (
+									<div className="bg-gray-50 p-3 rounded-lg">
+										<p className="text-sm text-gray-700">
+											<strong>고객명:</strong> {userInfo.name}
+										</p>
+										<p className="text-sm text-gray-700">
+											<strong>고객이메일:</strong> {userInfo.email}
+										</p>
+									</div>
+								)}
+								{userId && !userInfo && !isLoadingUser && (
+									<p className="text-sm text-yellow-600">사용자를 찾을 수 없습니다. 사용자 ID를 확인해주세요.</p>
+								)}
+							</div>
+						</div>
+
 						{/* 상품 검색 및 선택 */}
 						<div className="bg-white p-6 rounded-lg shadow-md border">
 							<label className="block text-sm font-semibold text-gray-900 mb-3">상품 검색</label>
@@ -357,7 +456,10 @@ const ReviewEditor = () => {
 											{product.attributeCombinations.map((comb: any) => (
 												<button
 													key={comb.id}
-													onClick={() => setSelectedCombinationId(comb.id)}
+													onClick={() => {
+														setSelectedCombinationId(comb.id);
+														setOrderItemId('');
+													}}
 													className={`px-3 py-2 rounded border text-sm ${
 														selectedCombinationId === comb.id
 															? 'bg-rose-500 text-white border-rose-500'
@@ -377,35 +479,78 @@ const ReviewEditor = () => {
 						</div>
 
 						<div className="space-y-6">
-							<div className="bg-white p-6 rounded-lg shadow-md border">
-								<label className="block text-sm font-semibold text-gray-900 mb-3">사용자 정보 (옵션)</label>
-								<div className="space-y-3">
-									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-1">사용자 ID</label>
-										<input
-											value={userId}
-											onChange={(e) => handleUserIdChange(e.target.value)}
-											onBlur={(e) => handleUserIdChange(e.target.value)}
-											className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
-											placeholder="사용자 ID를 입력하세요 (예: USER_123)"
-										/>
-										{isLoadingUser && <p className="text-sm text-gray-500 mt-1">사용자 정보 조회 중...</p>}
-									</div>
-									{userInfo && (
-										<div className="bg-gray-50 p-3 rounded-lg">
-											<p className="text-sm text-gray-700">
-												<strong>고객명:</strong> {userInfo.name}
-											</p>
-											<p className="text-sm text-gray-700">
-												<strong>고객이메일:</strong> {userInfo.email}
-											</p>
+							{product && (
+								<div className="bg-white p-6 rounded-lg shadow-md border">
+									<label className="block text-sm font-semibold text-gray-900 mb-3">주문 아이템 연결 (옵션)</label>
+									<p className="text-sm text-gray-500 mb-2">
+										위에서 선택한 사용자 + 이 상품·옵션에 해당하는 주문만 표시됩니다. 그중 하나를 고르면 리뷰와 연결됩니다. 연결하지 않으려면 &quot;연결 안 함&quot;을 선택하세요.
+									</p>
+									{isLoadingOrderItems ? (
+										<p className="text-sm text-gray-500 py-2">주문 아이템 목록 조회 중...</p>
+									) : (
+										<div className="space-y-2">
+											<button
+												type="button"
+												onClick={() => setOrderItemId('')}
+												className={`w-full text-left px-4 py-2.5 rounded-lg border text-sm shrink-0 ${!orderItemId ? 'bg-rose-50 border-rose-400 text-rose-800' : 'bg-gray-50 border-gray-200 hover:bg-gray-100'}`}
+											>
+												연결 안 함
+											</button>
+											{orderItemsForReview.length > 0 && (
+												<>
+													{orderItemsForReview.length > 8 && (
+														<div className="sticky top-0 z-10 bg-white py-1 -mx-1">
+															<input
+																type="text"
+																value={orderItemSearch}
+																onChange={(e) => setOrderItemSearch(e.target.value)}
+																placeholder="주문상세# · 주문# · 사용자ID로 검색"
+																className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400"
+															/>
+															<p className="text-xs text-gray-500 mt-1">
+																총 {orderItemsForReview.length}건
+																{orderItemSearch.trim() && ` · 필터 후 ${filteredOrderItemsForReview.length}건`}
+															</p>
+														</div>
+													)}
+													<div
+														className="space-y-1.5 overflow-y-auto overscroll-contain pr-1"
+														style={{ maxHeight: 'min(320px, 50vh)' }}
+													>
+														{filteredOrderItemsForReview.map((item) => (
+															<button
+																key={item.orderItemId}
+																type="button"
+																onClick={() => setOrderItemId(String(item.orderItemId))}
+																className={`w-full text-left px-4 py-2.5 rounded-lg border text-sm flex justify-between items-center shrink-0 ${
+																	orderItemId === String(item.orderItemId)
+																		? 'bg-rose-50 border-rose-400 text-rose-800'
+																		: 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+																} ${item.hasReview ? 'opacity-75' : ''}`}
+															>
+																<span className="truncate">
+																	주문상세 #{item.orderItemId} · 주문 #{item.orderId} · {item.userId} · 수량 {item.quantity}
+																	{item.hasReview && ' · 이미 리뷰 있음'}
+																</span>
+															</button>
+														))}
+														{orderItemSearch.trim() && filteredOrderItemsForReview.length === 0 && (
+															<p className="text-sm text-gray-500 py-3 text-center">검색 결과가 없습니다.</p>
+														)}
+													</div>
+												</>
+											)}
+											{!isLoadingOrderItems && orderItemsForReview.length === 0 && (
+												<p className="text-sm text-gray-500 py-2">
+													{userId.trim()
+														? '이 사용자·상품·옵션에 해당하는 주문 아이템이 없습니다.'
+														: '사용자와 상품을 모두 선택하면 해당 사용자의 주문 아이템만 조회됩니다.'}
+												</p>
+											)}
 										</div>
 									)}
-									{userId && !userInfo && !isLoadingUser && (
-										<p className="text-sm text-yellow-600">사용자를 찾을 수 없습니다. 사용자 ID를 확인해주세요.</p>
-									)}
 								</div>
-							</div>
+							)}
 							<div className="bg-white p-6 rounded-lg shadow-md border">
 								<label className="block text-sm font-semibold text-gray-900 mb-3">리뷰어 이름 입력(옵션)</label>
 								<div className="flex gap-2">
