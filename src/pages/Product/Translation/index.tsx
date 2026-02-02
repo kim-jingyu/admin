@@ -131,7 +131,6 @@ const ProductTranslation = () => {
 			}
 
 			if (product.productUpdateDetection) {
-				console.log(product.productUpdateDetection);
 				setDetectedUpdateData(product.productUpdateDetection);
 			}
 		} catch (error) {
@@ -577,8 +576,9 @@ const ProductTranslation = () => {
 								<div className="bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
 									<div className="grid grid-cols-1 md:grid-cols-2 text-sm">
 										{[
-											{ label: '상품 이름', key: 'productName' },
-											{ label: '상품 설명', key: 'productDescription' },
+											{ label: '상품 이름', key: 'name' },
+											{ label: '상품 설명', key: 'description' },
+											{ label: '상품 내용', key: 'contents' },
 											{ label: '상품 가격', key: 'price' },
 											{ label: '할인 금액', key: 'discountAmount' },
 											{ label: '이미지', key: 'images' },
