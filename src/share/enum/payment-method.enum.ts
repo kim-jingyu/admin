@@ -6,6 +6,7 @@ export enum PaymentMethod {
 	APPLE_PAY = '애플 페이',
 	PAYPAY = '일본 PayPay',
 	KAKAO_PAY = '카카오 페이',
+	KOMOJU_KONBINI = '코모주 편의점 결제',
 }
 
 export enum PaymentMethodEn {
