@@ -21,6 +21,7 @@ import { PaymentMethodEn } from '../../../share/enum/payment-method.enum';
 const CancelManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+	const [selectedSellerId, setSelectedSellerId] = useState<number | null>(null);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
 	const [showDetailModal, setShowDetailModal] = useState(false);
@@ -77,9 +78,12 @@ const CancelManagementPage = () => {
 
 		if (checked) {
 			setSelectedOrderId(orderId);
-			setSelectedDetailItem(row); // 상세/환불 등에 쓰려면 대표 row 하나 유지
+			const sellerId = row.seller?.sellerId ?? row.sellerId ?? null;
+			setSelectedSellerId(sellerId != null ? Number(sellerId) : null);
+			setSelectedDetailItem(row);
 		} else {
 			setSelectedOrderId(null);
+			setSelectedSellerId(null);
 			setSelectedDetailItem(null);
 		}
 	}, []);
@@ -106,7 +110,10 @@ const CancelManagementPage = () => {
 				render: (_value: any, _field: string, row: any) => (
 					<div className="flex items-center space-x-1.5">
 						<Checkbox
-							checked={selectedOrderId === row.order?.orderId}
+							checked={
+								selectedOrderId === row.order?.orderId &&
+								(selectedSellerId ?? undefined) === (row.seller?.sellerId ?? row.sellerId ?? undefined)
+							}
 							onChange={(checked) => onCheckboxChanged(checked, row)}
 						/>
 						<IconButton
@@ -121,7 +128,7 @@ const CancelManagementPage = () => {
 			},
 			...columns,
 		],
-		[selectedOrderId, onCheckboxChanged, openDetailModal],
+		[selectedOrderId, selectedSellerId, onCheckboxChanged, openDetailModal],
 	);
 
 	// Fetch sellers
@@ -147,9 +154,10 @@ const CancelManagementPage = () => {
 		fetchSellers();
 	}, []);
 
-	// Clear selectedOrderId on refresh
+	// Clear selection on refresh
 	useEffect(() => {
 		setSelectedOrderId(null);
+		setSelectedSellerId(null);
 		setRefundAmount(null);
 	}, [refreshKey]);
 
@@ -217,7 +225,9 @@ const CancelManagementPage = () => {
 	const submitRefund = useCallback(async () => {
 		if (!window.confirm('취소 요청 처리를 진행하시겠습니까?')) return;
 		try {
-			await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-approve`);
+			const body: { sellerId?: number } = {};
+			if (selectedSellerId != null) body.sellerId = selectedSellerId;
+			await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-approve`, body);
 			alert('취소 요청 처리 완료');
 			setShowRefundModal(false);
 			setRefreshKey(randomString());
@@ -225,7 +235,7 @@ const CancelManagementPage = () => {
 			console.error('[CancelManagementPage] Failed to request refund:', err);
 			alert('이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
-	}, [selectedOrderId]);
+	}, [selectedOrderId, selectedSellerId]);
 
 	const handleOpenRefundComplete = useCallback(async () => {
 		if (!selectedOrderId) {
@@ -244,10 +254,12 @@ const CancelManagementPage = () => {
 		}
 
 		try {
-			const response = await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-complete`, {
-				orderItemId: selectedOrderId,
+			const body: { orderItemId: number; refundAmount: number; sellerId?: number } = {
+				orderItemId: selectedDetailItem?.orderItemId ?? selectedOrderId ?? 0,
 				refundAmount: Number(refundAmount),
-			});
+			};
+			if (selectedSellerId != null) body.sellerId = selectedSellerId;
+			const response = await authClient.patch(`/orders/${selectedOrderId}/cancel/refund-complete`, body);
 
 			if (response.status === HttpStatusCode.Ok) {
 				toast.success('취소 완료 처리됨');
@@ -260,7 +272,14 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 			setShowRefundAmountModal(false);
 		}
-	}, [refundAmount, selectedOrderId, selectedDetailItem?.createdAt, selectedDetailItem?.order?.paymentMethod]);
+	}, [
+		refundAmount,
+		selectedOrderId,
+		selectedSellerId,
+		selectedDetailItem?.orderItemId,
+		selectedDetailItem?.createdAt,
+		selectedDetailItem?.order?.paymentMethod,
+	]);
 
 	const handleOpenChangeReason = useCallback(() => {
 		if (!selectedOrderId) return alert('주문을 선택하세요.');
@@ -270,9 +289,9 @@ const CancelManagementPage = () => {
 
 	const submitChangeReason = useCallback(async () => {
 		try {
-			await authClient.patch(`/orders/${selectedOrderId}/cancel/change-reason`, {
-				reason: cancelReason,
-			});
+			const body: { reason: string; sellerId?: number } = { reason: cancelReason };
+			if (selectedSellerId != null) body.sellerId = selectedSellerId;
+			await authClient.patch(`/orders/${selectedOrderId}/cancel/change-reason`, body);
 			alert('사유 변경 완료');
 			setShowReasonModal(false);
 			setRefreshKey(randomString());
@@ -280,7 +299,7 @@ const CancelManagementPage = () => {
 			console.error('[CancelManagementPage] Failed to change reason:', err);
 			alert('사유 변경 실패');
 		}
-	}, [selectedOrderId, cancelReason]);
+	}, [selectedOrderId, selectedSellerId, cancelReason]);
 
 	const handleOpenRefundApprove = useCallback(() => {
 		if (!selectedOrderId) return alert('주문을 선택하세요.');
@@ -299,10 +318,11 @@ const CancelManagementPage = () => {
 
 	const submitWithdraw = useCallback(async () => {
 		try {
-			await authClient.patch(`/orders/${selectedOrderId}/cancel/withdraw`, {
-				//	orderItemId: selectedOrderId,
+			const body: { reason: string; sellerId?: number } = {
 				reason: withdrawReason || '관리자에 의해 취소 철회됨',
-			});
+			};
+			if (selectedSellerId != null) body.sellerId = selectedSellerId;
+			await authClient.patch(`/orders/${selectedOrderId}/cancel/withdraw`, body);
 			alert('취소 철회 완료');
 			setShowWithdrawModal(false);
 			setRefreshKey(randomString());
@@ -310,7 +330,7 @@ const CancelManagementPage = () => {
 			console.error('[CancelManagementPage] Failed to process withdraw:', err);
 			alert('이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
-	}, [selectedOrderId, withdrawReason]);
+	}, [selectedOrderId, selectedSellerId, withdrawReason]);
 
 	const downloadUrl = useMemo(() => {
 		const params = new URLSearchParams();
