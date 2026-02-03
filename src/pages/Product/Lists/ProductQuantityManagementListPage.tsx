@@ -1,22 +1,15 @@
-import authClient from "apis/auth";
-import Card from "components/Card";
-import PagingTable from "components/Table/Paging";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import PageTitle from "components/Title/Page";
-import _, {isEmpty, isNil} from "lodash";
-import React, { useCallback, useMemo, useState } from "react";
-import { columns } from "./config";
-import IconButton from "../../../components/Form/Button/Icon";
-import excelIcon from "../../../assets/logo/excel.png";
-import {PencilSquareIcon} from "@heroicons/react/24/outline";
-import {Column} from "../../../components/Table/Simple";
-import {useNavigate} from "react-router-dom";
-import {useProductParams} from "../../../contexts/ProductParamContext";
-import {AxiosResponse} from "axios";
-import Modal from "../../../components/Modal";
-import Button from "../../../components/Form/Button";
-import SpinnerMedium from "../../../components/Spinner/Medium";
-import {toast} from "react-toastify";
+import authClient from 'apis/auth';
+import Card from 'components/Card';
+import PagingTable from 'components/Table/Paging';
+import { voidPagingTableData } from 'components/Table/Paging/helper';
+import PageTitle from 'components/Title/Page';
+import _ from 'lodash';
+import React, { useCallback, useMemo, useState } from 'react';
+import { columns } from './config';
+import { PencilSquareIcon } from '@heroicons/react/24/outline';
+import { Column } from '../../../components/Table/Simple';
+import { useNavigate } from 'react-router-dom';
+import { useProductParams } from '../../../contexts/ProductParamContext';
 
 interface FilterParams {
 	page: number;
@@ -24,24 +17,28 @@ interface FilterParams {
 	statusList: string;
 }
 
-const ProductQuantityManagementListPage = () => {
+const ProductQuantityManagementListPage = ({ statusFilter = '' }) => {
 	const additionalParams = useProductParams();
 	const navigate = useNavigate();
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 
 	const columnsWithCheckbox = useMemo(
-		() => [
-			{
-				field: "enrollQuantity",
-				label: "재고수정",
-				visible: true,
-				align: "center" as string,
-				render: (value, field, row) => (
-					<PencilSquareIcon className="size-4 cursor-pointer" onClick={() => navigate(`/product/quantity/editor/${row.productId}`)} />
-				),
-			},
-			...columns.filter((col) => col.field !== 'isDisplayed'),
-		] as Column[],
+		() =>
+			[
+				{
+					field: 'enrollQuantity',
+					label: '재고수정',
+					visible: true,
+					align: 'center' as string,
+					render: (value, field, row) => (
+						<PencilSquareIcon
+							className="size-4 cursor-pointer"
+							onClick={() => navigate(`/product/quantity/editor/${row.productId}`)}
+						/>
+					),
+				},
+				...columns.filter((col) => col.field !== 'isDisplayed'),
+			] as Column[],
 		[navigate],
 	);
 
@@ -50,7 +47,7 @@ const ProductQuantityManagementListPage = () => {
 			const params: FilterParams = {
 				page,
 				limit,
-				statusList: additionalParams.productParams.status,
+				statusList: statusFilter,
 			};
 			const ret = await authClient.get(`/products`, { params });
 			return {
@@ -70,7 +67,7 @@ const ProductQuantityManagementListPage = () => {
 			<div className="p-3">
 				<PageTitle>재고관리</PageTitle>
 				<p className="text-sm text-gray-500 mb-4">{sentence}</p>
-				
+
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
