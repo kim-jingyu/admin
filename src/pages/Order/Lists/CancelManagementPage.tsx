@@ -233,7 +233,9 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to request refund:', err);
-			alert('이미 처리된 상품이거나 존재하지 않는 상품입니다.');
+			const message =
+				err instanceof AxiosError ? err.response?.data?.message : null;
+			toast.error(message || '이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
 	}, [selectedOrderId, selectedSellerId]);
 
@@ -297,7 +299,9 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to change reason:', err);
-			alert('사유 변경 실패');
+			const message =
+				err instanceof AxiosError ? err.response?.data?.message : null;
+			toast.error(message || '사유 변경 실패');
 		}
 	}, [selectedOrderId, selectedSellerId, cancelReason]);
 
@@ -328,7 +332,9 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to process withdraw:', err);
-			alert('이미 처리된 상품이거나 존재하지 않는 상품입니다.');
+			const message =
+				err instanceof AxiosError ? err.response?.data?.message : null;
+			toast.error(message || '이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
 	}, [selectedOrderId, selectedSellerId, withdrawReason]);
 
