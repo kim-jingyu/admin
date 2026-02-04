@@ -7,7 +7,7 @@ import { formatDateTime } from 'components/Table/Simple/presets';
 import PageTitle from 'components/Title/Page';
 import GeneralTaskList from 'containers/Task/GeneralTaskList';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { columns } from './config';
+import { cancelManagementColumns } from './config';
 import Button from 'components/Form/Button';
 import { randomString } from 'utils/math';
 import Checkbox from 'components/Form/Checkbox';
@@ -126,7 +126,7 @@ const CancelManagementPage = () => {
 				),
 				align: 'center' as const,
 			},
-			...columns,
+			...cancelManagementColumns,
 		],
 		[selectedOrderId, selectedSellerId, onCheckboxChanged, openDetailModal],
 	);
