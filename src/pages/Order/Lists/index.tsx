@@ -390,6 +390,10 @@ const OrderListPage = () => {
 			);
 			const payload = res.data?.data ?? res.data;
 			const updatedCount = (payload && typeof payload === 'object' && 'updatedCount' in payload ? payload.updatedCount : 0) ?? 0;
+			if (updatedCount === 0) {
+				toast.error('해당 주문·판매자 조건에 맞는 취소요청 대상 주문상품이 없습니다.');
+				return;
+			}
 			toast.success(`해당 주문의 주문상품 ${updatedCount}건이 취소요청 상태로 변경되었습니다.`);
 			setShowOrderCancelRequestModal(false);
 			setOrderIdForCancelRequest('');
