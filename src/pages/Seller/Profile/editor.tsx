@@ -27,7 +27,6 @@ interface Profile {
 	bankAccount: string;
 	bankHolder: string;
 	status: SellerStatus;
-	isActive: boolean;
 }
 
 const INITIAL_PROFILE = {
@@ -46,7 +45,6 @@ const INITIAL_PROFILE = {
 	bankAccount: '',
 	bankHolder: '',
 	status: SellerStatus.ACTIVE,
-	isActive: true,
 };
 
 const EditSellerProfile = () => {
@@ -321,18 +319,6 @@ const EditSellerProfile = () => {
 								<option value="REJECTED">승인거절</option>
 								<option value="PENDING">승인대기</option>
 								<option value="BLIND">숨김</option>
-							</select>
-						</div>
-						<div className="space-y-2">
-							<label className="block text-sm font-medium text-gray-700">활성화 여부</label>
-							<select
-								name="isActive"
-								value={String(profile.isActive)}
-								onChange={handleChange}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
-							>
-								<option value="true">활성화</option>
-								<option value="false">비활성화</option>
 							</select>
 						</div>
 					</div>
