@@ -18,6 +18,10 @@ import { formatYearMonth } from '../../../utils/date';
 import Select from '../../../components/Form/Select';
 import Modal from '../../../components/Modal';
 import { RedeliveryStatus, redeliveryStatusActionMap, redeliveryToKoMap } from '../../../common/enums';
+import Button from '../../../components/Form/Button';
+import SpinnerMedium from '../../../components/Spinner/Medium';
+import Checkbox from '../../../components/Form/Checkbox';
+import axios from 'axios';
 
 interface FilterOption {
 	placeholder?: string;
@@ -38,6 +42,13 @@ const RedeliveryList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
+	const [selectedIds, setSelectedIds] = useState<number[]>([]);
+	const [isSavingOne, setIsSavingOne] = useState(false);
+	const [allRequestedItemIds, setAllRequestedItemIds] = useState<number[]>([]);
+	const [allRequestedItems, setAllRequestedItems] = useState<
+		Array<{ redeliveryItemId: number; orderId?: number; sellerId: number }>
+	>([]);
+	const [isAllRequestedSelected, setIsAllRequestedSelected] = useState(false);
 
 	useEffect(() => {
 		setRefreshKey(_.uniqueId());
@@ -177,8 +188,41 @@ const RedeliveryList = () => {
 		setShowDetailModal(true);
 	}, []);
 
+	const toggleAll = useCallback(
+		(checked: boolean) => {
+			setIsAllRequestedSelected(checked);
+			setSelectedIds(checked ? [...allRequestedItemIds] : []);
+		},
+		[allRequestedItemIds],
+	);
+
+	const onCheckboxChanged = useCallback(
+		(checked: boolean, id: number) => {
+			setSelectedIds((prev) => {
+				const newSelected = checked ? [...prev, id] : prev.filter((i) => i !== id);
+				setIsAllRequestedSelected(newSelected.length === allRequestedItemIds.length && allRequestedItemIds.length > 0);
+				return newSelected;
+			});
+		},
+		[allRequestedItemIds.length],
+	);
+
 	const columnInfosWithTask = useMemo(
 		() => [
+			{
+				field: 'checkbox',
+				label: '선택',
+				visible: true,
+				render: (value: any, field: string, row: any) =>
+					row.status === RedeliveryStatus.REQUESTED && (
+						<div className="flex space-x-1.5 items-center">
+							<Checkbox
+								checked={selectedIds.includes(row.redeliveryItemId)}
+								onChange={(checked) => onCheckboxChanged(checked, row.redeliveryItemId)}
+							/>
+						</div>
+					),
+			},
 			{
 				field: 'detail',
 				label: '상세보기',
@@ -197,7 +241,7 @@ const RedeliveryList = () => {
 			},
 			...redeliveryColumns,
 		],
-		[openDetailModal],
+		[openDetailModal, selectedIds, onCheckboxChanged],
 	);
 
 	const fetchData = async (page: number, limit: number, filters?: any) => {
@@ -209,8 +253,18 @@ const RedeliveryList = () => {
 			};
 			Object.keys(params).forEach((key) => params[key] === undefined && delete params[key]);
 			const res = await authClient.get('/redelivery-items', { params });
+			const items = res.data?.data.items || [];
+			const requested = items.filter((item: any) => item.status === RedeliveryStatus.REQUESTED);
+			setAllRequestedItemIds(requested.map((item: any) => item.redeliveryItemId));
+			setAllRequestedItems(
+				requested.map((item: any) => ({
+					redeliveryItemId: item.redeliveryItemId,
+					orderId: item.orderId,
+					sellerId: item.sellerId,
+				})),
+			);
 			return {
-				items: res.data?.data.items || [],
+				items,
 				page,
 				total: res.data?.data.total || 0,
 			};
@@ -290,6 +344,115 @@ const RedeliveryList = () => {
 		[getAvailableAdminActions, handleAdminAction],
 	);
 
+	const createTracxlogisOrder = async () => {
+		if (!selectedIds || selectedIds.length === 0) {
+			toast.warning(
+				'같은 주문·같은 판매자의 재배송 건은 함께 선택하시면 한 장의 송장으로 발행됩니다. 배송 처리할 건을 선택해 주세요.',
+			);
+			return;
+		}
+		// 선택된 재배송 건은 모두 같은 주문에 속해야 함
+		const selectedSet = new Set(selectedIds);
+		const selectedRequested = allRequestedItems.filter((r) => selectedSet.has(r.redeliveryItemId));
+		const uniqueOrderIds = new Set(selectedRequested.map((r) => r.orderId).filter((x): x is number => x != null));
+		if (uniqueOrderIds.size > 1) {
+			toast.error('선택한 재배송 건은 모두 같은 주문에 속해야 합니다. 서로 다른 주문의 건은 한 번에 송장 발행할 수 없습니다.');
+			return;
+		}
+		// 같은 주문·같은 판매자 재배송 건이 전부 선택되었는지 확인 (현재 페이지 기준)
+		for (const sel of selectedRequested) {
+			if (sel.orderId == null) {
+				toast.error('주문 정보가 없는 재배송 건이 있습니다. 재배송 ID: ' + sel.redeliveryItemId);
+				return;
+			}
+			const sameGroup = allRequestedItems.filter(
+				(r) => r.orderId === sel.orderId && r.sellerId === sel.sellerId,
+			);
+			const notSelected = sameGroup.filter((r) => !selectedSet.has(r.redeliveryItemId));
+			if (notSelected.length > 0) {
+				toast.warning(
+					`같은 주문·같은 판매자의 재배송 건이 ${notSelected.length}건 더 있습니다. 함께 선택하시면 한 장의 송장으로 발행됩니다.`,
+				);
+				return;
+			}
+		}
+		if (isSavingOne) return;
+		setIsSavingOne(true);
+
+		try {
+			// 선택된 항목들의 정보 확인
+			const selectedItems = await Promise.all(
+				selectedIds.map(async (id) => {
+					const res = await authClient.get(`/redelivery-items/${id}`);
+					return res.data.data;
+				}),
+			);
+
+			// sellerId별로 그룹화
+			const sellerIdGroups = new Map<number, number[]>();
+			selectedItems.forEach((item) => {
+				const sellerId = item.sellerId;
+				if (!sellerId) {
+					toast.error('판매자 정보가 없는 항목이 있습니다.');
+					return;
+				}
+				if (!sellerIdGroups.has(sellerId)) {
+					sellerIdGroups.set(sellerId, []);
+				}
+				sellerIdGroups.get(sellerId)!.push(item.redeliveryItemId);
+			});
+
+			// sellerId 검증: 동일한 판매자의 재배송 항목만 선택 가능
+			if (sellerIdGroups.size > 1) {
+				toast.warning('같은 주문이라도 동일한 판매자의 재배송 항목만 선택할 수 있습니다.');
+				setIsSavingOne(false);
+				return;
+			}
+
+			const firstSellerId = Array.from(sellerIdGroups.keys())[0];
+			const firstGroupIds = sellerIdGroups.get(firstSellerId)!;
+
+			const response = await authClient.post(
+				'/shipping/tracxlogis/redelivery',
+				{ selectedIds: firstGroupIds, sellerId: firstSellerId },
+				{ timeout: 60000 },
+			);
+			const data = response.data.data;
+
+			const byteCharacters = atob(data.pdf.replace(/\s/g, ''));
+			const byteNumbers = new Array(byteCharacters.length);
+			for (let i = 0; i < byteCharacters.length; i++) {
+				byteNumbers[i] = byteCharacters.charCodeAt(i);
+			}
+			const byteArray = new Uint8Array(byteNumbers);
+
+			const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+			const downloadUrl = URL.createObjectURL(pdfBlob);
+			const link = document.createElement('a');
+			link.href = downloadUrl;
+			link.download = `송장출력지_${Date.now()}.pdf`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(downloadUrl);
+			setRefreshKey(_.uniqueId());
+			setSelectedIds([]);
+			toast.success('송장이 생성되었습니다.');
+		} catch (error) {
+			let errorMessage = '알 수 없는 오류가 발생했습니다.';
+
+			if (axios.isAxiosError(error) && error.response?.data?.message) {
+				errorMessage = error.response.data.message;
+			} else if (error instanceof Error) {
+				errorMessage = error.message;
+			}
+
+			toast.error(`Tracxlogis 주문 및 송장 생성 실패: ${errorMessage}`);
+		} finally {
+			setIsSavingOne(false);
+		}
+	};
+
 	return (
 		<Card>
 			<div className="p-4">
@@ -354,6 +517,15 @@ const RedeliveryList = () => {
 							</div>
 						</div>
 						<div className="flex space-x-2">
+							<Button
+								onButtonClicked={createTracxlogisOrder}
+								disabled={isSavingOne}
+							>
+								{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 송장 발행'}
+							</Button>
+							<Button onButtonClicked={() => toggleAll(!isAllRequestedSelected)}>
+								{isAllRequestedSelected ? '요청된 전체 주문 선택 해제' : '요청된 전체 주문 선택'}
+							</Button>
 							<IconButton onButtonClicked={handleExcelDownload}>
 								<img
 									src={excelIcon}

@@ -44,6 +44,10 @@ export enum OrderItemStatus {
 	PAYMENT_EXPIRED = 'PAYMENT_EXPIRED', // 기간 만료 (계좌이체 입금 기한 초과)
 	PAYMENT_COMPLETED = 'PAYMENT_COMPLETED', // 입금 확인 (가상계좌 입금 완료)
 
+	KONBINI_PREPARING = 'KONBINI_PREPARING', // 편의점 결제 대기 중
+	KONBINI_EXPIRED = 'KONBINI_EXPIRED', // 편의점 결제 기간 만료
+	KONBINI_COMPLETED = 'KONBINI_COMPLETED', // 편의점 결제 확인
+
 	CANCEL_REQUESTED = 'CANCEL_REQUESTED', // 취소 요청
 	CANCELED_PENDING = 'CANCELED_PENDING', // 취소중
 	CANCELED = 'CANCELED', // 취소 완료
@@ -101,6 +105,9 @@ export const OrderItemStatuses: OrderItemStatusType[] = [
 	{ code: OrderItemStatus.DELIVERY_FAILED, label: '배송 실패' },
 	{ code: OrderItemStatus.GET_SHIPPING_HISTORY, label: '배송 내역 조회' },
 	{ code: OrderItemStatus.REDELIVERY, label: '재배송 처리' },
+	{ code: OrderItemStatus.KONBINI_PREPARING, label: '편의점 결제 대기중' },
+	{ code: OrderItemStatus.KONBINI_EXPIRED, label: '편의점 결제 기간 만료' },
+	{ code: OrderItemStatus.KONBINI_COMPLETED, label: '편의점 결제 확인' },
 ];
 
 export enum OrderActionType {
