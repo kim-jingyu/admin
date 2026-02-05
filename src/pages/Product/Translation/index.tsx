@@ -59,6 +59,8 @@ interface DetectedUpdateData {
 	images: ProductUpdateStatus | null;
 	attributes: ProductUpdateStatus | null;
 	manufacturingOptions: ProductUpdateStatus | null;
+	discountStartDate: ProductUpdateStatus | null;
+	discountEndDate: ProductUpdateStatus | null;
 }
 
 const INITIAL_DETECTED_UPDATE_DATA: DetectedUpdateData = {
@@ -70,6 +72,8 @@ const INITIAL_DETECTED_UPDATE_DATA: DetectedUpdateData = {
 	images: null,
 	attributes: null,
 	manufacturingOptions: null,
+	discountStartDate: null,
+	discountEndDate: null,
 };
 
 const ProductTranslation = () => {
@@ -581,6 +585,8 @@ const ProductTranslation = () => {
 											{ label: '상품 내용', key: 'contents' },
 											{ label: '상품 가격', key: 'price' },
 											{ label: '할인 금액', key: 'discountAmount' },
+											{ label: '할인 시작 일자', key: 'discountStartDate' },
+											{ label: '할인 종료 일자', key: 'discountEndDate' },
 											{ label: '이미지', key: 'images' },
 											{ label: '속성 옵션', key: 'attributes' },
 											{ label: '제작 옵션', key: 'manufacturingOptions' },
