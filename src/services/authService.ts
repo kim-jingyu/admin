@@ -3,11 +3,6 @@ import { commonClient } from "apis/common";
 
 const login = async (userId: string, password: string) => {
 	const response = await commonClient.post("/auth/login/admin", { userId, password });
-	const { access_token, refresh_token } = response.data.data;
-
-	localStorage.setItem("access_token", access_token);
-	localStorage.setItem("refresh_token", refresh_token);
-
 	return response.data;
 };
 
