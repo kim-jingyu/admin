@@ -250,6 +250,7 @@ const InfluencerProductList = () => {
 					createUrl={URI.INFLUENCER_PRODUCT_EDITOR}
 					isCrudable={true}
 					isEditable={false}
+					isDeletable={false}
 					onDelete={onDelete}
 					windowSize={100}
 				/>
