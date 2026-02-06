@@ -1,33 +1,21 @@
 import { jwtDecode } from "jwt-decode";
 import _ from "lodash";
-import authClient from "./auth";
+import authClient, { logoutApi } from "./auth";
 import { ProductStatusEnum } from "common/enums";
 import axios from "axios";
-import { ADMIN_SERVER_DOMAIN, isLocalEnvironment } from "common/config";
-import { getAccessToken, getRefreshToken, clearAuthData } from "utils/authUtils";
+import { LOGIN_PATH } from "common/constant";
+import { ADMIN_SERVER_DOMAIN } from "common/config";
 
 export const logoutAndMoveToLoginPage = () => {
 	const originPath = window.location.pathname;
 	localStorage.setItem("logoutFrom", originPath);
-	clearAuthData();
-	window.location.replace("/account/login");
+	logoutApi().then(() => {
+		window.location.replace(LOGIN_PATH);
+	});
 };
 
 const handle401Error = async (error) => {
-	console.log("401 error", error);
-	error.config._retryCount = error.config._retryCount || 0;
-	const newToken = await tryRefreshAccessToken();
-	if (newToken) {
-		if (error.config._retryCount < 5) {
-			error.config._retryCount += 1;
-			return authClient(error.config);
-		}
-		// toast.error("토큰 갱신 시도 횟수 초과");
-	}
-	// toast.error("토큰 갱신에 실패했습니다.")
-	// alert("인증정보가 유효하지 않습니다. 다시 로그인해주세요.");
 	logoutAndMoveToLoginPage();
-	// toast("로그아웃되었습니다.")
 	return Promise.reject(error);
 };
 
@@ -43,69 +31,6 @@ export const responseErrorInterceptor = async (error) => {
 		return handle403Error(error);
 	}
 	return Promise.reject(error);
-};
-
-export const tokenRefreshInterceptor = async (config) => {
-	// 프로덕션 기본: 서버가 쿠키에서 토큰을 읽으므로 Authorization 헤더 불필요
-	// 로컬 환경 예외: 개발 편의성을 위해 localStorage/쿠키에서 토큰 확인
-	const isLocal = isLocalEnvironment();
-	
-	if (!isLocal) {
-		// 프로덕션: 쿠키가 브라우저에 의해 자동 전송되고, 서버가 쿠키에서 토큰을 읽음
-		return config;
-	}
-	
-	// 로컬 환경: localStorage/쿠키에서 토큰 확인 및 갱신
-	try {
-		if (config.url.includes("/auth/refresh")) {
-			return config;
-		}
-		
-		let token = getAccessToken();
-		const refreshToken = getRefreshToken();
-		
-		// Access token이 없거나 만료되었을 때 refresh token으로 자동 갱신
-		if (!token && refreshToken) {
-			const newToken = await tryRefreshAccessToken();
-			if (newToken) {
-				config.headers["Authorization"] = `Bearer ${newToken}`;
-			}
-			return config;
-		}
-		
-		// Access token이 있는 경우 만료 체크
-		if (token) {
-			try {
-				const decodedToken = jwtDecode(token);
-				const { iat, exp } = decodedToken;
-				const now = new Date();
-				const expTime = new Date(exp * 1000);
-				
-				// Access token이 만료되었고 refresh token이 있으면 갱신 시도
-				if (now >= expTime && refreshToken) {
-					const newToken = await tryRefreshAccessToken();
-					if (newToken) {
-						config.headers["Authorization"] = `Bearer ${newToken}`;
-					}
-				} else if (now < expTime) {
-					// Access token이 유효하면 그대로 사용
-					config.headers["Authorization"] = `Bearer ${token}`;
-				}
-			} catch (e) {
-				// decode 실패 시 refresh token으로 갱신 시도
-				if (refreshToken) {
-					const newToken = await tryRefreshAccessToken();
-					if (newToken) {
-						config.headers["Authorization"] = `Bearer ${newToken}`;
-					}
-				}
-			}
-		}
-	} catch (e) {
-		console.error("[tokenRefreshInterceptor] error", e);
-	}
-
-	return config;
 };
 
 /**
@@ -141,37 +66,6 @@ export const tryRefreshAccessTokenWithCookie = async (): Promise<boolean> => {
 	}
 };
 
-/**
- * Refresh token을 사용하여 access token을 자동 갱신합니다.
- * 로컬 환경에서 사용 (localStorage의 refresh token 사용)
- * @returns 갱신 성공 시 새로운 access token, 실패 시 null
- */
-export const tryRefreshAccessToken = async (): Promise<string | null> => {
-	const refreshToken = getRefreshToken();
-	
-	if (!refreshToken) {
-		return null;
-	}
-	
-	try {
-		const refreshRet = await AdminClient.tryRequestRefreshToken(refreshToken);
-		
-		if (refreshRet?.token || refreshRet?.isReplaced) {
-			// 갱신 성공 후 새로운 token 확인 (서버가 Cookie에 설정함)
-			let newToken = getAccessToken();
-			if (!newToken && refreshRet.token) {
-				newToken = refreshRet.token;
-			}
-			return newToken || null;
-		}
-		
-		return null;
-	} catch (e) {
-		console.error("[tryRefreshAccessToken] Token refresh failed:", e);
-		return null;
-	}
-};
-
 export namespace AdminClient {
 	export const tryRequestRefreshToken = async (refreshToken) => {
 		if (_.isNil(refreshToken)) {
@@ -199,28 +93,14 @@ export namespace AdminClient {
 			serverDomain = serverDomain.replace(/\/admin\/?$/, "");
 			const refreshUrl = `${serverDomain}/auth/refresh/admin`;
 			
-			// 현재 access token을 헤더에 포함
-			const accessToken = getAccessToken();
-			
-			const headers: Record<string, string> = {};
-			if (accessToken) {
-				headers.Authorization = accessToken.startsWith("Bearer ") ? accessToken : `Bearer ${accessToken}`;
-			}
-			
 			const ret = await axios.post(refreshUrl, body, {
 				withCredentials: true,
-				headers,
 			});
 			
-			if (ret.status === 204) {
+			if (ret.status === 204 || ret.data?.data?.access_token) {
 				return { isReplaced: true };
 			}
-			
-			const { access_token, refresh_token } = ret.data.data;
-			localStorage.setItem("access_token", access_token);
-			localStorage.setItem("refresh_token", refresh_token);
-			// toast.info("토큰 갱신 성공");
-			return { token: access_token, refreshToken: refresh_token };
+			return null;
 		} catch (e) {
 			console.error("[tryRequestRefreshToken] 토큰 갱신 실패:", e);
 			return null;
