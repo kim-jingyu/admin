@@ -9,9 +9,6 @@ import { toast } from "react-toastify";
 import PageTitle from "components/Title/Page";
 import authClient from "apis/auth";
 import { useAdmin } from "contexts/UserProvider";
-import axios from "axios";
-import { ADMIN_SERVER_DOMAIN, isLocalEnvironment } from "common/config";
-import { getAccessToken } from "utils/authUtils";
 
 const ProfilePage = () => {
 	const { logout } = useAdmin();
@@ -104,30 +101,7 @@ const ProfilePage = () => {
 		navigate("/profile/reset-password");
 	};
 
-	const onLogoutRequested = async () => {
-		let serverDomain = ADMIN_SERVER_DOMAIN || "";
-		serverDomain = serverDomain.replace(/\/admin\/?$/, "");
-		const logoutUrl = `${serverDomain}/auth/logout/admin`;
-		
-		// 프로덕션 기본: 서버가 쿠키에서 토큰을 읽으므로 Authorization 헤더 불필요
-		// 로컬 환경 예외: 개발 편의성을 위해 Authorization 헤더 설정
-		const isLocal = isLocalEnvironment();
-		
-		const headers: Record<string, string> = {};
-		if (isLocal) {
-			// 로컬 환경: Authorization 헤더 설정
-			const accessToken = getAccessToken();
-			if (accessToken) {
-				headers.Authorization = accessToken.startsWith("Bearer ") ? accessToken : `Bearer ${accessToken}`;
-			}
-		}
-		// 프로덕션: 쿠키가 브라우저에 의해 자동 전송되고, 서버가 쿠키에서 토큰을 읽음
-		
-		await axios.post(logoutUrl, {}, {
-			withCredentials: true,
-			headers,
-		});
-		
+	const onLogoutRequested = () => {
 		logout();
 		toast.success("로그아웃 되었습니다.");
 		navigate("/login");
