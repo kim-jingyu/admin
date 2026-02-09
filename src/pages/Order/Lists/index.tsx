@@ -130,6 +130,7 @@ const OrderListPage = () => {
 	const [pendingDeliveryCompleteOrderItemId, setPendingDeliveryCompleteOrderItemId] = useState<number | null>(null);
 	const [showOrderCancelRequestModal, setShowOrderCancelRequestModal] = useState(false);
 	const [orderIdForCancelRequest, setOrderIdForCancelRequest] = useState<string>('');
+	const [cancelRequestSeller, setCancelRequestSeller] = useState<{ sellerId: number; name: string } | null>(null);
 	const [isSubmittingOrderCancelRequest, setIsSubmittingOrderCancelRequest] = useState(false);
 	const [showOrderSellerShippingModal, setShowOrderSellerShippingModal] = useState(false);
 	const [orderSellerShippingOrderId, setOrderSellerShippingOrderId] = useState('');
@@ -381,22 +382,30 @@ const OrderListPage = () => {
 		}
 		setIsSubmittingOrderCancelRequest(true);
 		try {
-			const res = await authClient.patch<{ data?: { updatedCount?: number }; updatedCount?: number }>('/order-items/cancel/request-by-order', {
-				orderId,
-			});
+			const body: { orderId: number; sellerId?: number } = { orderId };
+			if (cancelRequestSeller?.sellerId != null) body.sellerId = cancelRequestSeller.sellerId;
+			const res = await authClient.patch<{ data?: { updatedCount?: number }; updatedCount?: number }>(
+				'/order-items/cancel/request-order-seller',
+				body,
+			);
 			const payload = res.data?.data ?? res.data;
 			const updatedCount = (payload && typeof payload === 'object' && 'updatedCount' in payload ? payload.updatedCount : 0) ?? 0;
+			if (updatedCount === 0) {
+				toast.error('해당 주문·판매자 조건에 맞는 취소요청 대상 주문상품이 없습니다.');
+				return;
+			}
 			toast.success(`해당 주문의 주문상품 ${updatedCount}건이 취소요청 상태로 변경되었습니다.`);
 			setShowOrderCancelRequestModal(false);
 			setOrderIdForCancelRequest('');
+			setCancelRequestSeller(null);
 			setRefreshKey(Date.now().toString());
 			navigate('/order/cancel');
 		} catch (err) {
 			console.error('[OrderListPage] Failed to request cancel by order:', err);
 			if (err instanceof AxiosError) {
-				toast.error(err.response?.data?.message || '주문 단위 취소요청 처리 실패');
+				toast.error(err.response?.data?.message || '취소요청 처리 실패');
 			} else {
-				toast.error('주문 단위 취소요청 처리 실패');
+				toast.error('취소요청 처리 실패');
 			}
 		} finally {
 			setIsSubmittingOrderCancelRequest(false);
@@ -1180,7 +1189,9 @@ const OrderListPage = () => {
 
 	return (
 		<Card>
-			<div className={`p-4 transition-all duration-300 ease-in-out ${showOrderSellerShippingModal ? 'mr-[480px]' : ''}`}>
+			<div
+				className={`p-4 transition-all duration-300 ease-in-out ${showOrderSellerShippingModal || showOrderCancelRequestModal ? 'mr-[480px]' : ''}`}
+			>
 				<PageTitle>전체 주문 목록</PageTitle>
 				<SellerSearchSelect
 					selectedSeller={selectedSeller}
@@ -1237,6 +1248,7 @@ const OrderListPage = () => {
 					<Button
 						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-2 py-2 whitespace-nowrap"
 						onButtonClicked={() => {
+							setShowOrderCancelRequestModal(false);
 							if (showOrderSellerShippingModal) {
 								setShowOrderSellerShippingModal(false);
 							} else {
@@ -1251,13 +1263,15 @@ const OrderListPage = () => {
 						주문×셀러 배송 처리
 					</Button>
 					<Button
-						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600 px-2 py-2 whitespace-nowrap"
+						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-rose-500 hover:bg-rose-600 px-2 py-2 whitespace-nowrap"
 						onButtonClicked={() => {
+							setShowOrderSellerShippingModal(false);
 							setOrderIdForCancelRequest('');
+							setCancelRequestSeller(null);
 							setShowOrderCancelRequestModal(true);
 						}}
 					>
-						주문 단위 취소요청
+						주문×셀러 취소요청
 					</Button>
 				</GeneralTaskList>
 			</div>
@@ -1385,37 +1399,80 @@ const OrderListPage = () => {
 				</Modal>
 			)}
 			{showOrderCancelRequestModal && (
-				<Modal
-					title="주문 단위 취소요청"
-					onClose={() => !isSubmittingOrderCancelRequest && setShowOrderCancelRequestModal(false)}
-				>
-					<div className="p-4 space-y-4">
-						<p className="text-sm text-gray-600">
-							취소요청할 주문 ID를 입력하세요. 해당 주문의 <strong>모든 주문상품이 결제완료(PAID) 또는 배송대기(PREPARING)</strong>일 때만 전체가 취소요청 상태로 변경됩니다. 하나라도 결제완료 또는 배송대기가 아니면 처리되지 않습니다.
-						</p>
-						<Input
-							label="주문 ID"
-							format={InputFormat.NUMBER}
-							value={orderIdForCancelRequest}
-							onChange={(value) => setOrderIdForCancelRequest(value)}
-							placeholder="예: 1001"
-						/>
-						<div className="flex gap-2">
-							<Button
-								onButtonClicked={submitOrderCancelRequest}
-								disabled={isSubmittingOrderCancelRequest || !orderIdForCancelRequest.trim()}
+				<>
+					<div
+						className="fixed right-0 top-0 h-full w-full sm:w-[480px] bg-white shadow-2xl z-50 flex flex-col border-l-2 border-rose-400 transition-transform duration-300 ease-in-out"
+						style={{
+							animation: 'slideInRight 0.3s ease-in-out',
+						}}
+					>
+						<div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-rose-50 to-rose-100">
+							<h2 className="text-lg font-semibold text-rose-400">주문×셀러 취소요청</h2>
+							<button
+								onClick={() => !isSubmittingOrderCancelRequest && setShowOrderCancelRequestModal(false)}
+								className="text-gray-500 hover:text-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300 rounded-full p-1 transition-colors duration-200"
 							>
-								{isSubmittingOrderCancelRequest ? <SpinnerMedium /> : '취소요청'}
-							</Button>
-							<Button
-								onButtonClicked={() => setShowOrderCancelRequestModal(false)}
-								disabled={isSubmittingOrderCancelRequest}
-							>
-								닫기
-							</Button>
+								<svg
+									className="w-6 h-6"
+									fill="none"
+									stroke="currentColor"
+									viewBox="0 0 24 24"
+									xmlns="http://www.w3.org/2000/svg"
+								>
+									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+								</svg>
+							</button>
+						</div>
+
+						<div className="flex-1 overflow-y-auto p-6 space-y-6">
+							<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+								<p className="text-sm text-blue-800">
+									취소요청할 <strong>주문 ID</strong>를 입력하고, <strong>판매자</strong>를 선택하세요. <strong>판매자를 선택하지 않으면 해당
+									주문의 모든 주문상품이 대상</strong>이며, 선택하면 해당 주문 내 그 판매자 품목만 대상입니다. <strong>대상 주문상품이 모두</strong>{' '}
+									<strong>결제완료(PAID) 또는 배송대기(PREPARING)</strong>일 때만 취소요청 상태로 변경됩니다.
+								</p>
+							</div>
+
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">주문 ID</label>
+								<Input
+									format={InputFormat.NUMBER}
+									value={orderIdForCancelRequest}
+									onChange={(value) => setOrderIdForCancelRequest(value)}
+									placeholder="예: 1001"
+								/>
+							</div>
+
+							<div>
+								<SellerSearchSelect
+									upperLabel="판매자 (주문×셀러 단위 선택)"
+									selectedSeller={cancelRequestSeller}
+									onSellerChange={(seller) => setCancelRequestSeller(seller ?? null)}
+								/>
+								<p className="mt-1 text-xs text-gray-500">선택하지 않으면 해당 주문 전체가 취소요청 대상입니다.</p>
+							</div>
+						</div>
+
+						<div className="border-t border-gray-200 p-4 bg-gray-50">
+							<div className="flex justify-end gap-3">
+								<Button
+									onButtonClicked={() => setShowOrderCancelRequestModal(false)}
+									disabled={isSubmittingOrderCancelRequest}
+									classNames="!bg-gray-500 !hover:bg-gray-600"
+								>
+									닫기
+								</Button>
+								<Button
+									onButtonClicked={submitOrderCancelRequest}
+									disabled={isSubmittingOrderCancelRequest || !orderIdForCancelRequest.trim()}
+									classNames="!bg-rose-400 !hover:bg-rose-500"
+								>
+									{isSubmittingOrderCancelRequest ? <SpinnerMedium /> : '취소요청'}
+								</Button>
+							</div>
 						</div>
 					</div>
-				</Modal>
+				</>
 			)}
 			{showUpdateShipmentModal && selectedDetailItem && (
 				<Modal
