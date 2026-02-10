@@ -14,7 +14,7 @@ import { toast } from 'react-toastify';
 import { ShippingCompany, ShippingCompanyType } from 'common/constant';
 import { useProductParams } from 'contexts/ProductParamContext';
 import { SellerSearchSelect } from 'components/Search/seller-search';
-import Input from '../../../components/Form/Input';
+import Input, { InputFormat } from '../../../components/Form/Input';
 import Button from '../../../components/Form/Button';
 import { normalizeDateString } from '../../../utils/date';
 import { RedeliveryRequest } from '../../../share/dto/redelivery/redelivery.request';
@@ -24,7 +24,7 @@ import _ from 'lodash';
 import SpinnerMedium from 'components/Spinner/Medium';
 import { randomString } from 'utils/math';
 
-import * as XLSX from 'xlsx/xlsx.mjs';
+import * as XLSX from 'xlsx';
 import excelIcon from '../../../assets/logo/excel.png';
 
 interface ShippingHistory {
@@ -57,6 +57,25 @@ interface UpdateOrderItemInvoice {
 }
 
 const OrderListPage = () => {
+	// CSS 애니메이션 추가
+	React.useEffect(() => {
+		const style = document.createElement('style');
+		style.textContent = `
+			@keyframes slideInRight {
+				from {
+					transform: translateX(100%);
+				}
+				to {
+					transform: translateX(0);
+				}
+			}
+		`;
+		document.head.appendChild(style);
+		return () => {
+			document.head.removeChild(style);
+		};
+	}, []);
+
 	const [searchParams] = useSearchParams();
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
 	const [showDetailModal, setShowDetailModal] = useState(false);
@@ -109,6 +128,16 @@ const OrderListPage = () => {
 	const [showDeliveryCompleteConfirmModal, setShowDeliveryCompleteConfirmModal] = useState(false);
 	const [deliveryCompleteConfirmText, setDeliveryCompleteConfirmText] = useState('');
 	const [pendingDeliveryCompleteOrderItemId, setPendingDeliveryCompleteOrderItemId] = useState<number | null>(null);
+	const [showOrderCancelRequestModal, setShowOrderCancelRequestModal] = useState(false);
+	const [orderIdForCancelRequest, setOrderIdForCancelRequest] = useState<string>('');
+	const [cancelRequestSeller, setCancelRequestSeller] = useState<{ sellerId: number; name: string } | null>(null);
+	const [isSubmittingOrderCancelRequest, setIsSubmittingOrderCancelRequest] = useState(false);
+	const [showOrderSellerShippingModal, setShowOrderSellerShippingModal] = useState(false);
+	const [orderSellerShippingOrderId, setOrderSellerShippingOrderId] = useState('');
+	const [orderSellerShippingSeller, setOrderSellerShippingSeller] = useState<{ sellerId: number; name: string } | null>(null);
+	const [orderSellerShippingTrackingNumber, setOrderSellerShippingTrackingNumber] = useState('');
+	const [orderSellerShippingCompanyType, setOrderSellerShippingCompanyType] = useState<ShippingCompanyType>(ShippingCompanyType.TRACXLOGIS);
+	const [isSubmittingOrderSellerShipping, setIsSubmittingOrderSellerShipping] = useState(false);
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
@@ -189,8 +218,9 @@ const OrderListPage = () => {
 	);
 
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
-		[OrderItemStatus.PAID]: [OrderItemStatus.CANCEL_REQUESTED],
-		[OrderItemStatus.PREPARING]: [OrderItemStatus.CANCEL_REQUESTED, OrderItemStatus.PAID],
+		[OrderItemStatus.PAID]: [],
+		[OrderItemStatus.PREPARING]: [OrderItemStatus.PAID],
+
 		[OrderItemStatus.DELIVERED]: [
 			OrderItemStatus.RETURN_REQUESTED,
 			OrderItemStatus.EXCHANGE_REQUESTED,
@@ -344,6 +374,44 @@ const OrderListPage = () => {
 		}
 	};
 
+	const submitOrderCancelRequest = async () => {
+		const orderId = orderIdForCancelRequest.trim() ? Number(orderIdForCancelRequest) : NaN;
+		if (!Number.isInteger(orderId) || orderId <= 0) {
+			toast.error('유효한 주문 ID를 입력해주세요.');
+			return;
+		}
+		setIsSubmittingOrderCancelRequest(true);
+		try {
+			const body: { orderId: number; sellerId?: number } = { orderId };
+			if (cancelRequestSeller?.sellerId != null) body.sellerId = cancelRequestSeller.sellerId;
+			const res = await authClient.patch<{ data?: { updatedCount?: number }; updatedCount?: number }>(
+				'/order-items/cancel/request-order-seller',
+				body,
+			);
+			const payload = res.data?.data ?? res.data;
+			const updatedCount = (payload && typeof payload === 'object' && 'updatedCount' in payload ? payload.updatedCount : 0) ?? 0;
+			if (updatedCount === 0) {
+				toast.error('해당 주문·판매자 조건에 맞는 취소요청 대상 주문상품이 없습니다.');
+				return;
+			}
+			toast.success(`해당 주문의 주문상품 ${updatedCount}건이 취소요청 상태로 변경되었습니다.`);
+			setShowOrderCancelRequestModal(false);
+			setOrderIdForCancelRequest('');
+			setCancelRequestSeller(null);
+			setRefreshKey(Date.now().toString());
+			navigate('/order/cancel');
+		} catch (err) {
+			console.error('[OrderListPage] Failed to request cancel by order:', err);
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '취소요청 처리 실패');
+			} else {
+				toast.error('취소요청 처리 실패');
+			}
+		} finally {
+			setIsSubmittingOrderCancelRequest(false);
+		}
+	};
+
 	const handleAdminAction = useCallback(
 		async (action: OrderItemStatus, orderItemId: number, userId: string) => {
 			try {
@@ -353,7 +421,7 @@ const OrderListPage = () => {
 						break;
 
 					case OrderItemStatus.CANCEL_REQUESTED:
-						//await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
+						await patchAndAlert('/order-items/cancel/request', { orderItemId }, '취소 요청 상태로 변경되었습니다.');
 						navigate('/order/cancel');
 						break;
 
@@ -624,7 +692,8 @@ const OrderListPage = () => {
 			const showTrackingUpdate = selectedDetailItem.status === 'PREPARING' || selectedDetailItem.status === 'SHIPPED';
 			const isPaid = selectedDetailItem.status === OrderItemStatus.PAID;
 			const isPreparingStatus = selectedDetailItem.status === OrderItemStatus.PREPARING;
-			if (actions.length === 0 && !showTrackingUpdate) {
+			const hasAnyAction = actions.length > 0 || showTrackingUpdate || isPaid || isPreparingStatus;
+			if (!hasAnyAction) {
 				return null;
 			}
 
@@ -653,12 +722,13 @@ const OrderListPage = () => {
 							<Button
 								classNames="!bg-blue-500 !hover:bg-blue-400"
 								onButtonClicked={() => {
+									if (!window.confirm('이 주문아이템 1건만 배송 처리합니다. 진행할까요?')) return;
 									setShippingTrackingNumber('');
 									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
 									setShowShippingModal(true);
 								}}
 							>
-								배송 처리
+								개별 배송 처리
 							</Button>
 						</>
 					)}
@@ -674,12 +744,13 @@ const OrderListPage = () => {
 							<Button
 								classNames="!bg-blue-500 !hover:bg-blue-400"
 								onButtonClicked={() => {
+									if (!window.confirm('이 주문아이템 1건만 배송 처리합니다. 진행할까요?')) return;
 									setShippingTrackingNumber('');
 									setShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
 									setShowShippingModal(true);
 								}}
 							>
-								배송 처리
+								개별 배송 처리
 							</Button>
 						</>
 					)}
@@ -848,6 +919,44 @@ const OrderListPage = () => {
 			}
 		}
 	};
+
+	const handleOrderSellerShippingProcess = useCallback(async () => {
+		const orderId = Number(orderSellerShippingOrderId);
+		const sellerId = orderSellerShippingSeller?.sellerId;
+		if (!orderId || Number.isNaN(orderId)) {
+			toast.error('주문 ID를 입력하세요.');
+			return;
+		}
+		if (!sellerId) {
+			toast.error('판매자를 검색하여 선택하세요.');
+			return;
+		}
+		if (!orderSellerShippingTrackingNumber?.trim()) {
+			toast.error('운송장 번호를 입력하세요.');
+			return;
+		}
+		setIsSubmittingOrderSellerShipping(true);
+		try {
+			await authClient.patch('/order-items/shipping-by-order-seller', {
+				orderId,
+				sellerId,
+				trackingNumber: orderSellerShippingTrackingNumber.trim(),
+				shippingCompanyType: orderSellerShippingCompanyType,
+			});
+			toast.success('주문×셀러 배송 처리가 완료되었습니다.');
+			setShowOrderSellerShippingModal(false);
+			setOrderSellerShippingOrderId('');
+			setOrderSellerShippingSeller(null);
+			setOrderSellerShippingTrackingNumber('');
+			setRefreshKey(Date.now().toString());
+		} catch (err) {
+			if (err instanceof AxiosError) {
+				toast.error(err.response?.data?.message || '주문×셀러 배송 처리에 실패했습니다.');
+			}
+		} finally {
+			setIsSubmittingOrderSellerShipping(false);
+		}
+	}, [orderSellerShippingOrderId, orderSellerShippingSeller, orderSellerShippingTrackingNumber, orderSellerShippingCompanyType]);
 
 	const handleBatchShipping = useCallback(() => {
 		setShowShipBatchUploadModal(true);
@@ -1074,7 +1183,9 @@ const OrderListPage = () => {
 
 	return (
 		<Card>
-			<div className="p-4">
+			<div
+				className={`p-4 transition-all duration-300 ease-in-out ${showOrderSellerShippingModal || showOrderCancelRequestModal ? 'mr-[480px]' : ''}`}
+			>
 				<PageTitle>전체 주문 목록</PageTitle>
 				<SellerSearchSelect
 					selectedSeller={selectedSeller}
@@ -1127,6 +1238,34 @@ const OrderListPage = () => {
 						onButtonClicked={() => setShowShipBatchUploadModal(true)}
 					>
 						송장 일괄 등록
+					</Button>
+					<Button
+						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-green-600 hover:bg-green-700 px-2 py-2 whitespace-nowrap"
+						onButtonClicked={() => {
+							setShowOrderCancelRequestModal(false);
+							if (showOrderSellerShippingModal) {
+								setShowOrderSellerShippingModal(false);
+							} else {
+								setOrderSellerShippingOrderId('');
+								setOrderSellerShippingSeller(null);
+								setOrderSellerShippingTrackingNumber('');
+								setOrderSellerShippingCompanyType(ShippingCompanyType.TRACXLOGIS);
+								setShowOrderSellerShippingModal(true);
+							}
+						}}
+					>
+						주문×셀러 배송 처리
+					</Button>
+					<Button
+						className="inline-flex items-center justify-center gap-x-1.5 rounded-md text-sm font-semibold text-white bg-rose-500 hover:bg-rose-600 px-2 py-2 whitespace-nowrap"
+						onButtonClicked={() => {
+							setShowOrderSellerShippingModal(false);
+							setOrderIdForCancelRequest('');
+							setCancelRequestSeller(null);
+							setShowOrderCancelRequestModal(true);
+						}}
+					>
+						주문×셀러 취소요청
 					</Button>
 				</GeneralTaskList>
 			</div>
@@ -1253,6 +1392,88 @@ const OrderListPage = () => {
 					</div>
 				</Modal>
 			)}
+			{showOrderCancelRequestModal && (
+				<>
+					<div
+						className="fixed right-0 top-0 h-full w-full sm:w-[480px] bg-white shadow-2xl z-50 flex flex-col border-l-2 border-rose-400 transition-transform duration-300 ease-in-out"
+						style={{
+							animation: 'slideInRight 0.3s ease-in-out',
+						}}
+					>
+						<div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-rose-50 to-rose-100">
+							<h2 className="text-lg font-semibold text-rose-400">주문×셀러 취소요청</h2>
+							<button
+								onClick={() => !isSubmittingOrderCancelRequest && setShowOrderCancelRequestModal(false)}
+								className="text-gray-500 hover:text-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300 rounded-full p-1 transition-colors duration-200"
+							>
+								<svg
+									className="w-6 h-6"
+									fill="none"
+									stroke="currentColor"
+									viewBox="0 0 24 24"
+									xmlns="http://www.w3.org/2000/svg"
+								>
+									<path
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										strokeWidth="2"
+										d="M6 18L18 6M6 6l12 12"
+									/>
+								</svg>
+							</button>
+						</div>
+
+						<div className="flex-1 overflow-y-auto p-6 space-y-6">
+							<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+								<p className="text-sm text-blue-800">
+									취소요청할 <strong>주문 ID</strong>를 입력하고, <strong>판매자</strong>를 선택하세요.{' '}
+									<strong>판매자를 선택하지 않으면 해당 주문의 모든 주문상품이 대상</strong>이며, 선택하면 해당 주문 내 그 판매자
+									품목만 대상입니다. <strong>대상 주문상품이 모두</strong> <strong>결제완료(PAID) 또는 배송대기(PREPARING)</strong>
+									일 때만 취소요청 상태로 변경됩니다.
+								</p>
+							</div>
+
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">주문 ID</label>
+								<Input
+									format={InputFormat.NUMBER}
+									value={orderIdForCancelRequest}
+									onChange={(value) => setOrderIdForCancelRequest(value)}
+									placeholder="예: 1001"
+								/>
+							</div>
+
+							<div>
+								<SellerSearchSelect
+									upperLabel="판매자 (주문×셀러 단위 선택)"
+									selectedSeller={cancelRequestSeller}
+									onSellerChange={(seller) => setCancelRequestSeller(seller ?? null)}
+								/>
+								<p className="mt-1 text-xs text-gray-500">선택하지 않으면 해당 주문 전체가 취소요청 대상입니다.</p>
+							</div>
+						</div>
+
+						<div className="border-t border-gray-200 p-4 bg-gray-50">
+							<div className="flex justify-end gap-3">
+								<Button
+									onButtonClicked={() => setShowOrderCancelRequestModal(false)}
+									disabled={isSubmittingOrderCancelRequest}
+									classNames="!bg-gray-500 !hover:bg-gray-600"
+								>
+									닫기
+								</Button>
+								<Button
+									onButtonClicked={submitOrderCancelRequest}
+									disabled={isSubmittingOrderCancelRequest || !orderIdForCancelRequest.trim()}
+									classNames="!bg-rose-400 !hover:bg-rose-500"
+								>
+									{isSubmittingOrderCancelRequest ? <SpinnerMedium /> : '취소요청'}
+								</Button>
+							</div>
+						</div>
+					</div>
+				</>
+			)}
 			{showUpdateShipmentModal && selectedDetailItem && (
 				<Modal
 					title="배송 정보 수정"
@@ -1359,7 +1580,7 @@ const OrderListPage = () => {
 
 			{showShippingModal && selectedDetailItem && (
 				<Modal
-					title="배송 처리"
+					title="개별 배송 처리"
 					onClose={() => setShowShippingModal(false)}
 				>
 					<div className="p-4 space-y-4">
@@ -1394,6 +1615,124 @@ const OrderListPage = () => {
 						</div>
 					</div>
 				</Modal>
+			)}
+			{showOrderSellerShippingModal && (
+				<>
+					{/* 사이드 패널 */}
+					<div
+						className="fixed right-0 top-0 h-full w-full sm:w-[480px] bg-white shadow-2xl z-50 flex flex-col border-l-2 border-rose-400 transition-transform duration-300 ease-in-out"
+						style={{
+							animation: 'slideInRight 0.3s ease-in-out',
+						}}
+					>
+						{/* 헤더 */}
+						<div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-rose-50 to-rose-100">
+							<h2 className="text-lg font-semibold text-rose-400">주문×셀러 배송 처리</h2>
+							<button
+								onClick={() => setShowOrderSellerShippingModal(false)}
+								className="text-gray-500 hover:text-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300 rounded-full p-1 transition-colors duration-200"
+							>
+								<svg
+									className="w-6 h-6"
+									fill="none"
+									stroke="currentColor"
+									viewBox="0 0 24 24"
+									xmlns="http://www.w3.org/2000/svg"
+								>
+									<path
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										strokeWidth="2"
+										d="M6 18L18 6M6 6l12 12"
+									/>
+								</svg>
+							</button>
+						</div>
+
+						{/* 내용 - 스크롤 가능 */}
+						<div className="flex-1 overflow-y-auto p-6 space-y-6">
+							<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+								<p className="text-sm text-blue-800">
+									💡 해당 주문의 해당 셀러(PREPARING 상태) 상품 전체를 배송 처리합니다. 운송장 번호와 택배사를 입력하세요.
+								</p>
+							</div>
+
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">주문 ID</label>
+								<Input
+									value={orderSellerShippingOrderId}
+									onChange={(value) => setOrderSellerShippingOrderId(value)}
+									placeholder="주문 ID를 입력하세요"
+								/>
+							</div>
+
+							<div>
+								<SellerSearchSelect
+									upperLabel="판매자"
+									placeholder="판매자명으로 검색"
+									selectedSeller={
+										orderSellerShippingSeller
+											? { sellerId: orderSellerShippingSeller.sellerId, name: orderSellerShippingSeller.name }
+											: null
+									}
+									onSellerChange={(seller) => {
+										if (seller) {
+											setOrderSellerShippingSeller({ sellerId: seller.sellerId, name: seller.name });
+										} else {
+											setOrderSellerShippingSeller(null);
+										}
+									}}
+								/>
+							</div>
+
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">택배사 유형</label>
+								<select
+									className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-rose-400 focus:border-transparent transition-all"
+									value={orderSellerShippingCompanyType}
+									onChange={(e) => setOrderSellerShippingCompanyType(e.target.value as ShippingCompanyType)}
+								>
+									{Object.values(ShippingCompanyType).map((type) => (
+										<option
+											key={type}
+											value={type}
+										>
+											{type}
+										</option>
+									))}
+								</select>
+							</div>
+
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">운송장 번호</label>
+								<Input
+									value={orderSellerShippingTrackingNumber}
+									onChange={(value) => setOrderSellerShippingTrackingNumber(value)}
+									placeholder="운송장 번호를 입력하세요"
+								/>
+							</div>
+						</div>
+
+						{/* 푸터 - 고정 버튼 영역 */}
+						<div className="border-t border-gray-200 p-4 bg-gray-50">
+							<div className="flex justify-end gap-3">
+								<Button
+									onButtonClicked={() => setShowOrderSellerShippingModal(false)}
+									classNames="!bg-gray-500 !hover:bg-gray-600"
+								>
+									취소
+								</Button>
+								<Button
+									onButtonClicked={handleOrderSellerShippingProcess}
+									disabled={isSubmittingOrderSellerShipping}
+									classNames="!bg-rose-400 !hover:bg-rose-500"
+								>
+									{isSubmittingOrderSellerShipping ? '처리 중...' : '배송 처리 확인'}
+								</Button>
+							</div>
+						</div>
+					</div>
+				</>
 			)}
 			{showShipBatchUploadModal && (
 				<Modal
@@ -1652,9 +1991,7 @@ const OrderListPage = () => {
 				>
 					<div className="p-4 space-y-4">
 						<div>
-							<p className="mb-2 text-sm text-gray-700">
-								배송 실패 상태의 주문 아이템을 배송 완료로 변경합니다.
-							</p>
+							<p className="mb-2 text-sm text-gray-700">배송 실패 상태의 주문 아이템을 배송 완료로 변경합니다.</p>
 							<label className="block mb-1 text-sm font-medium text-gray-700">
 								배송 완료 확인 텍스트 <span className="text-red-500">*</span>
 							</label>
@@ -1665,9 +2002,7 @@ const OrderListPage = () => {
 								className="w-full border border-gray-300 rounded px-3 py-2"
 								placeholder="예: 배송 완료로 변경합니다"
 							/>
-							<p className="mt-1 text-xs text-gray-500">
-								배송 완료로 변경하는 것이 맞는지 확인하는 텍스트를 입력해주세요.
-							</p>
+							<p className="mt-1 text-xs text-gray-500">배송 완료로 변경하는 것이 맞는지 확인하는 텍스트를 입력해주세요.</p>
 						</div>
 						<div className="flex gap-2 justify-end">
 							<Button

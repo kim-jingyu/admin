@@ -194,6 +194,7 @@ export const InfluencerPreSaleProductList = () => {
 					createUrl={URI.INFLUENCER_PRE_SALE_PRODUCT_EDITOR}
 					isCrudable={true}
 					isEditable={false}
+					isDeletable={false}
 					onDelete={onDelete}
 					windowSize={20}
 				/>
