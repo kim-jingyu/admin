@@ -24,7 +24,7 @@ import _ from 'lodash';
 import SpinnerMedium from 'components/Spinner/Medium';
 import { randomString } from 'utils/math';
 
-import * as XLSX from 'xlsx/xlsx.mjs';
+import * as XLSX from 'xlsx';
 import excelIcon from '../../../assets/logo/excel.png';
 
 interface ShippingHistory {
@@ -220,7 +220,7 @@ const OrderListPage = () => {
 	const statusActionMap: Record<OrderItemStatus, OrderItemStatus[]> = {
 		[OrderItemStatus.PAID]: [],
 		[OrderItemStatus.PREPARING]: [OrderItemStatus.PAID],
-		
+
 		[OrderItemStatus.DELIVERED]: [
 			OrderItemStatus.RETURN_REQUESTED,
 			OrderItemStatus.EXCHANGE_REQUESTED,
@@ -692,8 +692,7 @@ const OrderListPage = () => {
 			const showTrackingUpdate = selectedDetailItem.status === 'PREPARING' || selectedDetailItem.status === 'SHIPPED';
 			const isPaid = selectedDetailItem.status === OrderItemStatus.PAID;
 			const isPreparingStatus = selectedDetailItem.status === OrderItemStatus.PREPARING;
-			const hasAnyAction =
-				actions.length > 0 || showTrackingUpdate || isPaid || isPreparingStatus;
+			const hasAnyAction = actions.length > 0 || showTrackingUpdate || isPaid || isPreparingStatus;
 			if (!hasAnyAction) {
 				return null;
 			}
@@ -957,12 +956,7 @@ const OrderListPage = () => {
 		} finally {
 			setIsSubmittingOrderSellerShipping(false);
 		}
-	}, [
-		orderSellerShippingOrderId,
-		orderSellerShippingSeller,
-		orderSellerShippingTrackingNumber,
-		orderSellerShippingCompanyType,
-	]);
+	}, [orderSellerShippingOrderId, orderSellerShippingSeller, orderSellerShippingTrackingNumber, orderSellerShippingCompanyType]);
 
 	const handleBatchShipping = useCallback(() => {
 		setShowShipBatchUploadModal(true);
@@ -1419,7 +1413,12 @@ const OrderListPage = () => {
 									viewBox="0 0 24 24"
 									xmlns="http://www.w3.org/2000/svg"
 								>
-									<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+									<path
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										strokeWidth="2"
+										d="M6 18L18 6M6 6l12 12"
+									/>
 								</svg>
 							</button>
 						</div>
@@ -1427,9 +1426,10 @@ const OrderListPage = () => {
 						<div className="flex-1 overflow-y-auto p-6 space-y-6">
 							<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
 								<p className="text-sm text-blue-800">
-									취소요청할 <strong>주문 ID</strong>를 입력하고, <strong>판매자</strong>를 선택하세요. <strong>판매자를 선택하지 않으면 해당
-									주문의 모든 주문상품이 대상</strong>이며, 선택하면 해당 주문 내 그 판매자 품목만 대상입니다. <strong>대상 주문상품이 모두</strong>{' '}
-									<strong>결제완료(PAID) 또는 배송대기(PREPARING)</strong>일 때만 취소요청 상태로 변경됩니다.
+									취소요청할 <strong>주문 ID</strong>를 입력하고, <strong>판매자</strong>를 선택하세요.{' '}
+									<strong>판매자를 선택하지 않으면 해당 주문의 모든 주문상품이 대상</strong>이며, 선택하면 해당 주문 내 그 판매자
+									품목만 대상입니다. <strong>대상 주문상품이 모두</strong> <strong>결제완료(PAID) 또는 배송대기(PREPARING)</strong>
+									일 때만 취소요청 상태로 변경됩니다.
 								</p>
 							</div>
 
@@ -1616,112 +1616,124 @@ const OrderListPage = () => {
 					</div>
 				</Modal>
 			)}
-		{showOrderSellerShippingModal && (
-			<>
-				{/* 사이드 패널 */}
-				<div 
-					className="fixed right-0 top-0 h-full w-full sm:w-[480px] bg-white shadow-2xl z-50 flex flex-col border-l-2 border-rose-400 transition-transform duration-300 ease-in-out"
-					style={{
-						animation: 'slideInRight 0.3s ease-in-out'
-					}}
-				>
-					{/* 헤더 */}
-					<div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-rose-50 to-rose-100">
-						<h2 className="text-lg font-semibold text-rose-400">주문×셀러 배송 처리</h2>
-						<button
-							onClick={() => setShowOrderSellerShippingModal(false)}
-							className="text-gray-500 hover:text-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300 rounded-full p-1 transition-colors duration-200"
-						>
-							<svg
-								className="w-6 h-6"
-								fill="none"
-								stroke="currentColor"
-								viewBox="0 0 24 24"
-								xmlns="http://www.w3.org/2000/svg"
+			{showOrderSellerShippingModal && (
+				<>
+					{/* 사이드 패널 */}
+					<div
+						className="fixed right-0 top-0 h-full w-full sm:w-[480px] bg-white shadow-2xl z-50 flex flex-col border-l-2 border-rose-400 transition-transform duration-300 ease-in-out"
+						style={{
+							animation: 'slideInRight 0.3s ease-in-out',
+						}}
+					>
+						{/* 헤더 */}
+						<div className="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-rose-50 to-rose-100">
+							<h2 className="text-lg font-semibold text-rose-400">주문×셀러 배송 처리</h2>
+							<button
+								onClick={() => setShowOrderSellerShippingModal(false)}
+								className="text-gray-500 hover:text-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300 rounded-full p-1 transition-colors duration-200"
 							>
-								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-							</svg>
-						</button>
-					</div>
-
-					{/* 내용 - 스크롤 가능 */}
-					<div className="flex-1 overflow-y-auto p-6 space-y-6">
-						<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
-							<p className="text-sm text-blue-800">
-								💡 해당 주문의 해당 셀러(PREPARING 상태) 상품 전체를 배송 처리합니다. 운송장 번호와 택배사를 입력하세요.
-							</p>
+								<svg
+									className="w-6 h-6"
+									fill="none"
+									stroke="currentColor"
+									viewBox="0 0 24 24"
+									xmlns="http://www.w3.org/2000/svg"
+								>
+									<path
+										strokeLinecap="round"
+										strokeLinejoin="round"
+										strokeWidth="2"
+										d="M6 18L18 6M6 6l12 12"
+									/>
+								</svg>
+							</button>
 						</div>
 
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-2">주문 ID</label>
-							<Input
-								value={orderSellerShippingOrderId}
-								onChange={(value) => setOrderSellerShippingOrderId(value)}
-								placeholder="주문 ID를 입력하세요"
-							/>
-						</div>
+						{/* 내용 - 스크롤 가능 */}
+						<div className="flex-1 overflow-y-auto p-6 space-y-6">
+							<div className="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+								<p className="text-sm text-blue-800">
+									💡 해당 주문의 해당 셀러(PREPARING 상태) 상품 전체를 배송 처리합니다. 운송장 번호와 택배사를 입력하세요.
+								</p>
+							</div>
 
-						<div>
-							<SellerSearchSelect
-								upperLabel="판매자"
-								placeholder="판매자명으로 검색"
-								selectedSeller={orderSellerShippingSeller ? { sellerId: orderSellerShippingSeller.sellerId, name: orderSellerShippingSeller.name } : null}
-								onSellerChange={(seller) => {
-									if (seller) {
-										setOrderSellerShippingSeller({ sellerId: seller.sellerId, name: seller.name });
-									} else {
-										setOrderSellerShippingSeller(null);
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">주문 ID</label>
+								<Input
+									value={orderSellerShippingOrderId}
+									onChange={(value) => setOrderSellerShippingOrderId(value)}
+									placeholder="주문 ID를 입력하세요"
+								/>
+							</div>
+
+							<div>
+								<SellerSearchSelect
+									upperLabel="판매자"
+									placeholder="판매자명으로 검색"
+									selectedSeller={
+										orderSellerShippingSeller
+											? { sellerId: orderSellerShippingSeller.sellerId, name: orderSellerShippingSeller.name }
+											: null
 									}
-								}}
-							/>
+									onSellerChange={(seller) => {
+										if (seller) {
+											setOrderSellerShippingSeller({ sellerId: seller.sellerId, name: seller.name });
+										} else {
+											setOrderSellerShippingSeller(null);
+										}
+									}}
+								/>
+							</div>
+
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">택배사 유형</label>
+								<select
+									className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-rose-400 focus:border-transparent transition-all"
+									value={orderSellerShippingCompanyType}
+									onChange={(e) => setOrderSellerShippingCompanyType(e.target.value as ShippingCompanyType)}
+								>
+									{Object.values(ShippingCompanyType).map((type) => (
+										<option
+											key={type}
+											value={type}
+										>
+											{type}
+										</option>
+									))}
+								</select>
+							</div>
+
+							<div>
+								<label className="block text-sm font-medium text-gray-700 mb-2">운송장 번호</label>
+								<Input
+									value={orderSellerShippingTrackingNumber}
+									onChange={(value) => setOrderSellerShippingTrackingNumber(value)}
+									placeholder="운송장 번호를 입력하세요"
+								/>
+							</div>
 						</div>
 
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-2">택배사 유형</label>
-							<select
-								className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-rose-400 focus:border-transparent transition-all"
-								value={orderSellerShippingCompanyType}
-								onChange={(e) => setOrderSellerShippingCompanyType(e.target.value as ShippingCompanyType)}
-							>
-								{Object.values(ShippingCompanyType).map((type) => (
-									<option key={type} value={type}>
-										{type}
-									</option>
-								))}
-							</select>
-						</div>
-
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-2">운송장 번호</label>
-							<Input
-								value={orderSellerShippingTrackingNumber}
-								onChange={(value) => setOrderSellerShippingTrackingNumber(value)}
-								placeholder="운송장 번호를 입력하세요"
-							/>
+						{/* 푸터 - 고정 버튼 영역 */}
+						<div className="border-t border-gray-200 p-4 bg-gray-50">
+							<div className="flex justify-end gap-3">
+								<Button
+									onButtonClicked={() => setShowOrderSellerShippingModal(false)}
+									classNames="!bg-gray-500 !hover:bg-gray-600"
+								>
+									취소
+								</Button>
+								<Button
+									onButtonClicked={handleOrderSellerShippingProcess}
+									disabled={isSubmittingOrderSellerShipping}
+									classNames="!bg-rose-400 !hover:bg-rose-500"
+								>
+									{isSubmittingOrderSellerShipping ? '처리 중...' : '배송 처리 확인'}
+								</Button>
+							</div>
 						</div>
 					</div>
-
-					{/* 푸터 - 고정 버튼 영역 */}
-					<div className="border-t border-gray-200 p-4 bg-gray-50">
-						<div className="flex justify-end gap-3">
-							<Button 
-								onButtonClicked={() => setShowOrderSellerShippingModal(false)}
-								classNames="!bg-gray-500 !hover:bg-gray-600"
-							>
-								취소
-							</Button>
-							<Button
-								onButtonClicked={handleOrderSellerShippingProcess}
-								disabled={isSubmittingOrderSellerShipping}
-								classNames="!bg-rose-400 !hover:bg-rose-500"
-							>
-								{isSubmittingOrderSellerShipping ? '처리 중...' : '배송 처리 확인'}
-							</Button>
-						</div>
-					</div>
-				</div>
-			</>
-		)}
+				</>
+			)}
 			{showShipBatchUploadModal && (
 				<Modal
 					title="송장 일괄 등록"
@@ -1979,9 +1991,7 @@ const OrderListPage = () => {
 				>
 					<div className="p-4 space-y-4">
 						<div>
-							<p className="mb-2 text-sm text-gray-700">
-								배송 실패 상태의 주문 아이템을 배송 완료로 변경합니다.
-							</p>
+							<p className="mb-2 text-sm text-gray-700">배송 실패 상태의 주문 아이템을 배송 완료로 변경합니다.</p>
 							<label className="block mb-1 text-sm font-medium text-gray-700">
 								배송 완료 확인 텍스트 <span className="text-red-500">*</span>
 							</label>
@@ -1992,9 +2002,7 @@ const OrderListPage = () => {
 								className="w-full border border-gray-300 rounded px-3 py-2"
 								placeholder="예: 배송 완료로 변경합니다"
 							/>
-							<p className="mt-1 text-xs text-gray-500">
-								배송 완료로 변경하는 것이 맞는지 확인하는 텍스트를 입력해주세요.
-							</p>
+							<p className="mt-1 text-xs text-gray-500">배송 완료로 변경하는 것이 맞는지 확인하는 텍스트를 입력해주세요.</p>
 						</div>
 						<div className="flex gap-2 justify-end">
 							<Button
