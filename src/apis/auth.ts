@@ -8,6 +8,18 @@ const authClient = axios.create({
 	withCredentials: true,
 });
 
+// 요청 시 localStorage의 access_token을 Authorization 헤더에 추가
+authClient.interceptors.request.use(
+	(config) => {
+		const accessToken = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
+		if (accessToken) {
+			config.headers.Authorization = `Bearer ${accessToken}`;
+		}
+		return config;
+	},
+	(error) => Promise.reject(error),
+);
+
 // 401 시 로그인 페이지로. 이미 로그인 페이지면 리다이렉트 스킵 (profile/me 반복 요청 방지)
 authClient.interceptors.response.use(
 	(response) => response,
