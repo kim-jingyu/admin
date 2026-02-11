@@ -8,23 +8,35 @@ const authClient = axios.create({
 	withCredentials: true,
 });
 
-// 요청 시 localStorage의 access_token을 Authorization 헤더에 추가
+// 요청 시 localStorage의 access_token, refresh_token을 헤더에 추가 (가드에서 refresh_token으로 갱신 후 요청 이어감)
 authClient.interceptors.request.use(
 	(config) => {
-		const accessToken = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-		if (accessToken) {
-			config.headers.Authorization = `Bearer ${accessToken}`;
+		if (typeof window !== "undefined") {
+			const accessToken = localStorage.getItem("access_token");
+			if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+			const refreshToken = localStorage.getItem("refresh_token");
+			if (refreshToken) config.headers["X-Refresh-Token"] = refreshToken;
 		}
 		return config;
 	},
 	(error) => Promise.reject(error),
 );
 
-// 401 시 로그인 페이지로. 이미 로그인 페이지면 리다이렉트 스킵 (profile/me 반복 요청 방지)
+// 응답 헤더에 새 토큰이 오면 localStorage 반영 (가드에서 refresh 수행한 경우)
 authClient.interceptors.response.use(
-	(response) => response,
-	async (error) => {
-		if (error.response?.status === 401 && !window.location.pathname.startsWith(LOGIN_PATH) && window.location.pathname !== "/login") {
+	(response) => {
+		const newAccess = response.headers["x-new-access-token"];
+		const newRefresh = response.headers["x-new-refresh-token"];
+		if (typeof window !== "undefined" && newAccess) localStorage.setItem("access_token", newAccess);
+		if (typeof window !== "undefined" && newRefresh) localStorage.setItem("refresh_token", newRefresh);
+		return response;
+	},
+	(error) => {
+		if (
+			error.response?.status === 401 &&
+			!window.location.pathname.startsWith(LOGIN_PATH) &&
+			window.location.pathname !== "/login"
+		) {
 			logoutApi().then(() => {
 				window.location.href = LOGIN_PATH;
 			});
