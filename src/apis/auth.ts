@@ -47,6 +47,10 @@ authClient.interceptors.response.use(
 
 /** 서버 로그아웃 API 호출 (쿠키 삭제). httpOnly 쿠키는 서버에서만 삭제 가능 */
 export const logoutApi = async (): Promise<void> => {
+	if (typeof window !== "undefined") {
+		localStorage.removeItem("access_token");
+		localStorage.removeItem("refresh_token");
+	}
 	try {
 		await authClient.post("/auth/logout/admin");
 	} catch {
