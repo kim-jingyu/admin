@@ -267,6 +267,16 @@ export const columns: Column[] = [
 	},
 ];
 
+export const cancelManagementColumns: Column[] = [
+	...columns.slice(0, 7),
+	...columns.slice(11, 16),
+	columns[7],
+	columns[8],
+	columns[9],
+	columns[10],
+	...columns.slice(16),
+];
+
 export const paymentColumns = [
 	{
 		field: 'paymentId',
