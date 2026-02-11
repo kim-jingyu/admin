@@ -41,6 +41,15 @@ interface DashboardData {
 	confirmedOrdersPriceWithShippingFee: number;
 	paymentWaitingOrdersPriceWithShippingFee: number;
 	konbiniPreparingOrdersPriceWithShippingFee: number;
+	creditCardPrice: number;
+	creditCardCount: number;
+	creditCardPaymentRatio: number;
+	bankTransferPrice: number;
+	bankTransferCount: number;
+	bankTransferPaymentRatio: number;
+	konbiniPrice: number;
+	konbiniCount: number;
+	konbiniPaymentRatio: number;
 	commissionInfo: Array<{
 		yearMonth: string;
 		sellers: Record<string, number>;
@@ -59,6 +68,12 @@ const STATUS_CONFIG = [
 	{ key: 'exchanged', label: '교환 요청', icon: '🔁', color: 'bg-orange-50 text-orange-700 border-orange-200' },
 	{ key: 'returned', label: '반품 요청', icon: '📥', color: 'bg-orange-50 text-orange-700 border-orange-200' },
 	{ key: 'canceled', label: '주문 취소', icon: '❌', color: 'bg-gray-100 text-gray-700 border-gray-200' },
+];
+
+const PAYMENT_CONFIG = [
+	{ key: 'creditCard', label: '신용 카드 결제', icon: '💳', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+	{ key: 'bankTransfer', label: '계좌 이체', icon: '🏧', color: 'bg-yellow-50 text-yellow-700 border-yellow-200' },
+	{ key: 'konbini', label: '편의점 결제', icon: '🏪', color: 'bg-purple-50 text-purple-700 border-purple-200' },
 ];
 
 const Home = () => {
@@ -177,6 +192,29 @@ const Home = () => {
 								count={count}
 								price={price}
 								priceWithShip={priceWithShip}
+							/>
+						);
+					})}
+				</div>
+			</div>
+
+			<div className="mb-12">
+				<h2 className="text-xl font-bold text-gray-800 mb-5 flex items-center gap-2">📊 구매 확정 건들 대상 결제 통계</h2>
+
+				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+					{PAYMENT_CONFIG.map((status) => {
+						const count = dashboardData[`${status.key}Count`];
+						const price = dashboardData[`${status.key}Price`];
+						const rawPaymentRatio = dashboardData[`${status.key}PaymentRatio`];
+						const paymentRatio = rawPaymentRatio ? `${Number(rawPaymentRatio) * 100}%` : undefined;
+
+						return (
+							<StatusGroupCard
+								key={status.key}
+								config={status}
+								count={count}
+								price={price}
+								paymentRatio={paymentRatio}
 							/>
 						);
 					})}
