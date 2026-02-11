@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import authClient, { logoutApi } from "apis/auth";
-import { tryRefreshAccessTokenWithCookie } from "apis/admin";
 import { LOGIN_PATH } from "common/constant";
 
 interface Admin {
@@ -36,26 +35,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 		const fetchUser = async () => {
 			try {
 				const response = await authClient.get("/profile/me");
-				console.log(response);
 				setAdmin(response.data.data);
 				setIsLoggedIn(true);
 			} catch (error: any) {
 				console.error("[UserProvider] 사용자 정보 가져오기 실패:", error);
-				// 401이면 쿠키 refresh 시도 후 재시도
-				if (error.response?.status === 401) {
-					const refreshed = await tryRefreshAccessTokenWithCookie();
-					if (refreshed) {
-						try {
-							const retryResponse = await authClient.get("/profile/me");
-							setAdmin(retryResponse.data.data);
-							setIsLoggedIn(true);
-							return;
-						} catch (retryError) {
-							console.error("[UserProvider] 재시도 실패:", retryError);
-						}
-					}
-				}
-				// 갱신 실패하거나 refresh token이 없으면 로그아웃 상태로 설정
 				setAdmin(null);
 				setIsLoggedIn(false);
 			}
