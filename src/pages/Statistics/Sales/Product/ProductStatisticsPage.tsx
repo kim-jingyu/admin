@@ -28,8 +28,8 @@ const SORT_FIELD_OPTIONS = [
 ];
 
 const SORT_ORDER_OPTIONS = [
-	{ label: '높은순 (내림차순)', value: SortBy.DESC },
-	{ label: '낮은순 (오름차순)', value: SortBy.ASC },
+	{ label: '내림차순', value: SortBy.DESC },
+	{ label: '오름차순', value: SortBy.ASC },
 ];
 
 interface FilterParams {
