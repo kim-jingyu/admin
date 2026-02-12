@@ -1,12 +1,24 @@
 import axios from "axios";
 import { SERVER_DOMAIN } from "common/config";
 import { Cookies } from "react-cookie";
+import { createEnsureCsrfToken } from "utils/csrf";
+
 const cookies = new Cookies();
 
 export const commonClient = axios.create({
 	baseURL: SERVER_DOMAIN,
 	withCredentials: true,
 });
+
+const ensureCsrfToken = createEnsureCsrfToken(() => commonClient.get("/auth/csrf-token"));
+
+commonClient.interceptors.request.use(
+	async (config) => {
+		await ensureCsrfToken(config);
+		return config;
+	},
+	(error) => Promise.reject(error),
+);
 
 export const tryAssignDevAuthCookie = (token) => {
 	if (window.location.href.includes("localhost")) {

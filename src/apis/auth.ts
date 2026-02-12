@@ -1,6 +1,7 @@
 import axios from "axios";
 import { LOGIN_PATH } from "common/constant";
 import { ADMIN_SERVER_DOMAIN } from "common/config";
+import { createEnsureCsrfToken } from "utils/csrf";
 
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,
@@ -8,14 +9,17 @@ const authClient = axios.create({
 	withCredentials: true,
 });
 
-// 요청 시 localStorage의 access_token, refresh_token을 헤더에 추가 (가드에서 refresh_token으로 갱신 후 요청 이어감)
+const ensureCsrfToken = createEnsureCsrfToken(() => authClient.get("/auth/csrf-token"));
+
+// 요청 시 localStorage의 access_token, refresh_token, CSRF 토큰을 헤더에 추가
 authClient.interceptors.request.use(
-	(config) => {
+	async (config) => {
 		if (typeof window !== "undefined") {
 			const accessToken = localStorage.getItem("access_token");
 			if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
 			const refreshToken = localStorage.getItem("refresh_token");
 			if (refreshToken) config.headers["X-Refresh-Token"] = refreshToken;
+			await ensureCsrfToken(config);
 		}
 		return config;
 	},
