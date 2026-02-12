@@ -2,6 +2,7 @@ import authClient from "apis/auth";
 import { commonClient } from "apis/common";
 
 const login = async (userId: string, password: string) => {
+	await commonClient.get("/auth/csrf-token");
 	const response = await commonClient.post("/auth/login/admin", { userId, password });
 	const data = response.data?.data;
 	if (data?.accessToken) localStorage.setItem("access_token", data.accessToken);
