@@ -858,9 +858,7 @@ const OrderListPage = () => {
 
 	const completeKonbiniTransfer = async () => {
 		try {
-			const response = await authClient.patch(`/orders/${selectedDetailItem.order.orderId}/complete-konbini-transfer`, {
-				itemStatuses: [OrderItemStatus.KONBINI_PREPARING, OrderItemStatus.KONBINI_EXPIRED],
-			});
+			const response = await authClient.patch(`/orders/${selectedDetailItem.order.orderId}/complete-konbini-transfer`);
 			if (response.status === HttpStatusCode.Ok) {
 				toast.info('편의점 결제 완료되었습니다.');
 			}
