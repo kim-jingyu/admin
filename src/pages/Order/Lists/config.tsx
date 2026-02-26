@@ -66,7 +66,7 @@ export const columns: Column[] = [
 		visible: true,
 		render: (value, field, row) => {
 			return truncate(value, 10);
-		}
+		},
 	},
 	{
 		field: 'productOptionValue',
@@ -110,30 +110,7 @@ export const columns: Column[] = [
 		field: 'price',
 		label: '판매가',
 		visible: true,
-		render: (value, field, row) => {
-			let basePrice = 0;
-
-			// productType이 NORMAL이 아니면 discountPricePerProductType 사용
-			if (row.productType && row.productType !== 'NORMAL' && row.discountPricePerProductType) {
-				basePrice = Number(row.discountPricePerProductType) || 0;
-			}
-			// influencerDiscountPrice가 있으면 우선 사용.. discountPricePerProductType를 활용하면 안써도되려나..?
-			else if (Number(row.influencerDiscountPrice)) {
-				basePrice = Number(row.influencerDiscountPrice) || 0;
-			}
-			// 기본 계산: price - discountAmount
-			else {
-				const price = Number(row.price) || 0;
-				const discountAmount = Number(row.discountAmount) || 0;
-				basePrice = price - discountAmount;
-			}
-
-			// additionalPrice가 있으면 ProductType에 관계없이 더하기
-			const additionalPrice = Number(row.attributeCombination?.additionalPrice) || 0;
-			const finalPrice = basePrice + additionalPrice;
-
-			return formatCurrency(finalPrice, 'ja');
-		},
+		render: (value, field, row) => formatCurrency(Number(row.price ?? 0) - Number(row.discountAmount ?? 0), 'ja'),
 		align: 'right',
 	},
 	{
@@ -188,13 +165,13 @@ export const columns: Column[] = [
 		field: 'shippingAddress',
 		label: '배송지',
 		visible: true,
-		render: (value) => (truncate(value, 15) || '미입력'),
+		render: (value) => truncate(value, 15) || '미입력',
 	},
 	{
 		field: 'shippingAddressDetail',
 		label: '배송지 상세주소',
 		visible: true,
-		render: (value) => (truncate(value, 15) || '미입력'),
+		render: (value) => truncate(value, 15) || '미입력',
 	},
 	{
 		field: 'shippingAddressZipCode',
@@ -418,13 +395,13 @@ export const redeliveryColumns: Column[] = [
 		field: 'shippingAddress',
 		label: '주소',
 		visible: true,
-		render: (value) => (truncate(value, 15) || '미입력'),
+		render: (value) => truncate(value, 15) || '미입력',
 	},
 	{
 		field: 'shippingAddressDetail',
 		label: '상세 주소',
 		visible: true,
-		render: (value) => (truncate(value, 15) || '미입력'),
+		render: (value) => truncate(value, 15) || '미입력',
 	},
 	{
 		field: 'shippingCompanyType',
