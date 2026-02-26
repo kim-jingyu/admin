@@ -110,7 +110,7 @@ export const columns: Column[] = [
 		field: 'price',
 		label: '판매가',
 		visible: true,
-		render: (value, field, row) => formatCurrency(Number(row.price ?? 0) - Number(row.discountAmount ?? 0), 'ja'),
+		render: (value) => formatCurrency(Number(value) || 0, 'ja'),
 		align: 'right',
 	},
 	{
