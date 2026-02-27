@@ -1,11 +1,11 @@
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import _ from "lodash";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { dailyPurchaseColumns } from "./config";
-import GeneralTaskList from "containers/Task/GeneralTaskList";
-import { useProductParams } from "contexts/ProductParamContext";
-import { InfluencerSearchSelect } from "components/Search/influencer-search";
+import Card from 'components/Card';
+import PageTitle from 'components/Title/Page';
+import _ from 'lodash';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { dailyPurchaseColumns } from './config';
+import GeneralTaskList from 'containers/Task/GeneralTaskList';
+import { useProductParams } from 'contexts/ProductParamContext';
+import { InfluencerSearchSelect } from 'components/Search/influencer-search';
 
 interface FilterParams {
 	sellerId?: number;
@@ -16,8 +16,8 @@ interface FilterParams {
 }
 
 const RANGE_PICKER_OPTIONS = [
-	{ label: "모든 날짜", field: "" },
-	{ label: "등록일", field: "date" },
+	{ label: '모든 날짜', field: '' },
+	{ label: '등록일', field: 'date' },
 ];
 
 const InfluencerOrderItemSettlement = () => {
@@ -29,8 +29,8 @@ const InfluencerOrderItemSettlement = () => {
 	const sentence = `※ 본 페이지에 표시되는 정산 금액은 모두 엔화(JPY) 기준으로 계산됩니다. 실제 정산 시점에는 적용 환율, 환전 수수료 등으로 인해 일부 금액이 달라질 수 있습니다. 따라서 현재 표시된 금액은 참고용 예상 정산 금액으로 확인해주시기 바랍니다.`;
 
 	const formatted = sentence
-		.split(".")
-		.filter((s) => s.trim() !== "")
+		.split('.')
+		.filter((s) => s.trim() !== '')
 		.map((s, i) => (
 			<React.Fragment key={i}>
 				{s.trim()}.<br />
