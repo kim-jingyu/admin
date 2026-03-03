@@ -155,7 +155,20 @@ const RedeliveryList = () => {
 		}
 	};
 
+	const redeliveryFieldToExportKey = { 'product.name': 'productName', 'seller.name': 'sellerName' };
+
 	const handleExcelDownload = useCallback(() => {
+		const exportOnlyFieldNames = ['checkbox', 'detail'];
+		let keys = redeliveryColumns
+			.filter((c) => c.field && !exportOnlyFieldNames.includes(c.field))
+			.map((c) => redeliveryFieldToExportKey[c.field] ?? c.field);
+		// Admin: 주문 상세 ID 다음에 주문 ID가 없을 때만 포함 (config에 이미 있으면 중복 방지)
+		if (!keys.includes('orderId')) {
+			const orderItemIdx = keys.indexOf('orderItemId');
+			if (orderItemIdx !== -1) keys = [...keys.slice(0, orderItemIdx + 1), 'orderId', ...keys.slice(orderItemIdx + 1)];
+		}
+		const columnOrder = keys.join(',');
+
 		const params = {
 			...(searchText && { searchText }),
 			...Object.fromEntries(
@@ -169,6 +182,7 @@ const RedeliveryList = () => {
 					searchAtStart: dateRange[0],
 					searchAtEnd: dateRange[1],
 				}),
+			...(columnOrder && { columnOrder }),
 		};
 
 		const stringParams = Object.entries(params).reduce(
