@@ -1,8 +1,9 @@
 {
     "compilerOptions": {
-      "jsx": "react",
-      "baseUrl": "src",
-      "esModuleInterop": true,
-    },
+		"jsx": "react",
+		"baseUrl": "src",
+		"esModuleInterop": true,
+		"downlevelIteration": true,
+	},
     "include": ["src"]
 }

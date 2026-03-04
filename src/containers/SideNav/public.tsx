@@ -220,6 +220,10 @@ const menus = [
 		title: '통계',
 		subMenus: [
 			{
+				title: '전체 매출통계',
+				to: '/statistics/sales/whole',
+			},
+			{
 				title: '상품별 매출통계',
 				to: '/statistics/sales/products',
 			},
