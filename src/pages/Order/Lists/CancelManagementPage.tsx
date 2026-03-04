@@ -233,8 +233,7 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to request refund:', err);
-			const message =
-				err instanceof AxiosError ? err.response?.data?.message : null;
+			const message = err instanceof AxiosError ? err.response?.data?.message : null;
 			toast.error(message || '이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
 	}, [selectedOrderId, selectedSellerId]);
@@ -299,8 +298,7 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to change reason:', err);
-			const message =
-				err instanceof AxiosError ? err.response?.data?.message : null;
+			const message = err instanceof AxiosError ? err.response?.data?.message : null;
 			toast.error(message || '사유 변경 실패');
 		}
 	}, [selectedOrderId, selectedSellerId, cancelReason]);
@@ -332,8 +330,7 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to process withdraw:', err);
-			const message =
-				err instanceof AxiosError ? err.response?.data?.message : null;
+			const message = err instanceof AxiosError ? err.response?.data?.message : null;
 			toast.error(message || '이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
 	}, [selectedOrderId, selectedSellerId, withdrawReason]);
@@ -387,7 +384,7 @@ const CancelManagementPage = () => {
 					excelDownloadUrl={downloadUrl}
 					excelFileName="cancel-management.xlsx"
 					randomKeyExternal={refreshKey}
-					windowSize={20}
+					windowSize={50}
 					isStickyFirstCol={true}
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
