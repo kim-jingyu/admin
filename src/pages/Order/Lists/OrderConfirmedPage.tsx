@@ -3,7 +3,7 @@ import { formatDateTime } from 'components/Table/Simple/presets';
 import PageTitle from 'components/Title/Page';
 import GeneralTaskList from 'containers/Task/GeneralTaskList';
 import React, { useEffect, useState, useMemo } from 'react';
-import { columns, ORDER_ITEM_FIELD_TO_EXCEL_KEY } from './config';
+import { columns } from './config';
 import { ShippingCompanyType } from 'common/constant';
 import Modal from 'components/Modal';
 import { useProductParams } from 'contexts/ProductParamContext';
