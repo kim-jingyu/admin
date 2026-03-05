@@ -1,13 +1,13 @@
-import Card from "components/Card";
-import { formatDateTime } from "components/Table/Simple/presets";
-import PageTitle from "components/Title/Page";
-import GeneralTaskList from "containers/Task/GeneralTaskList";
-import React, { useEffect, useState, useMemo } from "react";
-import { columns } from "./config";
-import { ShippingCompanyType } from "common/constant";
-import Modal from "components/Modal";
-import { useProductParams } from "contexts/ProductParamContext";
-import { SellerSearchSelect } from "components/Search/seller-search";
+import Card from 'components/Card';
+import { formatDateTime } from 'components/Table/Simple/presets';
+import PageTitle from 'components/Title/Page';
+import GeneralTaskList from 'containers/Task/GeneralTaskList';
+import React, { useEffect, useState, useMemo } from 'react';
+import { columns, ORDER_ITEM_FIELD_TO_EXCEL_KEY } from './config';
+import { ShippingCompanyType } from 'common/constant';
+import Modal from 'components/Modal';
+import { useProductParams } from 'contexts/ProductParamContext';
+import { SellerSearchSelect } from 'components/Search/seller-search';
 
 const OrderConfirmedPage = () => {
 	const { productParams: additionalParams, setProductParams: setAdditionalParams } = useProductParams();
@@ -18,9 +18,9 @@ const OrderConfirmedPage = () => {
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
-			{ label: "모든 날짜", field: "" },
-			{ label: "주문일", field: "created_at" },
-			{ label: "구매확정일", field: "confirmed_at" },
+			{ label: '모든 날짜', field: '' },
+			{ label: '주문일', field: 'created_at' },
+			{ label: '구매확정일', field: 'confirmed_at' },
 		],
 		[],
 	);
@@ -28,10 +28,10 @@ const OrderConfirmedPage = () => {
 	const columnInfosWithTask = useMemo(
 		() => [
 			{
-				field: "confirmedAt",
-				label: "구매확정일",
+				field: 'confirmedAt',
+				label: '구매확정일',
 				visible: true,
-				render: (value: any) => formatDateTime(value) || "",
+				render: (value: any) => formatDateTime(value) || '',
 			},
 			...columns,
 		],
@@ -40,9 +40,9 @@ const OrderConfirmedPage = () => {
 
 	const downloadUrl = useMemo(() => {
 		const params = new URLSearchParams();
-		params.set("status", "CONFIRMED");
+		params.set('status', 'CONFIRMED');
 		if (shippingCompanyType) {
-			params.set("shippingCompanyType", shippingCompanyType);
+			params.set('shippingCompanyType', shippingCompanyType);
 		}
 		return `/order-items/excel?${params.toString()}`;
 	}, [shippingCompanyType]);
@@ -77,7 +77,10 @@ const OrderConfirmedPage = () => {
 				/>
 			</div>
 			{showDownloadModal && (
-				<Modal title="택배사 유형 입력" onClose={() => setShowDownloadModal(false)}>
+				<Modal
+					title="택배사 유형 입력"
+					onClose={() => setShowDownloadModal(false)}
+				>
 					<div className="p-4 space-y-4">
 						<label className="block">
 							<span className="text-sm font-medium text-gray-700">배송사 타입</span>
@@ -88,7 +91,10 @@ const OrderConfirmedPage = () => {
 							>
 								<option value="">선택하세요</option>
 								{Object.values(ShippingCompanyType).map((type) => (
-									<option key={type} value={type}>
+									<option
+										key={type}
+										value={type}
+									>
 										{type}
 									</option>
 								))}
