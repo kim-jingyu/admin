@@ -326,6 +326,7 @@ const PreSaleProductListPage = () => {
 							</div>
 						</div>
 						<div className="flex space-x-2 items-center">
+							<Button onButtonClicked={() => navigate(URI.PRE_SALE_PRODUCT_EDITOR)}>예약 상품 등록</Button>
 							<IconButton onButtonClicked={handleExcelDownload}>
 								<img
 									src={excelIcon}
@@ -333,7 +334,6 @@ const PreSaleProductListPage = () => {
 									className="size-5"
 								/>
 							</IconButton>
-							<Button onButtonClicked={() => navigate(URI.PRE_SALE_PRODUCT_EDITOR)}>예약 상품 등록</Button>
 						</div>
 					</div>
 				</div>
