@@ -42,6 +42,7 @@ interface GeneralTaskListProps {
 	openDownloadModal?: () => void;
 	triggerDownload?: boolean;
 	onDownloadHandled?: () => void;
+	preservePageOnRefresh?: boolean;
 }
 
 const createRowInfo = (): RowInfo => ({
@@ -67,6 +68,7 @@ export default function GeneralTaskList({
 	openDownloadModal,
 	triggerDownload = false,
 	onDownloadHandled,
+	preservePageOnRefresh = false,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({});
@@ -473,6 +475,7 @@ export default function GeneralTaskList({
 				isStickyFirstCol={isStickyFirstCol && windowWidth > 640}
 				refreshKey={`${randomKeyExternal}-${JSON.stringify(filterParams)}`}
 				additionalParams={memoizedAddParams}
+				preservePageOnRefresh={preservePageOnRefresh}
 			/>
 		</div>
 	);
