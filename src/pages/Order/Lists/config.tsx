@@ -65,7 +65,7 @@ export const columns: Column[] = [
 		label: '주문 상품',
 		visible: true,
 		render: (value, field, row) => {
-			return truncate(value, 20);
+			return truncate(value, 35);
 		},
 	},
 	{
@@ -342,7 +342,7 @@ export const redeliveryColumns: Column[] = [
 		label: '상품명',
 		visible: true,
 		render: (value, field, row) => {
-			return truncate(value, 20);
+			return truncate(value, 35);
 		},
 	},
 	{
