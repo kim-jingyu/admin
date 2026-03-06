@@ -31,7 +31,7 @@ const SHIPPING_POLICY = {
 	shippingType: ShippingType.TRACXLOGIS_39F,
 };
 
-const numberColumns = ['minimumOrderAmount', 'shippingFee', 'freeShippingThreshold', 'returnPeriod'];
+const numberColumns = ['minimumOrderAmount', 'shippingFee', 'freeShippingThreshold', 'returnPeriod', 'estimatedDeliveryTime'];
 
 const SellerShippingEditor = () => {
 	const [shippingPolicy, setShippingPolicy] = useState<ShippingPolicy>(SHIPPING_POLICY);
@@ -59,12 +59,12 @@ const SellerShippingEditor = () => {
 				const policy = res.data?.data?.item;
 				if (policy) {
 					setShippingPolicy({
-						minimumOrderAmount: policy.minimumOrderAmount || 0,
-						shippingFee: policy.shippingFee || 0,
-						shippingType: policy.shippingType || ShippingType.ETC,
-						freeShippingThreshold: policy.freeShippingThreshold,
-						estimatedDeliveryTime: policy.estimatedDeliveryTime || '',
-						returnPeriod: policy.returnPeriod || 7,
+						minimumOrderAmount: Number(policy.minimumOrderAmount) || 0,
+						shippingFee: Number(policy.shippingFee) || 0,
+						shippingType: policy.shippingType || ShippingType.TRACXLOGIS_39F,
+						freeShippingThreshold: Number(policy.freeShippingThreshold),
+						estimatedDeliveryTime: policy.estimatedDeliveryTime || 0,
+						returnPeriod: Number(policy.returnPeriod) || 7,
 						returnConditions: policy.returnConditions || '',
 						sellerName: policy.sellerName || '',
 					});
