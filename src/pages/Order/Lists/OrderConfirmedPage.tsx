@@ -2,7 +2,7 @@ import Card from 'components/Card';
 import { formatDateTime } from 'components/Table/Simple/presets';
 import PageTitle from 'components/Title/Page';
 import GeneralTaskList from 'containers/Task/GeneralTaskList';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { columns } from './config';
 import { ShippingCompanyType } from 'common/constant';
 import Modal from 'components/Modal';
@@ -69,7 +69,7 @@ const OrderConfirmedPage = () => {
 					excelDownloadUrl={downloadUrl}
 					excelFileName="order-confirmed.xlsx"
 					rangePickerOptions={RANGE_PICKER_OPTIONS}
-					windowSize={20}
+					windowSize={50}
 					isStickyFirstCol={false}
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
