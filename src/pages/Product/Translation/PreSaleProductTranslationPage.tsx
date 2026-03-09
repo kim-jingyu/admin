@@ -6,12 +6,14 @@ import PageTitle from 'components/Title/Page';
 import Button from 'components/Form/Button';
 import Modal from 'components/Modal';
 import { toast } from 'react-toastify';
-import { formatDateTime, formatYen } from 'components/Table/Simple/presets';
+import { formatYen } from 'components/Table/Simple/presets';
 
 const PreSaleProductTranslationPage = () => {
 	const { preSaleProductId } = useParams<{ preSaleProductId: string }>();
 	const navigate = useNavigate();
 	const [data, setData] = useState<any>(null);
+	const [startDate, setStartDate] = useState('');
+	const [endDate, setEndDate] = useState('');
 	const [scheduledShipmentDate, setScheduledShipmentDate] = useState('');
 	const [rejectModalOpen, setRejectModalOpen] = useState(false);
 	const [rejectReason, setRejectReason] = useState('');
@@ -24,6 +26,8 @@ const PreSaleProductTranslationPage = () => {
 				.then((res) => {
 					const d = res.data?.data;
 					setData(d);
+					setStartDate(d?.startDate ?? '');
+					setEndDate(d?.endDate ?? '');
 					setScheduledShipmentDate(d?.scheduledShipmentDate ?? '');
 				})
 				.catch(() => toast.error('예약 상품 정보를 불러오는데 실패했습니다.'));
@@ -35,6 +39,8 @@ const PreSaleProductTranslationPage = () => {
 		setIsSubmitting(true);
 		try {
 			await authClient.patch(`/pre-sale-products/${preSaleProductId}/approve`, {
+				...(startDate.trim() && { startDate: startDate.trim() }),
+				...(endDate.trim() && { endDate: endDate.trim() }),
 				...(scheduledShipmentDate.trim() && { scheduledShipmentDate: scheduledShipmentDate.trim() }),
 			});
 			toast.success('검수 승인이 완료되었습니다.');
@@ -118,14 +124,28 @@ const PreSaleProductTranslationPage = () => {
 							<label className="block text-xs font-semibold text-gray-500 uppercase mb-1">판매자</label>
 							<div className="text-gray-900">{data.product?.seller?.name ?? '-'}</div>
 						</div>
-						<div>
-							<label className="block text-xs font-semibold text-gray-500 uppercase mb-1">예약 기간</label>
-							<div className="text-gray-900">
-								{formatDateTime(data.startDate)} ~ {formatDateTime(data.endDate)}
+						<div className="col-span-full grid grid-cols-1 md:grid-cols-2 gap-4">
+							<div>
+								<label className="block text-xs font-semibold text-gray-500 uppercase mb-1">예약 시작일 </label>
+								<input
+									type="datetime-local"
+									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+									value={startDate ? startDate.slice(0, 16) : ''}
+									onChange={(e) => setStartDate(e.target.value)}
+								/>
+							</div>
+							<div>
+								<label className="block text-xs font-semibold text-gray-500 uppercase mb-1">예약 종료일 </label>
+								<input
+									type="datetime-local"
+									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+									value={endDate ? endDate.slice(0, 16) : ''}
+									onChange={(e) => setEndDate(e.target.value)}
+								/>
 							</div>
 						</div>
-					<div>
-						<label className="block text-xs font-semibold text-gray-500 uppercase mb-1">할인가</label>
+						<div>
+							<label className="block text-xs font-semibold text-gray-500 uppercase mb-1">할인가</label>
 							<div className="text-gray-900">{formatYen(data.discountPrice)}</div>
 						</div>
 						{data.bannerImageUrl && (
