@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPreSaleProductList } from 'apis/pre-sale-product';
+import { PreSaleProductApprovalStatus } from 'common/enums';
 
 const LIMIT = 20;
 
@@ -39,6 +40,7 @@ export const useInfiniteProducts = (searchText: string) => {
 					searchText: debouncedSearchText,
 					limit: LIMIT,
 					page: targetPage,
+					approvalStatus: PreSaleProductApprovalStatus.APPROVED,
 				});
 
 				if (myKey !== requestKeyRef.current) return;
