@@ -18,6 +18,7 @@ interface ShippingPolicy {
 	returnPeriod: number;
 	returnConditions: string;
 	shippingType: ShippingType;
+	apiKey: string;
 }
 
 const SHIPPING_POLICY = {
@@ -29,6 +30,7 @@ const SHIPPING_POLICY = {
 	returnPeriod: 10,
 	returnConditions: '',
 	shippingType: ShippingType.TRACXLOGIS_39F,
+	apiKey: '',
 };
 
 const numberColumns = ['minimumOrderAmount', 'shippingFee', 'freeShippingThreshold', 'returnPeriod', 'estimatedDeliveryTime'];
@@ -56,7 +58,10 @@ const SellerShippingEditor = () => {
 		authClient
 			.get(`/shipping-policies/${sellerId}`)
 			.then((res) => {
-				const policy = res.data?.data?.item;
+				const data = res.data.data;
+				const policy = data.policy;
+				const apiKey = data.apiKey;
+
 				if (policy) {
 					setShippingPolicy({
 						minimumOrderAmount: Number(policy.minimumOrderAmount) || 0,
@@ -67,6 +72,7 @@ const SellerShippingEditor = () => {
 						returnPeriod: Number(policy.returnPeriod) || 7,
 						returnConditions: policy.returnConditions || '',
 						sellerName: policy.sellerName || '',
+						apiKey: apiKey ? (policy.shippingType === ShippingType.TRACXLOGIS_39F ? '' : apiKey) : '',
 					});
 					setHasPolicy(true);
 				} else {
@@ -170,6 +176,18 @@ const SellerShippingEditor = () => {
 									}
 								}}
 							/>
+
+							{[ShippingType.TRACXLOGIS_SELLER, ShippingType.SHIPNERGY_SELLER].includes(shippingPolicy.shippingType) && (
+								<div className="space-y-2">
+									<label className="block text-sm font-medium text-gray-700">API KEY 입력</label>
+									<input
+										name="apiKey"
+										value={shippingPolicy.apiKey}
+										onChange={handleChange}
+										className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-rose-500"
+									/>
+								</div>
+							)}
 						</div>
 					</div>
 
