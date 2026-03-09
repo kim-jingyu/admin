@@ -208,12 +208,7 @@ const PreSaleProductEditorPage = () => {
 		} catch (err) {
 			if (err instanceof AxiosError) {
 				const data = err.response?.data as { message?: string | string[] } | undefined;
-				const message =
-					data?.message != null
-						? Array.isArray(data.message)
-							? data.message.join('. ')
-							: String(data.message)
-						: err.message;
+				const message = data?.message != null ? (Array.isArray(data.message) ? data.message.join('. ') : String(data.message)) : err.message;
 				toast.error(message || '요청 처리 중 오류가 발생했습니다.');
 				console.error(err.stack);
 			} else {
