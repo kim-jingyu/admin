@@ -14,6 +14,8 @@ import ProductQuantityManagementListPage from 'pages/Product/Lists/ProductQuanti
 import ProductQuantityEditorPage from 'pages/Product/Editor/ProductQuantityEditorPage';
 import PreSaleProductListPage from '../../pages/Product/Lists/PreSaleProductListPage';
 import PreSaleProductEditorPage from '../../pages/Product/Editor/PreSaleProductEditorPage';
+import PreSaleProductApprovalListPage from '../../pages/Product/Lists/PreSaleProductApprovalListPage';
+import PreSaleProductTranslationPage from '../../pages/Product/Translation/PreSaleProductTranslationPage';
 import PromotionalProductLists from 'pages/Product/Lists/promotional';
 
 export default () => (
@@ -53,6 +55,15 @@ export default () => (
 			<Route
 				path="/pre-sale-product/list"
 				element={<PreSaleProductListPage />}
+			/>
+
+			<Route
+				path="/pre-sale-product/approval"
+				element={<PreSaleProductApprovalListPage />}
+			/>
+			<Route
+				path="/pre-sale-product/approval/:preSaleProductId"
+				element={<PreSaleProductTranslationPage />}
 			/>
 
 			<Route
