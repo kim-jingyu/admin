@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAutoResizeTextarea } from 'hooks/useAutoResizeTextarea';
 import { useNavigate, useParams } from 'react-router-dom';
 import authClient from 'apis/auth';
@@ -9,11 +9,10 @@ import { URI } from 'common/path';
 import QuillEditorWithImageUploader from 'components/Form/Editor/Quill/WithImageUploader';
 import { SERVER_DOMAIN } from 'common/config';
 import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
-import InputUpperLabel from 'components/Form/Input/Label/InputUpper';
-import { MinusCircleIcon, PlusCircleIcon } from '@heroicons/react/24/outline';
+import { MinusCircleIcon } from '@heroicons/react/24/outline';
 import ImageDropper from 'components/Form/Input/Image/ImageDropper';
-import { fileSizeCheck, uploadCdnImg } from 'utils/file';
 import Select from 'react-select';
+import { fileSizeCheck, uploadCdnImg } from '../../components/utils/fileUpload';
 
 const customStyles = {
 	menuList: (provided) => ({

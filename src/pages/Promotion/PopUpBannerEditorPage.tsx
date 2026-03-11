@@ -4,7 +4,7 @@ import Card from '../../components/Card';
 import authClient from '../../apis/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from '../../utils/file';
+import { fileSizeCheck, uploadCdnImg } from '../../components/utils/fileUpload';
 
 enum ActiveStatus {
 	ACTIVE = 'ACTIVE',

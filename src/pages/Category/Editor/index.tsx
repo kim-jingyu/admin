@@ -1,11 +1,11 @@
 import authClient from 'apis/auth';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { fileSizeCheck, uploadCdnImg } from 'utils/file';
 import Checkbox from 'components/Form/Checkbox';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
+import { fileSizeCheck, uploadCdnImg } from '../../../components/utils/fileUpload';
 
 const CategoryEditor = () => {
 	const { categoryId } = useParams();

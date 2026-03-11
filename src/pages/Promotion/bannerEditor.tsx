@@ -2,7 +2,7 @@ import authClient from 'apis/auth';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from 'utils/file';
+import { fileSizeCheck, uploadCdnImg } from '../../components/utils/fileUpload';
 
 const BannerEditorPage = () => {
 	const { bannerId } = useParams();

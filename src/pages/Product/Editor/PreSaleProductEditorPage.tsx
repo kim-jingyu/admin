@@ -6,7 +6,7 @@ import PageTitle from '../../../components/Title/Page';
 import authClient from '../../../apis/auth';
 import { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from '../../../utils/file';
+import { fileSizeCheck, uploadCdnImg } from '../../../components/utils/fileUpload';
 
 interface CreatePreSaleProductRequest {
 	productAutoId: number | '';

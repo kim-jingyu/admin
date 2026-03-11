@@ -14,13 +14,13 @@ import QuillEditorWithImageUploader from 'components/Form/Editor/Quill/WithImage
 import { SERVER_DOMAIN } from 'common/config';
 import { URI } from 'common/path';
 import WearImagesSection from './WearImagesSection';
-import { uploadCdnImg } from 'utils/file';
 import { buildInfluencerPreSaleProductBody } from './helper/buildBody';
 import { saveInfluencerPreSaleProduct } from './helper/save';
 import { mapResponseToForm } from './mapper/mapResponseToForm';
 import { syncInfluencer, syncProduct } from './helper/syncReferenceData';
 import { useInfluencerSelectModel } from './hooks/useInfluencerSelectModel';
 import { useProductSelectModel } from './hooks/useProductSelectModel';
+import { uploadCdnImg } from '../../components/utils/fileUpload';
 
 const defaultPreSaleProduct = {
 	influencerId: '',

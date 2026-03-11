@@ -7,11 +7,12 @@ import Input, { InputFormat } from 'components/Form/Input';
 import ImageDropper from 'components/Form/Input/Image/ImageDropper';
 import InputUpperLabel from 'components/Form/Input/Label/InputUpper';
 import PageTitle from 'components/Title/Page';
+import { fileSizeCheck } from 'components/utils/fileUpload';
 import _ from 'lodash';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from 'utils/file';
+import { uploadCdnImg } from '../../../components/utils/fileUpload';
 
 const ProductEditor = () => {
 	const navigate = useNavigate();

@@ -10,7 +10,7 @@ import { toast } from 'react-toastify';
 import ShortFieldViewer from 'share/Editor/shortFieldViewer';
 import ShortWriteForm from 'share/Editor/shortWriteForm';
 import { isEmptyOps } from 'utils/helper';
-import { fileSizeCheck, uploadCdnImg } from 'utils/file';
+import { fileSizeCheck, uploadCdnImg } from '../../../components/utils/fileUpload';
 
 const CategoryTranslation = () => {
 	const { categoryId } = useParams();
