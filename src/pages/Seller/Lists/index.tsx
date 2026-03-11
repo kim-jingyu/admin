@@ -1,6 +1,8 @@
 import authClient from 'apis/auth';
 import Card from 'components/Card';
 import IconButton from 'components/Form/Button/Icon';
+import Select from 'components/Form/Select';
+import { SellerSearchSelect } from 'components/Search/seller-search';
 import PagingTable from 'components/Table/Paging';
 import { voidPagingTableData } from 'components/Table/Paging/helper';
 import PageTitle from 'components/Title/Page';
@@ -12,6 +14,7 @@ import { sellerListColumns } from './config';
 
 interface FilterParams {
 	status?: string;
+	searchText?: string;
 	page: number;
 	limit: number;
 }
@@ -19,7 +22,9 @@ interface FilterParams {
 const SellerList = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const navigate = useNavigate();
-	const [status, setStatus] = useState('');
+	const [selectedStatus, setSelectedStatus] = useState<{ name: string; value: string }>({ name: '모두', value: '' });
+	const [searchText, setSearchText] = useState('');
+	const [selectedSeller, setSelectedSeller] = useState<any | null>(null);
 
 	const statusOptions = [
 		{ name: '모두', value: '' },
@@ -36,7 +41,8 @@ const SellerList = () => {
 					page,
 					limit,
 				};
-				if (status) params.status = status;
+				if (selectedStatus?.value) params.status = selectedStatus.value;
+				if (searchText.trim()) params.searchText = searchText.trim();
 				const ret = await authClient.get(`/sellers`, { params });
 				return {
 					items: ret.data.data.items,
@@ -48,7 +54,7 @@ const SellerList = () => {
 				return voidPagingTableData;
 			}
 		},
-		[status],
+		[selectedStatus, searchText],
 	);
 
 	const columnInfosWithTask = [
@@ -104,23 +110,32 @@ const SellerList = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>판매자목록</PageTitle>
-				<select
-					className="border border-gray-300 rounded px-3 py-2 pr-8 text-sm focus:ring-rose-500 focus:border-rose-500 w-auto"
-					value={status}
-					onChange={(e) => {
-						setStatus(e.target.value);
-						setRefreshKey(_.uniqueId());
-					}}
-				>
-					{statusOptions.map((opt) => (
-						<option
-							key={opt.value ?? 'all'}
-							value={opt.value}
-						>
-							{opt.name}
-						</option>
-					))}
-				</select>
+				<div className="mb-3 space-y-3">
+					<div className="w-full">
+						<SellerSearchSelect
+							upperLabel="셀러 검색"
+							placeholder="셀러명을 입력하세요"
+							selectedSeller={selectedSeller}
+							onSellerChange={(seller) => {
+								setSelectedSeller(seller ?? null);
+								setSearchText(seller ? String(seller.sellerId) : '');
+								setRefreshKey(_.uniqueId());
+							}}
+						/>
+					</div>
+
+					<div className="w-44">
+						<Select
+							upperLabel="상태"
+							items={statusOptions}
+							selectedItem={selectedStatus}
+							onChange={(item: any) => {
+								setSelectedStatus(item);
+								setRefreshKey(_.uniqueId());
+							}}
+						/>
+					</div>
+				</div>
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
