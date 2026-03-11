@@ -77,10 +77,10 @@ const CategoryEditor = () => {
 			return;
 		}
 
-		const uploadedUrl = await uploadImage(file);
-		if (!uploadedUrl) return;
+		const url = await uploadImage(file);
+		if (!url) return;
 
-		setCategory({ ...category, imageUrl: uploadedUrl });
+		setCategory({ ...category, imageUrl: url });
 	};
 
 	const handleMeasurementImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

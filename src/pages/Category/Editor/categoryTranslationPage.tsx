@@ -78,12 +78,12 @@ const CategoryTranslation = () => {
 			return;
 		}
 
-		const uploadedUrl = await uploadImage(file);
-		if (!uploadedUrl) return;
+		const url = await uploadImage(file);
+		if (!url) return;
 
 		setTranslatedInfo((prev) => ({
 			...prev,
-			measurementImageUrl: uploadedUrl,
+			measurementImageUrl: url,
 		}));
 	};
 

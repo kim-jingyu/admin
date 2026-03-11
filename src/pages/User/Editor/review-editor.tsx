@@ -282,12 +282,13 @@ const ReviewEditor = () => {
 		};
 
 		try {
-			await authClient.post('/reviews', reviewData);
+			reviewId ? await authClient.patch(`/reviews/${reviewId}`, reviewData) : await authClient.post('/reviews', reviewData);
 			toast.success('리뷰가 성공적으로 제출되었습니다.');
-			navigate('/user/review/management');
 		} catch (error: any) {
 			console.error('리뷰 제출에 실패했습니다.', error);
 			toast.error('리뷰 제출에 실패했습니다. ' + (error.response?.data?.message || ''));
+		} finally {
+			navigate('/user/review/management');
 		}
 	};
 
