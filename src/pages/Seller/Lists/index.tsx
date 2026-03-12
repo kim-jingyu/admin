@@ -1,5 +1,6 @@
 import authClient from 'apis/auth';
 import Card from 'components/Card';
+import Button from 'components/Form/Button';
 import IconButton from 'components/Form/Button/Icon';
 import Select from 'components/Form/Select';
 import { SellerSearchSelect } from 'components/Search/seller-search';
@@ -123,25 +124,25 @@ const SellerList = () => {
 							}}
 						/>
 					</div>
-
-					<div className="w-44">
-						<Select
-							upperLabel="상태"
-							items={statusOptions}
-							selectedItem={selectedStatus}
-							onChange={(item: any) => {
-								setSelectedStatus(item);
-								setRefreshKey(_.uniqueId());
-							}}
-						/>
+					<div className="flex flex-wrap items-end justify-between gap-3">
+						<div className="w-44">
+							<Select
+								upperLabel="상태"
+								items={statusOptions}
+								selectedItem={selectedStatus}
+								onChange={(item: any) => {
+									setSelectedStatus(item);
+									setRefreshKey(_.uniqueId());
+								}}
+							/>
+						</div>
+						<Button onButtonClicked={() => navigate(URI.SELLER_EDITOR)}>판매자 등록</Button>
 					</div>
 				</div>
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
 					columns={columnInfosWithTask}
-					createUrl={URI.SELLER_EDITOR}
-					isCrudable={true}
 					isEditable={false}
 					isDeletable={false}
 					windowSize={30}
