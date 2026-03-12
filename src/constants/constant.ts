@@ -1,4 +1,4 @@
 export const NORMAL_IMAGE_QUALITY = 0.9;
 export const THUMBNAIL_IMAGE_QUALITY = 0.9;
-export const NORMAL_PRODUCT_IMAGE_WIDTH = 1100;
+export const NORMAL_IMAGE_WIDTH = 1100;
 export const THUMBNAIL_IMAGE_WIDTH = 780;

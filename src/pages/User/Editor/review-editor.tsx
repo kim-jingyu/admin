@@ -13,7 +13,8 @@ import { CustomDatePickerInput } from '../../../components/Form/Datepicker';
 import DatePicker from 'react-datepicker';
 import { IMAGE_MAX_SIZE } from 'constants/IMAGE_MAX_SIZE';
 import { AxiosError, HttpStatusCode } from 'axios';
-import { uploadCdnImg } from '../../../components/utils/fileUpload';
+import { uploadOptimizedImages } from '../../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
 
 const sizeInfos: SelectItem[] = [
 	{ name: '작음', data: SizeInfo.SMALL },
@@ -316,22 +317,8 @@ const ReviewEditor = () => {
 
 		const filesToUpload = fileArray.slice(0, remainingSlots);
 
-		for (const file of filesToUpload) {
-			const validation = validateImageFile(file);
-			if (!validation.isValid) {
-				toast.error(validation.error);
-				continue;
-			}
-
-			try {
-				const imageUrl = await uploadCdnImg(file, 'review');
-				if (imageUrl) {
-					setImageUrls((prev) => [...prev, imageUrl]);
-				}
-			} catch (error) {
-				console.error('이미지 업로드 실패:', error);
-			}
-		}
+		const newImageUrls = await uploadOptimizedImages(filesToUpload, NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'review');
+		setImageUrls((prev) => [...prev, ...newImageUrls]);
 		event.target.value = '';
 	};
 

@@ -12,7 +12,8 @@ import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
 import { MinusCircleIcon } from '@heroicons/react/24/outline';
 import ImageDropper from 'components/Form/Input/Image/ImageDropper';
 import Select from 'react-select';
-import { fileSizeCheck, uploadCdnImg } from '../../components/utils/fileUpload';
+import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
 
 const customStyles = {
 	menuList: (provided) => ({
@@ -81,7 +82,7 @@ const InfluencerProductEditor = () => {
 				return;
 			}
 
-			const urls = await Promise.all(fileArray.map(uploadCdnProductImg));
+			const urls = await uploadOptimizedImages(fileArray, NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'product');
 			const newImages = urls.filter((url): url is string => typeof url === 'string').map((url) => ({ url }));
 
 			setImgUrls((prev) => [...prev, ...newImages]);
@@ -89,10 +90,6 @@ const InfluencerProductEditor = () => {
 			console.error('Error uploading images:', error);
 			toast.error('이미지 업로드에 실패했습니다.');
 		}
-	};
-
-	const uploadCdnProductImg = async (file: File) => {
-		return await uploadCdnImg(file, 'product');
 	};
 
 	const handleImageDelete = (index: number) => {

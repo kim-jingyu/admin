@@ -125,7 +125,7 @@ const EditSellerProfile = () => {
 
 	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: string) => {
 		const file = e.target.files[0];
-		const url = (await uploadOptimizedImages([file], THUMBNAIL_IMAGE_WIDTH, THUMBNAIL_IMAGE_QUALITY, 'seller'))?.map((webpUrl) => webpUrl)[0];
+		const url = (await uploadOptimizedImages([file], THUMBNAIL_IMAGE_WIDTH, THUMBNAIL_IMAGE_QUALITY, 'seller'))[0];
 		if (url) {
 			setProfile({ ...profile, [fieldName]: url });
 		}

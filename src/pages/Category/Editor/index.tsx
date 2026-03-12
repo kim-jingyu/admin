@@ -5,7 +5,8 @@ import Checkbox from 'components/Form/Checkbox';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from '../../../components/utils/fileUpload';
+import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
 
 const CategoryEditor = () => {
 	const { categoryId } = useParams();
@@ -61,7 +62,7 @@ const CategoryEditor = () => {
 
 	const uploadImage = async (file) => {
 		try {
-			return await uploadCdnImg(file, 'category');
+			return (await uploadOptimizedImages([file], NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'category'))[0];
 		} catch (error) {
 			console.error('An error occurred during the image upload process:', error);
 			toast.error('이미지 업로드에 실패했습니다.');

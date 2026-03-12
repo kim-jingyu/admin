@@ -4,7 +4,8 @@ import Card from '../../components/Card';
 import authClient from '../../apis/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from '../../components/utils/fileUpload';
+import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
 
 enum ActiveStatus {
 	ACTIVE = 'ACTIVE',
@@ -124,7 +125,7 @@ const PopUpBannerEditorPage = () => {
 		}
 
 		try {
-			const uploadedUrl = await uploadCdnImg(file, 'banner');
+			const uploadedUrl = (await uploadOptimizedImages([file], NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'banner'))[0];
 			if (uploadedUrl) {
 				setFormState((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
 			}

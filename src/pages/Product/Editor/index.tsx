@@ -7,12 +7,12 @@ import Input, { InputFormat } from 'components/Form/Input';
 import ImageDropper from 'components/Form/Input/Image/ImageDropper';
 import InputUpperLabel from 'components/Form/Input/Label/InputUpper';
 import PageTitle from 'components/Title/Page';
-import { fileSizeCheck } from 'components/utils/fileUpload';
+import { uploadOptimizedImages } from 'components/utils/fileUpload';
 import _ from 'lodash';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { uploadCdnImg } from '../../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
 
 const ProductEditor = () => {
 	const navigate = useNavigate();
@@ -64,22 +64,7 @@ const ProductEditor = () => {
 	};
 
 	const onFilesSelected = async (files) => {
-		console.log('[onFilesSelected] files', files);
-		const invalidFiles = files.filter((file) => !fileSizeCheck(file));
-
-		if (invalidFiles.length > 0) {
-			toast.error('이미지 사이즈는 5MB 이하까지 추가가 가능합니다');
-		}
-
-		const validFiles = files.filter(fileSizeCheck);
-
-		const urls = [];
-		for (const file of validFiles) {
-			const url = await uploadCdnImg(file, 'product');
-			if (url) urls.push(url);
-		}
-
-		console.log('!!!!! URLS', urls);
+		const urls = await uploadOptimizedImages(files, NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'product');
 		setImgUrls([...imgUrls, ...urls]);
 	};
 

@@ -6,7 +6,8 @@ import PageTitle from '../../../components/Title/Page';
 import authClient from '../../../apis/auth';
 import { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from '../../../components/utils/fileUpload';
+import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
 
 interface CreatePreSaleProductRequest {
 	productAutoId: number | '';
@@ -110,7 +111,7 @@ const PreSaleProductEditorPage = () => {
 		}
 
 		try {
-			const uploadedUrl = await uploadCdnImg(file, 'preSaleProduct');
+			const uploadedUrl = (await uploadOptimizedImages([file], NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'preSaleProduct'))[0];
 			if (uploadedUrl) {
 				setFormData((prev) => ({ ...prev, bannerImageUrl: uploadedUrl }));
 			}
