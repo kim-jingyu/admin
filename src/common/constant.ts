@@ -1,3 +1,4 @@
+export const LOGIN_PATH = "/account/login";
 export const DEFAULT_LOCALE = "ja";
 
 export enum ShippingCompanyType {
