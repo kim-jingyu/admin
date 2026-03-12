@@ -1,7 +1,6 @@
 import axios from "axios";
 import { LOGIN_PATH } from "common/constant";
-import { ADMIN_SERVER_DOMAIN, SERVER_DOMAIN } from "common/config";
-import { createEnsureCsrfToken, setCsrfTokenFromResponse, tryCsrfRetry } from "utils/csrf";
+import { ADMIN_SERVER_DOMAIN } from "common/config";
 
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,
@@ -9,13 +8,7 @@ const authClient = axios.create({
 	withCredentials: true,
 });
 
-const fetchAndStoreCsrfToken = async () => {
-	const res = await axios.get(`${SERVER_DOMAIN}/auth/csrf-token`, { withCredentials: true });
-	setCsrfTokenFromResponse(res.data?.csrfToken ?? res.data?.data?.csrfToken ?? null);
-};
-const ensureCsrfToken = createEnsureCsrfToken(fetchAndStoreCsrfToken);
-
-// 요청 시 localStorage의 access_token, refresh_token, CSRF 토큰을 헤더에 추가
+// 요청 시 localStorage의 access_token, refresh_token을 헤더에 추가
 authClient.interceptors.request.use(
 	async (config) => {
 		if (typeof window !== "undefined") {
@@ -23,7 +16,6 @@ authClient.interceptors.request.use(
 			if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
 			const refreshToken = localStorage.getItem("refresh_token");
 			if (refreshToken) config.headers["X-Refresh-Token"] = refreshToken;
-			await ensureCsrfToken(config);
 		}
 		return config;
 	},
@@ -40,8 +32,6 @@ authClient.interceptors.response.use(
 		return response;
 	},
 	async (error) => {
-		const ret = await tryCsrfRetry(error, authClient, fetchAndStoreCsrfToken);
-		if (ret != null) return ret;
 		if (
 			error.response?.status === 401 &&
 			typeof window !== "undefined" &&
