@@ -10,7 +10,8 @@ import { toast } from 'react-toastify';
 import ShortFieldViewer from 'share/Editor/shortFieldViewer';
 import ShortWriteForm from 'share/Editor/shortWriteForm';
 import { isEmptyOps } from 'utils/helper';
-import { fileSizeCheck, uploadCdnImg } from 'utils/file';
+import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
 
 const CategoryTranslation = () => {
 	const { categoryId } = useParams();
@@ -61,7 +62,7 @@ const CategoryTranslation = () => {
 
 	const uploadImage = async (file) => {
 		try {
-			return await uploadCdnImg(file, 'category');
+			return (await uploadOptimizedImages([file], NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'category'))[0];
 		} catch (error) {
 			console.error('이미지 업로드 중 오류가 발생했습니다:', error);
 			toast.error('이미지 업로드에 실패했습니다.');
@@ -78,12 +79,12 @@ const CategoryTranslation = () => {
 			return;
 		}
 
-		const uploadedUrl = await uploadImage(file);
-		if (!uploadedUrl) return;
+		const url = await uploadImage(file);
+		if (!url) return;
 
 		setTranslatedInfo((prev) => ({
 			...prev,
-			measurementImageUrl: uploadedUrl,
+			measurementImageUrl: url,
 		}));
 	};
 

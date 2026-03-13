@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios, { AxiosError } from 'axios';
 import authClient from 'apis/auth';
@@ -7,7 +7,7 @@ import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
 import { URI } from 'common/path';
-import { fileSizeCheck } from 'utils/file';
+import { fileSizeCheck } from '../../components/utils/fileUpload';
 
 const InfluencerEditor = () => {
 	const { influencerId } = useParams();

@@ -14,13 +14,14 @@ import QuillEditorWithImageUploader from 'components/Form/Editor/Quill/WithImage
 import { SERVER_DOMAIN } from 'common/config';
 import { URI } from 'common/path';
 import WearImagesSection from './WearImagesSection';
-import { uploadCdnImg } from 'utils/file';
 import { buildInfluencerPreSaleProductBody } from './helper/buildBody';
 import { saveInfluencerPreSaleProduct } from './helper/save';
 import { mapResponseToForm } from './mapper/mapResponseToForm';
 import { syncInfluencer, syncProduct } from './helper/syncReferenceData';
 import { useInfluencerSelectModel } from './hooks/useInfluencerSelectModel';
 import { useProductSelectModel } from './hooks/useProductSelectModel';
+import { uploadOptimizedImages } from '../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
 
 const defaultPreSaleProduct = {
 	influencerId: '',
@@ -138,7 +139,7 @@ export const InfluencerPreSaleProductEditor = () => {
 					maxImages: MAX_IMAGES,
 				});
 				if (!validated) return;
-				const urls = await Promise.all(validated.map((file) => uploadCdnImg(file, 'influencer-pre-sale-product')));
+				const urls = await uploadOptimizedImages(validated, NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'influencer-pre-sale-product');
 				const validUrls = urls.filter((url): url is string => typeof url === 'string' && url.length > 0);
 				setField('images', [...form.images, ...validUrls]);
 			} catch (error: any) {

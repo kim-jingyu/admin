@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import axios from 'axios';
 import authClient from 'apis/auth';
-import { commonClient } from 'apis/common';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
 import { URI } from 'common/path';
 import { ShapeImagePreview } from 'utils/components/shape-profile-preview';
-import { fileSizeCheck } from 'utils/file';
 import { SellerStatus } from '../../../share/enum/seller-status.enum';
+import { uploadOptimizedImages } from '../../../components/utils/fileUpload';
+import { THUMBNAIL_IMAGE_QUALITY, THUMBNAIL_IMAGE_WIDTH } from '../../../constants/constant';
 
 interface Profile {
 	name: string;
@@ -71,39 +70,6 @@ const EditSellerProfile = () => {
 		setProfile({ ...profile, [name]: name === 'isActive' ? value === 'true' : value });
 	};
 
-	const uploadImage = async (file) => {
-		try {
-			const response = await commonClient.get(`/s3/generate-s3-url`, {
-				params: {
-					filename: file.name,
-					filetype: file.type,
-					filepath: 'seller',
-				},
-			});
-
-			if (response.status !== 200) {
-				console.error('Failed to get signed URL.');
-				return;
-			}
-
-			const { url } = response.data;
-
-			const uploadResponse = await axios.put(url, file, {
-				headers: {
-					'Content-Type': file.type,
-				},
-			});
-
-			if (uploadResponse.status === 200) {
-				return url.split('?')[0];
-			} else {
-				console.error('Failed to upload image.');
-			}
-		} catch (error) {
-			console.error('An error occurred during the image upload process:', error);
-		}
-	};
-
 	const validateProfile = (profile) => {
 		if (!profile.name || profile.name.trim() === '') {
 			toast.warn('상호명를 입력해 주세요.');
@@ -157,25 +123,11 @@ const EditSellerProfile = () => {
 		return true;
 	};
 
-	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName) => {
+	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, fieldName: string) => {
 		const file = e.target.files[0];
-		if (!file) return;
-
-		const allowedExtensions = ['jpg', 'jpeg', 'png', 'gif'];
-		const fileExtension = file.name.split('.').pop().toLowerCase();
-		if (!allowedExtensions.includes(fileExtension)) {
-			alert('이미지 파일(jpg, jpeg, png, gif)만 업로드 가능합니다.');
-			return;
-		}
-
-		if (!fileSizeCheck(file)) {
-			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
-			return;
-		}
-
-		const uploadedUrl = await uploadImage(file);
-		if (uploadedUrl) {
-			setProfile({ ...profile, [fieldName]: uploadedUrl });
+		const url = (await uploadOptimizedImages([file], THUMBNAIL_IMAGE_WIDTH, THUMBNAIL_IMAGE_QUALITY, 'seller'))[0];
+		if (url) {
+			setProfile({ ...profile, [fieldName]: url });
 		}
 	};
 

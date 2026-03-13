@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import SmartImg from '../../../common/SmartImg';
 import { toast } from 'react-toastify';
-import { uploadCdnImg } from '../../../utils/file';
 import authClient from '../../../apis/auth';
 import Input from '../../../components/Form/Input';
 import Select, { SelectItem } from '../../../components/Form/Select';
@@ -14,6 +13,8 @@ import { CustomDatePickerInput } from '../../../components/Form/Datepicker';
 import DatePicker from 'react-datepicker';
 import { IMAGE_MAX_SIZE } from 'constants/IMAGE_MAX_SIZE';
 import { AxiosError, HttpStatusCode } from 'axios';
+import { uploadOptimizedImages } from '../../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
 
 const sizeInfos: SelectItem[] = [
 	{ name: '작음', data: SizeInfo.SMALL },
@@ -72,9 +73,7 @@ const ReviewEditor = () => {
 		const q = orderItemSearch.trim().toLowerCase();
 		return orderItemsForReview.filter(
 			(item) =>
-				String(item.orderItemId).includes(q) ||
-				String(item.orderId).includes(q) ||
-				(item.userId && item.userId.toLowerCase().includes(q)),
+				String(item.orderItemId).includes(q) || String(item.orderId).includes(q) || (item.userId && item.userId.toLowerCase().includes(q)),
 		);
 	}, [orderItemsForReview, orderItemSearch]);
 
@@ -284,12 +283,13 @@ const ReviewEditor = () => {
 		};
 
 		try {
-			await authClient.post('/reviews', reviewData);
+			reviewId ? await authClient.patch(`/reviews/${reviewId}`, reviewData) : await authClient.post('/reviews', reviewData);
 			toast.success('리뷰가 성공적으로 제출되었습니다.');
-			navigate('/user/review/management');
 		} catch (error: any) {
 			console.error('리뷰 제출에 실패했습니다.', error);
 			toast.error('리뷰 제출에 실패했습니다. ' + (error.response?.data?.message || ''));
+		} finally {
+			navigate('/user/review/management');
 		}
 	};
 
@@ -317,22 +317,8 @@ const ReviewEditor = () => {
 
 		const filesToUpload = fileArray.slice(0, remainingSlots);
 
-		for (const file of filesToUpload) {
-			const validation = validateImageFile(file);
-			if (!validation.isValid) {
-				toast.error(validation.error);
-				continue;
-			}
-
-			try {
-				const imageUrl = await uploadCdnImg(file, 'review');
-				if (imageUrl) {
-					setImageUrls((prev) => [...prev, imageUrl]);
-				}
-			} catch (error) {
-				console.error('이미지 업로드 실패:', error);
-			}
-		}
+		const newImageUrls = await uploadOptimizedImages(filesToUpload, NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'review');
+		setImageUrls((prev) => [...prev, ...newImageUrls]);
 		event.target.value = '';
 	};
 
@@ -483,7 +469,8 @@ const ReviewEditor = () => {
 								<div className="bg-white p-6 rounded-lg shadow-md border">
 									<label className="block text-sm font-semibold text-gray-900 mb-3">주문 아이템 연결 (옵션)</label>
 									<p className="text-sm text-gray-500 mb-2">
-										위에서 선택한 사용자 + 이 상품·옵션에 해당하는 주문만 표시됩니다. 그중 하나를 고르면 리뷰와 연결됩니다. 연결하지 않으려면 &quot;연결 안 함&quot;을 선택하세요.
+										위에서 선택한 사용자 + 이 상품·옵션에 해당하는 주문만 표시됩니다. 그중 하나를 고르면 리뷰와 연결됩니다.
+										연결하지 않으려면 &quot;연결 안 함&quot;을 선택하세요.
 									</p>
 									{isLoadingOrderItems ? (
 										<p className="text-sm text-gray-500 py-2">주문 아이템 목록 조회 중...</p>
@@ -529,7 +516,8 @@ const ReviewEditor = () => {
 																} ${item.hasReview ? 'opacity-75' : ''}`}
 															>
 																<span className="truncate">
-																	주문상세 #{item.orderItemId} · 주문 #{item.orderId} · {item.userId} · 수량 {item.quantity}
+																	주문상세 #{item.orderItemId} · 주문 #{item.orderId} · {item.userId} · 수량{' '}
+																	{item.quantity}
 																	{item.hasReview && ' · 이미 리뷰 있음'}
 																</span>
 															</button>
