@@ -7,6 +7,7 @@ export enum OrderStatus {
 	CANCELED = "주문 취소",
 	RETURNED = "반품",
 	EXCHANGED = "교환",
+	REDELIVERY = "재배송",
 }
 
 export const mapOrderStatus = (status: OrderStatus) => {
