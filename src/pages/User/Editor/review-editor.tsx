@@ -15,6 +15,7 @@ import { IMAGE_MAX_SIZE } from 'constants/IMAGE_MAX_SIZE';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { uploadOptimizedImages } from '../../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
+import { getImageUrl } from '../../../utils/image.util';
 
 const sizeInfos: SelectItem[] = [
 	{ name: '작음', data: SizeInfo.SMALL },
@@ -668,7 +669,7 @@ const ReviewEditor = () => {
 										className="relative"
 									>
 										<SmartImg
-											src={url}
+											src={getImageUrl(url)}
 											alt={`리뷰 이미지 ${index + 1}`}
 											className="w-20 h-20 object-cover rounded-lg"
 											size="small"
