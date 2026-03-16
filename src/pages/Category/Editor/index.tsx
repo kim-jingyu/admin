@@ -7,6 +7,7 @@ import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
+import { getImageUrl } from '../../../utils/image.util';
 
 const CategoryEditor = () => {
 	const { categoryId } = useParams();
@@ -184,7 +185,7 @@ const CategoryEditor = () => {
 							{category.imageUrl && (
 								<div className="mt-2">
 									<img
-										src={category.imageUrl}
+										src={getImageUrl(category.imageUrl)}
 										alt="Category"
 										className="w-32 h-32 object-cover rounded-lg shadow-sm"
 									/>
@@ -210,7 +211,7 @@ const CategoryEditor = () => {
 							{category.measurementImageUrl && (
 								<div className="mt-2">
 									<img
-										src={category.measurementImageUrl}
+										src={getImageUrl(category.measurementImageUrl)}
 										alt="Category"
 										className="w-32 h-32 object-cover rounded-lg shadow-sm"
 									/>
