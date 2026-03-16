@@ -16,6 +16,7 @@ import QuillEditor from 'share/Quill/editor';
 import ProductDetailInformationPage from './ProductDetailInformationPage';
 import SpinnerMedium from 'components/Spinner/Medium';
 import Modal from '../../../components/Modal';
+import { getImageUrl } from '../../../utils/image.util';
 
 type ProductOptionType = {
 	optionId: string;
@@ -449,7 +450,7 @@ const ProductTranslation = () => {
 									{productData?.mainImage ? (
 										<div className="relative group">
 											<img
-												src={productData.mainImage}
+												src={getImageUrl(productData.mainImage)}
 												alt="Main Product"
 												className="w-full lg:w-64 lg:h-64 object-cover rounded-xl border border-gray-100 shadow-sm"
 											/>
@@ -550,13 +551,13 @@ const ProductTranslation = () => {
 										{productData.images.map((image, index: number) => (
 											<a
 												key={index}
-												href={image.url}
+												href={getImageUrl(image.url)}
 												target="_blank"
 												rel="noopener noreferrer"
 												className="flex-none group relative w-32 h-32 rounded-lg overflow-hidden border border-gray-200"
 											>
 												<img
-													src={image.url}
+													src={getImageUrl(image.url)}
 													alt={`Sub ${index + 1}`}
 													className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
 												/>
