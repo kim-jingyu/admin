@@ -396,11 +396,25 @@ const PreSaleProductEditorPage = () => {
 							<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 1200*628</span>
 						</div>
 						{formData.bannerImageUrl && (
-							<img
-								src={formData.bannerImageUrl}
-								alt="배너 이미지"
-								className="w-32 h-32 object-cover rounded mt-2"
-							/>
+							<div className="mt-2 inline-block relative">
+								<img
+									src={formData.bannerImageUrl}
+									alt="배너 이미지"
+									className="w-32 h-32 object-cover rounded"
+								/>
+								<button
+									type="button"
+									onClick={() =>
+										setFormData((prev) => ({
+											...prev,
+											bannerImageUrl: '',
+										}))
+									}
+									className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs hover:bg-red-600"
+								>
+									×
+								</button>
+							</div>
 						)}
 						<input
 							type="file"
