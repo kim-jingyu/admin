@@ -8,6 +8,7 @@ import { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
+import { getImageUrl } from '../../../utils/image.util';
 
 interface CreatePreSaleProductRequest {
 	productAutoId: number | '';
@@ -217,7 +218,7 @@ const PreSaleProductEditorPage = () => {
 									<div className="w-12 h-12 bg-white rounded overflow-hidden flex items-center justify-center border border-rose-100">
 										{(selectedProduct?.mainImage ?? selectedProduct.images?.[0]?.url) ? (
 											<img
-												src={selectedProduct?.mainImage ?? selectedProduct.images[0].url}
+												src={getImageUrl(selectedProduct?.mainImage ?? selectedProduct.images[0].url)}
 												alt={selectedProduct.name}
 												className="w-full h-full object-cover"
 											/>
@@ -288,7 +289,7 @@ const PreSaleProductEditorPage = () => {
 													<div className="w-12 h-12 bg-gray-100 rounded overflow-hidden flex items-center justify-center shrink-0">
 														{img ? (
 															<img
-																src={img}
+																src={getImageUrl(img)}
 																alt={name}
 																className="w-full h-full object-cover"
 															/>
@@ -327,7 +328,7 @@ const PreSaleProductEditorPage = () => {
 							<div className="flex-shrink-0 w-24 h-24 overflow-hidden bg-gray-100 border rounded-md">
 								{selectedProduct.mainImage ? (
 									<img
-										src={selectedProduct.mainImage}
+										src={getImageUrl(selectedProduct.mainImage)}
 										alt={selectedProduct.name}
 										className="object-cover w-full h-full"
 									/>
@@ -397,7 +398,7 @@ const PreSaleProductEditorPage = () => {
 						</div>
 						{formData.bannerImageUrl && (
 							<img
-								src={formData.bannerImageUrl}
+								src={getImageUrl(formData.bannerImageUrl)}
 								alt="배너 이미지"
 								className="w-32 h-32 object-cover rounded mt-2"
 							/>

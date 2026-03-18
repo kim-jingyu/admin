@@ -12,6 +12,7 @@ import ShortWriteForm from 'share/Editor/shortWriteForm';
 import { isEmptyOps } from 'utils/helper';
 import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
+import { getImageUrl } from '../../../utils/image.util';
 
 const CategoryTranslation = () => {
 	const { categoryId } = useParams();
@@ -147,7 +148,7 @@ const CategoryTranslation = () => {
 											<div className="mt-4">
 												<div className="text-sm font-medium text-gray-700 mb-2">치수 가이드 이미지</div>
 												<img
-													src={categoryInfo.measurementImageUrl}
+													src={getImageUrl(categoryInfo.measurementImageUrl)}
 													alt="Measurement Guide"
 													className="w-64 h-64 object-cover rounded-lg shadow-sm"
 												/>
@@ -177,7 +178,7 @@ const CategoryTranslation = () => {
 											{translatedInfo.measurementImageUrl && (
 												<div className="mb-2">
 													<img
-														src={translatedInfo.measurementImageUrl}
+														src={getImageUrl(translatedInfo.measurementImageUrl)}
 														alt="Measurement Guide"
 														className="w-64 h-64 object-cover rounded-lg shadow-sm"
 													/>
