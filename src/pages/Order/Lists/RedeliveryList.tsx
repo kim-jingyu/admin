@@ -45,9 +45,7 @@ const RedeliveryList = () => {
 	const [selectedIds, setSelectedIds] = useState<number[]>([]);
 	const [isSavingOne, setIsSavingOne] = useState(false);
 	const [allRequestedItemIds, setAllRequestedItemIds] = useState<number[]>([]);
-	const [allRequestedItems, setAllRequestedItems] = useState<
-		Array<{ redeliveryItemId: number; orderId?: number; sellerId: number }>
-	>([]);
+	const [allRequestedItems, setAllRequestedItems] = useState<Array<{ redeliveryItemId: number; orderId?: number; sellerId: number }>>([]);
 	const [isAllRequestedSelected, setIsAllRequestedSelected] = useState(false);
 
 	useEffect(() => {
@@ -157,6 +155,8 @@ const RedeliveryList = () => {
 		}
 	};
 
+	const redeliveryFieldToExportKey = { 'product.name': 'productName', 'seller.name': 'sellerName' };
+
 	const handleExcelDownload = useCallback(() => {
 		const params = {
 			...(searchText && { searchText }),
@@ -180,7 +180,7 @@ const RedeliveryList = () => {
 			}),
 			{},
 		);
-		downloadXlsx('/shipping/influencer-shipments/excel', stringParams, 'influencer-shipments.xlsx');
+		downloadXlsx('/shipping/redelivery-items/excel', stringParams, 'redelivery-items.xlsx');
 	}, [searchText, filterSelections, dateRange]);
 
 	const openDetailModal = useCallback(async (row: any) => {
@@ -346,9 +346,7 @@ const RedeliveryList = () => {
 
 	const createTracxlogisOrder = async () => {
 		if (!selectedIds || selectedIds.length === 0) {
-			toast.warning(
-				'같은 주문·같은 판매자의 재배송 건은 함께 선택하시면 한 장의 송장으로 발행됩니다. 배송 처리할 건을 선택해 주세요.',
-			);
+			toast.warning('같은 주문·같은 판매자의 재배송 건은 함께 선택하시면 한 장의 송장으로 발행됩니다. 배송 처리할 건을 선택해 주세요.');
 			return;
 		}
 		// 선택된 재배송 건은 모두 같은 주문에 속해야 함
@@ -365,9 +363,7 @@ const RedeliveryList = () => {
 				toast.error('주문 정보가 없는 재배송 건이 있습니다. 재배송 ID: ' + sel.redeliveryItemId);
 				return;
 			}
-			const sameGroup = allRequestedItems.filter(
-				(r) => r.orderId === sel.orderId && r.sellerId === sel.sellerId,
-			);
+			const sameGroup = allRequestedItems.filter((r) => r.orderId === sel.orderId && r.sellerId === sel.sellerId);
 			const notSelected = sameGroup.filter((r) => !selectedSet.has(r.redeliveryItemId));
 			if (notSelected.length > 0) {
 				toast.warning(

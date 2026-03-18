@@ -1,19 +1,19 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
-import PagingTable, { PagingTableData } from "components/Table/Paging";
-import { isNil, isEmpty, debounce, isEqual } from "lodash";
-import Select from "components/Form/Select";
-import RangeDatePicker from "components/Form/Datepicker/Range";
-import ToggleSearchInput from "components/Form/Input/ToggleSearch";
-import { useLocation, useSearchParams } from "react-router-dom";
-import IconButton from "components/Form/Button/Icon";
-import excelIcon from "assets/logo/excel.png";
-import SpinnerMedium from "components/Spinner/Medium";
-import moment from "moment";
-import { Column, RowInfo } from "components/Table/Simple";
-import { randomString } from "utils/math";
-import authClient from "apis/auth";
-import { YearMonthPicker } from "utils/components/YearMonth";
-import { formatYearMonth } from "utils/date";
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import PagingTable, { PagingTableData } from 'components/Table/Paging';
+import { isNil, isEmpty, debounce, isEqual } from 'lodash';
+import Select from 'components/Form/Select';
+import RangeDatePicker from 'components/Form/Datepicker/Range';
+import ToggleSearchInput from 'components/Form/Input/ToggleSearch';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import IconButton from 'components/Form/Button/Icon';
+import excelIcon from 'assets/logo/excel.png';
+import SpinnerMedium from 'components/Spinner/Medium';
+import moment from 'moment';
+import { Column, RowInfo } from 'components/Table/Simple';
+import { randomString } from 'utils/math';
+import authClient from 'apis/auth';
+import { YearMonthPicker } from 'utils/components/YearMonth';
+import { formatYearMonth } from 'utils/date';
 
 interface FilterOption {
 	placeholder?: string;
@@ -42,23 +42,24 @@ interface GeneralTaskListProps {
 	openDownloadModal?: () => void;
 	triggerDownload?: boolean;
 	onDownloadHandled?: () => void;
+	preservePageOnRefresh?: boolean;
 }
 
 const createRowInfo = (): RowInfo => ({
-	rowStyle: () => ({} as React.CSSProperties),
-	rowClassNames: () => "",
+	rowStyle: () => ({}) as React.CSSProperties,
+	rowClassNames: () => '',
 });
 
 export default function GeneralTaskList({
 	columns,
-	fetchDataUrl = "",
+	fetchDataUrl = '',
 	customFetchData,
 	filters = [],
 	rangePickerOptions = [],
 	excelDownloadUrl,
-	excelFileName = "download.xlsx",
+	excelFileName = 'download.xlsx',
 	children,
-	randomKeyExternal = "",
+	randomKeyExternal = '',
 	windowSize = 20,
 	isStickyFirstCol = true,
 	showSearchInput = true,
@@ -67,11 +68,12 @@ export default function GeneralTaskList({
 	openDownloadModal,
 	triggerDownload = false,
 	onDownloadHandled,
+	preservePageOnRefresh = false,
 }: GeneralTaskListProps) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({});
 	const [isReady, setIsReady] = useState(false);
-	const [searchText, setSearchText] = useState(searchParams.get("search_text") ?? "");
+	const [searchText, setSearchText] = useState(searchParams.get('search_text') ?? '');
 	const [filterSelections, setFilterSelections] = useState<Record<string, any>>({});
 	const [dateRange, setDateRange] = useState<[string, string] | null>(null);
 	const [dateRangeField, setDateRangeField] = useState<string | null>(null);
@@ -107,9 +109,9 @@ export default function GeneralTaskList({
 		});
 
 		// 날짜 범위 복원
-		const searchAtField = params.get("searchAtField");
-		const searchAtStart = params.get("searchAtStart");
-		const searchAtEnd = params.get("searchAtEnd");
+		const searchAtField = params.get('searchAtField');
+		const searchAtStart = params.get('searchAtStart');
+		const searchAtEnd = params.get('searchAtEnd');
 
 		if (searchAtField && searchAtStart && searchAtEnd) {
 			setDateRangeField(searchAtField);
@@ -147,7 +149,7 @@ export default function GeneralTaskList({
 			results.forEach(({ field, items }) => {
 				// URL에서 복원된 값이 있는지 확인
 				const restoredValue = restoredFilters[field];
-				let selectedItem = items[0] || { name: "선택 없음", value: "" };
+				let selectedItem = items[0] || { name: '선택 없음', value: '' };
 
 				if (restoredValue !== undefined) {
 					const foundItem = items.find((item) => String(item.value) === String(restoredValue));
@@ -166,7 +168,7 @@ export default function GeneralTaskList({
 			filters.forEach((filter) => {
 				if (filter.items && !newSelections[filter.field]) {
 					const restoredValue = restoredFilters[filter.field];
-					let selectedItem = filter.items[0] || { name: "선택 없음", value: "" };
+					let selectedItem = filter.items[0] || { name: '선택 없음', value: '' };
 
 					if (restoredValue !== undefined) {
 						const foundItem = filter.items.find((item) => String(item.value) === String(restoredValue));
@@ -184,7 +186,7 @@ export default function GeneralTaskList({
 
 			setFilterSelections(newSelections);
 		} catch (error) {
-			console.error("[GeneralTaskList] Failed to initialize filters:", error);
+			console.error('[GeneralTaskList] Failed to initialize filters:', error);
 		} finally {
 			setIsReady(true);
 		}
@@ -214,7 +216,7 @@ export default function GeneralTaskList({
 				limit,
 				...filterParams,
 				...memoizedAddParams,
-				...(location.pathname === "/product/all-version" ? (isFirstFetch ? memoizedAddParams : {}) : memoizedAddParams),
+				...(location.pathname === '/product/all-version' ? (isFirstFetch ? memoizedAddParams : {}) : memoizedAddParams),
 			};
 
 			try {
@@ -233,7 +235,7 @@ export default function GeneralTaskList({
 				}
 				return response.data.data;
 			} catch (error) {
-				console.error("[fetchData] error:", error);
+				console.error('[fetchData] error:', error);
 				return { items: [], page: 1, total: 0 };
 			}
 		},
@@ -247,12 +249,12 @@ export default function GeneralTaskList({
 
 			// 검색 텍스트
 			if (params.searchText) {
-				newSearchParams.set("search_text", params.searchText);
+				newSearchParams.set('search_text', params.searchText);
 			}
 
 			// 필터 파라미터들
 			Object.entries(params).forEach(([key, value]) => {
-				if (key !== "searchText" && value !== null && value !== undefined && value !== "") {
+				if (key !== 'searchText' && value !== null && value !== undefined && value !== '') {
 					newSearchParams.set(key, String(value));
 				}
 			});
@@ -270,7 +272,7 @@ export default function GeneralTaskList({
 			...(searchText && { searchText }),
 			...Object.fromEntries(
 				Object.entries(filterSelections)
-					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== '')
 					.map(([field, value]) => [field, value.selected.value]),
 			),
 			...(dateRange &&
@@ -311,7 +313,7 @@ export default function GeneralTaskList({
 
 	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
 		if (range.some((date) => isNil(date))) return;
-		setDateRange([moment(range[0]).format("YYYY-MM-DD"), moment(range[1]).format("YYYY-MM-DD")]);
+		setDateRange([moment(range[0]).format('YYYY-MM-DD'), moment(range[1]).format('YYYY-MM-DD')]);
 	}, []);
 
 	const handleDateRangeFieldChange = useCallback(
@@ -325,12 +327,12 @@ export default function GeneralTaskList({
 	const handleExcelDownload = useCallback(() => {
 		if (!excelDownloadUrl) return;
 		// 상품목록 페이지에서만 활성화/상품재고 포함
-		const isProductListPage = location.pathname === "/product/lists";
+		const isProductListPage = location.pathname === '/product/lists';
 		const params = {
 			...(searchText && { searchText }),
 			...Object.fromEntries(
 				Object.entries(filterSelections)
-					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== "")
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== '')
 					.map(([field, value]) => [field, value.selected.value]),
 			),
 			...(dateRange &&
@@ -339,7 +341,7 @@ export default function GeneralTaskList({
 					searchAtStart: dateRange[0],
 					searchAtEnd: dateRange[1],
 				}),
-			...(location.pathname === "/product/all-version" ? (isFirstFetch ? additionalParams : {}) : additionalParams),
+			...(location.pathname === '/product/all-version' ? (isFirstFetch ? additionalParams : {}) : additionalParams),
 			...(isProductListPage && { includeDisplayAndSoldOut: true }),
 		};
 
@@ -353,22 +355,22 @@ export default function GeneralTaskList({
 		downloadXlsx(excelDownloadUrl, stringParams, excelFileName);
 	}, [excelDownloadUrl, searchText, filterSelections, dateRange, dateRangeField, additionalParams, excelFileName, location.pathname, isFirstFetch]);
 
-	const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
+	const downloadXlsx = async (url, params, fileName = 'download.xlsx') => {
 		try {
 			const ret = await authClient.get(url, {
 				params,
 				timeout: 0,
-				responseType: "blob",
+				responseType: 'blob',
 				headers: {
-					Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+					Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 				},
 			});
-			const contentType = ret.headers["content-type"];
+			const contentType = ret.headers['content-type'];
 			const blob = new Blob([ret.data], {
-				type: contentType || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+				type: contentType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 			});
 			const downloadUrl = window.URL.createObjectURL(blob);
-			const link = document.createElement("a");
+			const link = document.createElement('a');
 			link.href = downloadUrl;
 			link.download = fileName;
 			document.body.appendChild(link);
@@ -376,8 +378,8 @@ export default function GeneralTaskList({
 			link.remove();
 			window.URL.revokeObjectURL(downloadUrl);
 		} catch (error) {
-			console.error("[downloadXlsx] error:", error);
-			alert("엑셀 파일 다운로드에 실패했습니다.");
+			console.error('[downloadXlsx] error:', error);
+			alert('엑셀 파일 다운로드에 실패했습니다.');
 		}
 	};
 
@@ -399,7 +401,7 @@ export default function GeneralTaskList({
 						{filters.map((filter) => {
 							return (
 								<div key={filter.field}>
-									{filter.type === "yearMonth" && (
+									{filter.type === 'yearMonth' && (
 										<YearMonthPicker
 											upperLabel={filter.label}
 											selectedDt={
@@ -417,7 +419,7 @@ export default function GeneralTaskList({
 											placeholderText={filter.placeholder}
 										/>
 									)}
-									{filter.type !== "yearMonth" && (
+									{filter.type !== 'yearMonth' && (
 										<Select
 											upperLabel={filter.label}
 											items={filterSelections[filter.field]?.items || memoizedFilterItems[filter.field] || []}
@@ -447,7 +449,7 @@ export default function GeneralTaskList({
 									downButtonLabel="해제"
 									initialValue={searchText}
 									initialIsUp={isEmpty(searchText)}
-									onToggle={(isUp, value) => setSearchText(isUp ? "" : value)}
+									onToggle={(isUp, value) => setSearchText(isUp ? '' : value)}
 									placeholder="검색어 입력"
 								/>
 							</div>
@@ -457,7 +459,11 @@ export default function GeneralTaskList({
 						{children}
 						{excelDownloadUrl && (
 							<IconButton onButtonClicked={openDownloadModal ? openDownloadModal : handleExcelDownload}>
-								<img src={excelIcon} alt="excel" className="size-5" />
+								<img
+									src={excelIcon}
+									alt="excel"
+									className="size-5"
+								/>
 							</IconButton>
 						)}
 					</div>
@@ -473,6 +479,7 @@ export default function GeneralTaskList({
 				isStickyFirstCol={isStickyFirstCol && windowWidth > 640}
 				refreshKey={`${randomKeyExternal}-${JSON.stringify(filterParams)}`}
 				additionalParams={memoizedAddParams}
+				preservePageOnRefresh={preservePageOnRefresh}
 			/>
 		</div>
 	);

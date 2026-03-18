@@ -1,4 +1,4 @@
-import { Column } from "components/Table/Simple";
+import { Column } from 'components/Table/Simple';
 import { truncate } from '../../../components/Table/Simple/presets';
 
 export const columns: Column[] = [
