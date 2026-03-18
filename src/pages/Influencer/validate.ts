@@ -1,7 +1,7 @@
 import { toast } from 'react-toastify';
 import { Collaboration } from 'enum/collaboration';
 import { PreSaleProduct } from './interface';
-import { fileSizeCheck } from 'utils/file';
+import { fileSizeCheck } from '../../components/utils/fileUpload';
 
 type ValidateImageFilesParams = {
 	files: FileList;
@@ -64,7 +64,6 @@ export const validateInfluencerPreSaleProduct = (form: PreSaleProduct) => {
 
 	return true;
 };
-
 
 export const validateImageFiles = ({
 	files,

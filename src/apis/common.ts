@@ -1,12 +1,23 @@
 import axios from "axios";
 import { SERVER_DOMAIN } from "common/config";
 import { Cookies } from "react-cookie";
+
 const cookies = new Cookies();
 
 export const commonClient = axios.create({
 	baseURL: SERVER_DOMAIN,
 	withCredentials: true,
 });
+
+commonClient.interceptors.request.use(
+	(config) => config,
+	(error) => Promise.reject(error),
+);
+
+commonClient.interceptors.response.use(
+	(response) => response,
+	(error) => Promise.reject(error),
+);
 
 export const tryAssignDevAuthCookie = (token) => {
 	if (window.location.href.includes("localhost")) {

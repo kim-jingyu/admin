@@ -1,59 +1,68 @@
 import axios from "axios";
-// import { SERVER_DOMAIN } from "config";
+import { LOGIN_PATH } from "common/constant";
 import { ADMIN_SERVER_DOMAIN } from "common/config";
 
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,
 	timeout: 10000,
+	withCredentials: true,
 });
 
+// 요청 시 localStorage의 access_token, refresh_token을 헤더에 추가
 authClient.interceptors.request.use(
-	(config) => {
-		const token = localStorage.getItem("access_token");
-		console.log(token);
-		if (token) {
-			config.headers["Authorization"] = `Bearer ${token}`;
-			// config.headers.Authorization = `Bearer ${token}`;
+	async (config) => {
+		if (typeof window !== "undefined") {
+			const accessToken = localStorage.getItem("access_token");
+			if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+			const refreshToken = localStorage.getItem("refresh_token");
+			if (refreshToken) config.headers["X-Refresh-Token"] = refreshToken;
 		}
 		return config;
 	},
-	(error) => {
-		return Promise.reject(error);
-	}
+	(error) => Promise.reject(error),
 );
 
+// 응답 헤더에 새 토큰이 오면 localStorage 반영 (가드에서 refresh 수행한 경우)
 authClient.interceptors.response.use(
-	(response) => response,
+	(response) => {
+		const newAccess = response.headers["x-new-access-token"];
+		const newRefresh = response.headers["x-new-refresh-token"];
+		if (typeof window !== "undefined" && newAccess) localStorage.setItem("access_token", newAccess);
+		if (typeof window !== "undefined" && newRefresh) localStorage.setItem("refresh_token", newRefresh);
+		return response;
+	},
 	async (error) => {
-		if (error.response?.status === 401) {
-			// Token refresh or logout
-			await handleUnauthorized();
+		if (
+			error.response?.status === 401 &&
+			typeof window !== "undefined" &&
+			!window.location.pathname.startsWith(LOGIN_PATH) &&
+			window.location.pathname !== "/login"
+		) {
+			logoutApi().then(() => {
+				window.location.href = LOGIN_PATH;
+			});
 		}
 		return Promise.reject(error);
-	}
+	},
 );
 
-const handleUnauthorized = async () => {
+/** 서버 로그아웃 API 호출 (쿠키 삭제). httpOnly 쿠키는 서버에서만 삭제 가능 */
+export const logoutApi = async (): Promise<void> => {
+	if (typeof window !== "undefined") {
+		localStorage.removeItem("access_token");
+		localStorage.removeItem("refresh_token");
+	}
 	try {
-		const refreshToken = localStorage.getItem("refresh_token");
-		if (!refreshToken) {
-			logout();
-			return;
-		}
-
-		const response = await authClient.post("/refresh", { refresh_token: refreshToken });
-		const { access_token } = response.data;
-		localStorage.setItem("access_token", access_token);
-	} catch (error) {
-		console.error("Token refresh failed:", error);
-		logout();
+		await authClient.post("/auth/logout/admin");
+	} catch {
+		// 실패해도 진행
 	}
 };
 
 const logout = () => {
-	localStorage.removeItem("access_token");
-	localStorage.removeItem("refresh_token");
-	window.location.href = "/login"; // Redirect to login page
+	logoutApi().then(() => {
+		window.location.href = LOGIN_PATH;
+	});
 };
 
 export default authClient;

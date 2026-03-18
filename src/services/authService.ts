@@ -3,11 +3,9 @@ import { commonClient } from "apis/common";
 
 const login = async (userId: string, password: string) => {
 	const response = await commonClient.post("/auth/login/admin", { userId, password });
-	const { access_token, refresh_token } = response.data.data;
-
-	localStorage.setItem("access_token", access_token);
-	localStorage.setItem("refresh_token", refresh_token);
-
+	const data = response.data?.data;
+	if (data?.accessToken) localStorage.setItem("access_token", data.accessToken);
+	if (data?.refreshToken) localStorage.setItem("refresh_token", data.refreshToken);
 	return response.data;
 };
 
@@ -41,11 +39,6 @@ const getCurrentUser = async () => {
 	return response.data.data;
 };
 
-const logout = () => {
-	localStorage.removeItem("access_token");
-	localStorage.removeItem("refresh_token");
-	// window.location.href = "/login"; // Redirect to login page
-};
 
 export const authService = {
 	login,
@@ -54,5 +47,4 @@ export const authService = {
 	verifyCode,
 	checkEmailAvailability,
 	getCurrentUser,
-	logout,
 };

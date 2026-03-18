@@ -2,7 +2,8 @@ import authClient from 'apis/auth';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadCdnImg } from 'utils/file';
+import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
 
 const BannerEditorPage = () => {
 	const { bannerId } = useParams();
@@ -47,7 +48,7 @@ const BannerEditorPage = () => {
 		}
 
 		try {
-			const uploadedUrl = await uploadCdnImg(file, 'banner');
+			const uploadedUrl = (await uploadOptimizedImages([file], NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'banner'))[0];
 			if (uploadedUrl) {
 				setBanner((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
 			}
