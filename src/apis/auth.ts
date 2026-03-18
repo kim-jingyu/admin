@@ -1,6 +1,7 @@
-import axios from "axios";
-import { LOGIN_PATH } from "common/constant";
-import { ADMIN_SERVER_DOMAIN } from "common/config";
+import axios from 'axios';
+import { LOGIN_PATH } from 'common/constant';
+import { ADMIN_SERVER_DOMAIN } from 'common/config';
+import { commonClient } from './common';
 
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,
@@ -11,11 +12,11 @@ const authClient = axios.create({
 // 요청 시 localStorage의 access_token, refresh_token을 헤더에 추가
 authClient.interceptors.request.use(
 	async (config) => {
-		if (typeof window !== "undefined") {
-			const accessToken = localStorage.getItem("access_token");
+		if (typeof window !== 'undefined') {
+			const accessToken = localStorage.getItem('access_token');
 			if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
-			const refreshToken = localStorage.getItem("refresh_token");
-			if (refreshToken) config.headers["X-Refresh-Token"] = refreshToken;
+			const refreshToken = localStorage.getItem('refresh_token');
+			if (refreshToken) config.headers['X-Refresh-Token'] = refreshToken;
 		}
 		return config;
 	},
@@ -25,18 +26,18 @@ authClient.interceptors.request.use(
 // 응답 헤더에 새 토큰이 오면 localStorage 반영 (가드에서 refresh 수행한 경우)
 authClient.interceptors.response.use(
 	(response) => {
-		const newAccess = response.headers["x-new-access-token"];
-		const newRefresh = response.headers["x-new-refresh-token"];
-		if (typeof window !== "undefined" && newAccess) localStorage.setItem("access_token", newAccess);
-		if (typeof window !== "undefined" && newRefresh) localStorage.setItem("refresh_token", newRefresh);
+		const newAccess = response.headers['x-new-access-token'];
+		const newRefresh = response.headers['x-new-refresh-token'];
+		if (typeof window !== 'undefined' && newAccess) localStorage.setItem('access_token', newAccess);
+		if (typeof window !== 'undefined' && newRefresh) localStorage.setItem('refresh_token', newRefresh);
 		return response;
 	},
 	async (error) => {
 		if (
 			error.response?.status === 401 &&
-			typeof window !== "undefined" &&
+			typeof window !== 'undefined' &&
 			!window.location.pathname.startsWith(LOGIN_PATH) &&
-			window.location.pathname !== "/login"
+			window.location.pathname !== '/login'
 		) {
 			logoutApi().then(() => {
 				window.location.href = LOGIN_PATH;
@@ -48,12 +49,12 @@ authClient.interceptors.response.use(
 
 /** 서버 로그아웃 API 호출 (쿠키 삭제). httpOnly 쿠키는 서버에서만 삭제 가능 */
 export const logoutApi = async (): Promise<void> => {
-	if (typeof window !== "undefined") {
-		localStorage.removeItem("access_token");
-		localStorage.removeItem("refresh_token");
+	if (typeof window !== 'undefined') {
+		localStorage.removeItem('access_token');
+		localStorage.removeItem('refresh_token');
 	}
 	try {
-		await authClient.post("/auth/logout/admin");
+		await commonClient.post('/auth/logout/admin');
 	} catch {
 		// 실패해도 진행
 	}
