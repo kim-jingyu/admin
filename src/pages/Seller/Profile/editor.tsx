@@ -9,6 +9,7 @@ import { ShapeImagePreview } from 'utils/components/shape-profile-preview';
 import { SellerStatus } from '../../../share/enum/seller-status.enum';
 import { uploadOptimizedImages } from '../../../components/utils/fileUpload';
 import { THUMBNAIL_IMAGE_QUALITY, THUMBNAIL_IMAGE_WIDTH } from '../../../constants/constant';
+import { getImageUrl } from '../../../utils/image.util';
 
 interface Profile {
 	name: string;
@@ -330,7 +331,7 @@ const EditSellerProfile = () => {
 							<label className="block text-sm font-medium text-gray-700">로고</label>
 							<div className="mt-2">
 								<ShapeImagePreview
-									imageUrl={profile.logoUrl}
+									imageUrl={getImageUrl(profile.logoUrl)}
 									onRemove={() => setProfile((prev) => ({ ...prev, logoUrl: '' }))}
 								/>
 							</div>
@@ -363,7 +364,7 @@ const EditSellerProfile = () => {
 							<label className="block text-sm font-medium text-gray-700">대표 이미지</label>
 							<div className="mt-2">
 								<ShapeImagePreview
-									imageUrl={profile.imageUrl}
+									imageUrl={getImageUrl(profile.imageUrl)}
 									shape="square" // 또는 "rounded"
 									onRemove={() => setProfile((prev) => ({ ...prev, imageUrl: '' }))}
 									size="w-32 h-32"
