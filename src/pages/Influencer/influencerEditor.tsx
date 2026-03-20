@@ -8,6 +8,7 @@ import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
 import { URI } from 'common/path';
 import { fileSizeCheck } from '../../components/utils/fileUpload';
+import { getImagePath, getImageUrl } from '../../utils/image.util';
 
 const InfluencerEditor = () => {
 	const { influencerId } = useParams();
@@ -48,9 +49,10 @@ const InfluencerEditor = () => {
 
 	const uploadImage = async (file) => {
 		try {
+			const filename = file.name.replace(/\.[^/.]+$/, '');
 			const response = await commonClient.get(`/s3/generate-s3-url`, {
 				params: {
-					filename: file.name,
+					filename,
 					filetype: file.type,
 					filepath: 'influencer',
 				},
@@ -61,15 +63,20 @@ const InfluencerEditor = () => {
 				return;
 			}
 
-			const { url } = response.data;
-			const uploadResponse = await axios.put(url, file, {
+			const { uploadUrl, url } = response.data;
+			if (!uploadUrl) {
+				return getImagePath(url);
+			}
+			const uploadResponse = await axios.put(uploadUrl, file, {
 				headers: {
 					'Content-Type': file.type,
 				},
 			});
 
 			if (uploadResponse.status === 200) {
-				return url.split('?')[0];
+				const imageUrl = getImagePath(url.split('?')[0]);
+				console.log('imageUrl', imageUrl);
+				return imageUrl;
 			} else {
 				console.error('Failed to upload image.');
 			}
@@ -291,7 +298,7 @@ const InfluencerEditor = () => {
 						{profile.profileImageUrl && (
 							<div className="mt-2">
 								<img
-									src={profile.profileImageUrl}
+									src={getImageUrl(profile.profileImageUrl)}
 									alt="Profile"
 									className="w-32 h-32 object-cover rounded-lg shadow-sm"
 								/>
