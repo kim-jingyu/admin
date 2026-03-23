@@ -400,7 +400,7 @@ const ReviewEditor = () => {
                                     {results.map((p) => {
                                         const name = p?.name || '';
                                         const pid = p?.productId ?? p?.product_id;
-                                        const img = p?.images?.[0]?.url;
+                                        const img = p?.mainImage ?? p?.images?.[0]?.url;
                                         return (
                                             <button
                                                 key={`${pid}-${p?.id}`}
