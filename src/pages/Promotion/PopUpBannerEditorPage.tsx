@@ -206,16 +206,9 @@ const PopUpBannerEditorPage = () => {
 							<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 1200*628</span>
 						</div>
 						{formState.imageUrl && (
-							// 업로드 결과는 "path(/uploads/...)" 형태일 가능성이 높고,
-							// API 응답은 full URL일 수도 있어 방어적으로 처리합니다.
-							// - path: CDN_URL을 붙여서 렌더
-							// - http(s): 그대로 렌더
 							<img
-								src={
-									formState.imageUrl?.startsWith('http')
-										? formState.imageUrl
-										: getImageUrl(formState.imageUrl) || ''
-								}
+								//uploads반환시 getImageUrl로 렌더링
+								src={formState.imageUrl?.startsWith('http') ? formState.imageUrl : getImageUrl(formState.imageUrl) || ''}
 								alt="배너 이미지"
 								className="w-32 h-32 object-cover rounded mt-2"
 							/>
