@@ -75,7 +75,6 @@ const InfluencerEditor = () => {
 
 			if (uploadResponse.status === 200) {
 				const imageUrl = getImagePath(url.split('?')[0]);
-				console.log('imageUrl', imageUrl);
 				return imageUrl;
 			} else {
 				console.error('Failed to upload image.');
