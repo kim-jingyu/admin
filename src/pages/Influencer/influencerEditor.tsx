@@ -49,10 +49,9 @@ const InfluencerEditor = () => {
 
 	const uploadImage = async (file) => {
 		try {
-			const filename = file.name.replace(/\.[^/.]+$/, '');
 			const response = await commonClient.get(`/s3/generate-s3-url`, {
 				params: {
-					filename,
+					filename: file.name,
 					filetype: file.type,
 					filepath: 'influencer',
 				},
