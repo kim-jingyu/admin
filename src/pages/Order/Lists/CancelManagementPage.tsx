@@ -23,6 +23,7 @@ const CancelManagementPage = () => {
 	const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
 	const [selectedSellerId, setSelectedSellerId] = useState<number | null>(null);
 	const [selectedDetailItem, setSelectedDetailItem] = useState<any | null>(null);
+	const [detailModalItem, setDetailModalItem] = useState<any | null>(null);
 	const [actions, setActions] = useState<any[]>([]);
 	const [showDetailModal, setShowDetailModal] = useState(false);
 	const [showRefundModal, setShowRefundModal] = useState(false);
@@ -89,7 +90,7 @@ const CancelManagementPage = () => {
 	}, []);
 
 	const openDetailModal = useCallback(async (row: any) => {
-		setSelectedDetailItem(row);
+		setDetailModalItem(row);
 		setShowDetailModal(true);
 		try {
 			const res = await authClient.get(`/order-items/${row.orderItemId}/actions`);
@@ -204,6 +205,10 @@ const CancelManagementPage = () => {
 					onConfirm: async () => {
 						setGuideType(null);
 						setRefundAmount(null);
+						if (!selectedDetailItem) {
+							toast.error('주문을 선택하세요. (목록에서 체크)');
+							return;
+						}
 
 						switch (selectedDetailItem.order.paymentMethod) {
 							case PaymentMethodEn.BANK_TRANSFER: {
@@ -220,7 +225,7 @@ const CancelManagementPage = () => {
 					},
 				};
 		}
-	}, [guideType]);
+	}, [guideType, selectedDetailItem]);
 
 	const submitRefund = useCallback(async () => {
 		if (!window.confirm('취소 요청 처리를 진행하시겠습니까?')) return;
@@ -233,8 +238,7 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to request refund:', err);
-			const message =
-				err instanceof AxiosError ? err.response?.data?.message : null;
+			const message = err instanceof AxiosError ? err.response?.data?.message : null;
 			toast.error(message || '이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
 	}, [selectedOrderId, selectedSellerId]);
@@ -242,6 +246,10 @@ const CancelManagementPage = () => {
 	const handleOpenRefundComplete = useCallback(async () => {
 		if (!selectedOrderId) {
 			toast.error('주문을 선택하세요.');
+			return;
+		}
+		if (!selectedDetailItem) {
+			toast.error('주문을 선택하세요. (목록에서 체크)');
 			return;
 		}
 
@@ -299,8 +307,7 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to change reason:', err);
-			const message =
-				err instanceof AxiosError ? err.response?.data?.message : null;
+			const message = err instanceof AxiosError ? err.response?.data?.message : null;
 			toast.error(message || '사유 변경 실패');
 		}
 	}, [selectedOrderId, selectedSellerId, cancelReason]);
@@ -332,8 +339,7 @@ const CancelManagementPage = () => {
 			setRefreshKey(randomString());
 		} catch (err) {
 			console.error('[CancelManagementPage] Failed to process withdraw:', err);
-			const message =
-				err instanceof AxiosError ? err.response?.data?.message : null;
+			const message = err instanceof AxiosError ? err.response?.data?.message : null;
 			toast.error(message || '이미 처리된 상품이거나 존재하지 않는 상품입니다.');
 		}
 	}, [selectedOrderId, selectedSellerId, withdrawReason]);
@@ -387,7 +393,7 @@ const CancelManagementPage = () => {
 					excelDownloadUrl={downloadUrl}
 					excelFileName="cancel-management.xlsx"
 					randomKeyExternal={refreshKey}
-					windowSize={20}
+					windowSize={50}
 					isStickyFirstCol={true}
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
@@ -421,23 +427,23 @@ const CancelManagementPage = () => {
 				</Modal>
 			)}
 
-			{showDetailModal && selectedDetailItem && (
+			{showDetailModal && detailModalItem && (
 				<Modal
 					title="주문 상세 내역"
 					onClose={() => {
 						setShowDetailModal(false);
-						setSelectedDetailItem(null);
+						setDetailModalItem(null);
 						setActions([]);
 					}}
 				>
 					<div className="p-4 space-y-4">
-						<p>상세주문번호: {selectedDetailItem.orderItemId}</p>
-						<p>주문번호: {selectedDetailItem.order?.orderId}</p>
-						<p>상태: {selectedDetailItem.status}</p>
-						<p>상품명: {selectedDetailItem.product?.name}</p>
-						<p>운송장: {selectedDetailItem.trackingNumber || '-'}</p>
-						<p>택배사: {selectedDetailItem.shippingCompany || '-'}</p>
-						<p>취소 계좌: {selectedDetailItem.refundAccount || '-'}</p>
+						<p>상세주문번호: {detailModalItem.orderItemId}</p>
+						<p>주문번호: {detailModalItem.order?.orderId}</p>
+						<p>상태: {detailModalItem.status}</p>
+						<p>상품명: {detailModalItem.product?.name}</p>
+						<p>운송장: {detailModalItem.trackingNumber || '-'}</p>
+						<p>택배사: {detailModalItem.shippingCompany || '-'}</p>
+						<p>취소 계좌: {detailModalItem.refundAccount || '-'}</p>
 						<hr />
 						<h3 className="font-semibold">변경 이력</h3>
 						{actions.length > 0 ? (

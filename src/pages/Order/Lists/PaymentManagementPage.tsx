@@ -1,9 +1,8 @@
-import React, { useState, useCallback, useMemo } from "react";
-import authClient from "apis/auth";
-import Card from "components/Card";
-import PageTitle from "components/Title/Page";
-import GeneralTaskList from "containers/Task/GeneralTaskList";
-import { columns, paymentColumns } from "./config";
+import React, { useCallback, useMemo, useState } from 'react';
+import Card from 'components/Card';
+import PageTitle from 'components/Title/Page';
+import GeneralTaskList from 'containers/Task/GeneralTaskList';
+import { paymentColumns } from './config';
 
 const PaymentManagementPage = () => {
 	const [refreshKey, setRefreshKey] = useState<string>(Date.now().toString());
@@ -11,8 +10,8 @@ const PaymentManagementPage = () => {
 
 	const RANGE_PICKER_OPTIONS = useMemo(
 		() => [
-			{ label: "모든 날짜", field: "" },
-			{ label: "주문일", field: "created_at" },
+			{ label: '모든 날짜', field: '' },
+			{ label: '주문일', field: 'created_at' },
 		],
 		[],
 	);
@@ -25,29 +24,29 @@ const PaymentManagementPage = () => {
 	const FILTERS = useMemo(
 		() => [
 			{
-				label: "결제방법",
-				field: "paymentMethod",
+				label: '결제방법',
+				field: 'paymentMethod',
 				items: [
-					{ name: "전체", value: "" },
-					{ name: "신용카드", value: "CREDIT_CARD" },
-					{ name: "계좌이체", value: "BANK_TRANSFER" },
-					{ name: "페이팔", value: "PAYPAL" },
-					{ name: "구글 페이", value: "GOOGLE_PAY" },
-					{ name: "애플 페이", value: "APPLE_PAY" },
-					{ name: "일본 PayPay", value: "PAYPAY" },
-					{ name: "카카오 페이", value: "KAKAO_PAY" },
+					{ name: '전체', value: '' },
+					{ name: '신용카드', value: 'CREDIT_CARD' },
+					{ name: '계좌이체', value: 'BANK_TRANSFER' },
+					{ name: '페이팔', value: 'PAYPAL' },
+					{ name: '구글 페이', value: 'GOOGLE_PAY' },
+					{ name: '애플 페이', value: 'APPLE_PAY' },
+					{ name: '일본 PayPay', value: 'PAYPAY' },
+					{ name: '카카오 페이', value: 'KAKAO_PAY' },
 				],
 				onChange: (value: string) => handleFilterChange({ paymentMethod: value }),
 			},
 			{
-				label: "상태",
-				field: "status",
+				label: '상태',
+				field: 'status',
 				items: [
-					{ name: "전체", value: "" },
-					{ name: "결제 대기", value: "PENDING" },
-					{ name: "결제 완료", value: "COMPLETED" },
-					{ name: "결제 실패", value: "FAILED" },
-					{ name: "결제 취소", value: "CANCELED" },
+					{ name: '전체', value: '' },
+					{ name: '결제 대기', value: 'PENDING' },
+					{ name: '결제 완료', value: 'COMPLETED' },
+					{ name: '결제 실패', value: 'FAILED' },
+					{ name: '결제 취소', value: 'CANCELED' },
 				],
 				onChange: (value: string) => handleFilterChange({ status: value }),
 			},
@@ -70,7 +69,7 @@ const PaymentManagementPage = () => {
 					excelDownloadUrl="/payments/export"
 					excelFileName="payments.xlsx"
 					randomKeyExternal={refreshKey}
-					windowSize={20}
+					windowSize={50}
 					additionalParams={additionalParams}
 				></GeneralTaskList>
 			</div>
