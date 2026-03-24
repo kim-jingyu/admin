@@ -608,7 +608,7 @@ const InfluencerProductEditor = () => {
 																</button>
 																<img
 																	src={getImageUrl(img.url)}
-																	alt={`Image ${index}`}
+																	alt={`${index + 1}번째 이미지`}
 																	className="w-full h-full rounded-lg object-cover"
 																/>
 															</div>

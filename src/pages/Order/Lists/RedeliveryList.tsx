@@ -155,8 +155,6 @@ const RedeliveryList = () => {
 		}
 	};
 
-	const redeliveryFieldToExportKey = { 'product.name': 'productName', 'seller.name': 'sellerName' };
-
 	const handleExcelDownload = useCallback(() => {
 		const params = {
 			...(searchText && { searchText }),
