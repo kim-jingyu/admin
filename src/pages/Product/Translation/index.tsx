@@ -1,6 +1,6 @@
 import authClient from 'apis/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
-import { SERVER_DOMAIN } from 'common/config';
+import { CDN_URL, SERVER_DOMAIN } from 'common/config';
 import { DEFAULT_LOCALE } from 'common/constant';
 import Card from 'components/Card';
 import Button from 'components/Form/Button';
@@ -107,10 +107,46 @@ const ProductTranslation = () => {
 		fetchCategoryList();
 	}, []);
 
+	const getContents = (contents) => {
+		return contents.map((opt: any) => {
+			if (opt.insert && typeof opt.insert === 'object' && opt.insert.image) {
+				return {
+					...opt,
+					insert: {
+						...opt.insert,
+						image: getImageUrl(opt.insert.image),
+					},
+				};
+			}
+			return opt;
+		});
+	};
+
+	const getContentsForSave = (ops) => {
+		return ops?.map((opt: any) => {
+			if (opt.insert && typeof opt.insert === 'object' && opt.insert.image) {
+				const currentUrl: string = opt.insert.image;
+
+				const relativeUrl = currentUrl.startsWith(CDN_URL) ? currentUrl.replace(CDN_URL, '') : currentUrl;
+
+				return {
+					...opt,
+					insert: {
+						...opt.insert,
+						image: relativeUrl,
+					},
+				};
+			}
+			return opt;
+		});
+	};
+
 	const fetchProductData = async () => {
 		try {
 			const response = await authClient.get(`/products/productId/${productId}`);
 			const product = response.data.data;
+
+			product.contents = getContents(product.contents || []);
 
 			setProductData(product);
 			setTranslatedFields([
@@ -153,7 +189,10 @@ const ProductTranslation = () => {
 					translatedValue: translationData.product?.[field.key] || field.translatedValue, // 기존 값 유지
 				}));
 			});
-			setTranslatedContents(translationData.product.contents || null);
+
+			const formattedContents = getContents(translationData.product.contents || []);
+
+			setTranslatedContents(formattedContents || null);
 
 			// 제작 옵션 번역 데이터 처리
 			if (translationData.manufacturingOptions && translationData.manufacturingOptions.length > 0) {
@@ -198,7 +237,9 @@ const ProductTranslation = () => {
 			}
 
 			// contents 값 검증
-			if (!quillEditor?.getContents()?.ops?.length) {
+			const ops = quillEditor?.getContents()?.ops;
+
+			if (!ops?.length) {
 				toast.warn('Contents를 입력해주세요.');
 				return;
 			}
@@ -208,7 +249,7 @@ const ProductTranslation = () => {
 				locale: DEFAULT_LOCALE,
 				name: translatedFields.find((field) => field.key === 'name')?.translatedValue,
 				description: translatedFields.find((field) => field.key === 'description')?.translatedValue,
-				contents: quillEditor?.getContents()?.ops,
+				contents: getContentsForSave(ops),
 				manufacturingOptions: translatedManufacturingOptions.map((option) => ({
 					manufacturingOptionId: option.manufacturingOptionId,
 					title: option.title,
@@ -227,7 +268,16 @@ const ProductTranslation = () => {
 	};
 
 	const onFieldTranslationChanged = (key, value) => {
-		setTranslatedFields((prevFields) => prevFields.map((field) => (field.key === key ? { ...field, translatedValue: value || '' } : field)));
+		setTranslatedFields((prevFields) =>
+			prevFields.map((field) =>
+				field.key === key
+					? {
+							...field,
+							translatedValue: value || '',
+						}
+					: field,
+			),
+		);
 	};
 
 	const handleReviewComplete = async () => {
