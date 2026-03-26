@@ -13,6 +13,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
+import { getImageUrl } from '../../../utils/image.util';
 
 const ProductEditor = () => {
 	const navigate = useNavigate();
@@ -204,7 +205,7 @@ const ProductEditor = () => {
 												</span>
 												<img
 													key={index}
-													src={url}
+													src={getImageUrl(url)}
 													className="rounded-md"
 												/>
 											</div>

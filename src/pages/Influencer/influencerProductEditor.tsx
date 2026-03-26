@@ -14,6 +14,7 @@ import ImageDropper from 'components/Form/Input/Image/ImageDropper';
 import Select from 'react-select';
 import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
+import { getImageUrl } from '../../utils/image.util';
 
 const customStyles = {
 	menuList: (provided) => ({
@@ -613,8 +614,8 @@ const InfluencerProductEditor = () => {
 																	<MinusCircleIcon className="w-4 h-4" />
 																</button>
 																<img
-																	src={img.url}
-																	alt={`Image ${index}`}
+																	src={getImageUrl(img.url)}
+																	alt={`${index + 1}번째 이미지`}
 																	className="w-full h-full rounded-lg object-cover"
 																/>
 															</div>

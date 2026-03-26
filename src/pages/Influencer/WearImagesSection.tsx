@@ -1,6 +1,7 @@
 import React from 'react';
 import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
 import ImageDropper from 'components/Form/Input/Image/ImageDropper';
+import { getImageUrl } from '../../utils/image.util';
 
 type WearImagesSectionProps = {
 	label?: string;
@@ -42,6 +43,8 @@ export default function WearImagesSection({
 							{/* 이미지 목록 */}
 							{images.map((img, index) => {
 								const draggableId = `${img}-${index}`;
+								// 서버/업로드 소스에 따라 `path` 또는 full URL이 섞일 수 있어 방어적으로 처리합니다.
+								const src = img?.startsWith('http') ? img : getImageUrl(img) || '';
 
 								return (
 									<Draggable
@@ -64,8 +67,8 @@ export default function WearImagesSection({
 													×
 												</button>
 												<img
-													src={img}
-													alt={`Image ${index}`}
+													src={src}
+													alt={`${index + 1}번째 이미지`}
 													className="w-full h-full object-cover rounded-lg"
 												/>
 											</div>

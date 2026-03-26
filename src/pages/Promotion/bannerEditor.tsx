@@ -1,9 +1,10 @@
 import authClient from 'apis/auth';
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
-import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
+import React, {useEffect, useState} from 'react';
+import {useNavigate, useParams} from 'react-router-dom';
+import {toast} from 'react-toastify';
+import {fileSizeCheck, uploadOptimizedImages} from '../../components/utils/fileUpload';
+import {NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH} from '../../constants/constant';
+import {getImageUrl} from "../../utils/image.util";
 
 const BannerEditorPage = () => {
 	const { bannerId } = useParams();
@@ -124,7 +125,7 @@ const BannerEditorPage = () => {
 					</div>
 					{banner.imageUrl && (
 						<img
-							src={banner.imageUrl}
+							src={getImageUrl(banner.imageUrl)}
 							alt="배너 이미지"
 							className="w-32 h-32 object-cover rounded mt-2"
 						/>

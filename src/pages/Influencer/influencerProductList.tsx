@@ -155,7 +155,7 @@ const InfluencerProductList = () => {
 					onButtonClicked={() => {
 						window.open(
 							// process.env.REACT_APP_STORE_DOMAIN} STORE_DOMAIN
-							`${STORE_DOMAIN}/product/${row.product.productId}/influencer/${row.influencerProductId}`,
+							`${STORE_DOMAIN}/product/influencer/${row.influencerProductId}`,
 							'_black',
 						);
 					}}

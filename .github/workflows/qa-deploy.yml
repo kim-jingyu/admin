@@ -20,7 +20,8 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
-            export PATH=$PATH:/home/pine/.nvm/versions/node/v20.19.4/bin
+            export NVM_DIR="/home/pine/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
             cd /home/pine/39f-admin
             git checkout ${{ github.ref_name }} 
             git pull origin ${{ github.ref_name }} --recurse-submodules

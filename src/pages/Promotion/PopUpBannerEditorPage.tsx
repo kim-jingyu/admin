@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../components/Card';
 import authClient from '../../apis/auth';
@@ -6,6 +6,7 @@ import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
+import { getImageUrl } from '../../utils/image.util';
 
 enum ActiveStatus {
 	ACTIVE = 'ACTIVE',
@@ -48,13 +49,7 @@ const PopUpBannerEditorPage = () => {
 		type: PopUpBannerType.HOME,
 	});
 
-	useEffect(() => {
-		if (isEditMode && popUpBannerId) {
-			void fetchBanner();
-		}
-	}, [isEditMode, popUpBannerId]);
-
-	const fetchBanner = async () => {
+	const fetchBanner = useCallback(async () => {
 		try {
 			const response = await authClient.get(`/pop-up-banners/${popUpBannerId}`);
 			const data = response.data.data;
@@ -65,7 +60,13 @@ const PopUpBannerEditorPage = () => {
 		} catch (e) {
 			handleError(e);
 		}
-	};
+	}, [popUpBannerId]);
+
+	useEffect(() => {
+		if (isEditMode && popUpBannerId) {
+			void fetchBanner();
+		}
+	}, [isEditMode, popUpBannerId, fetchBanner]);
 
 	const updateBanner = async () => {
 		try {
@@ -206,7 +207,8 @@ const PopUpBannerEditorPage = () => {
 						</div>
 						{formState.imageUrl && (
 							<img
-								src={formState.imageUrl}
+								//uploads반환시 getImageUrl로 렌더링
+								src={formState.imageUrl?.startsWith('http') ? formState.imageUrl : getImageUrl(formState.imageUrl) || ''}
 								alt="배너 이미지"
 								className="w-32 h-32 object-cover rounded mt-2"
 							/>
