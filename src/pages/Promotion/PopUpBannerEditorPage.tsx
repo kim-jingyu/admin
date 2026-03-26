@@ -19,7 +19,8 @@ enum PopUpBannerType {
 }
 
 interface BannerFormState {
-	imageUrl: string;
+	pcImageUrl: string;
+	mobileImageUrl?: string | null;
 	title: string;
 	description: string;
 	buttonText: string;
@@ -27,7 +28,7 @@ interface BannerFormState {
 	displayOrder: number;
 	activeStatus: ActiveStatus;
 	startDate: string;
-	endDate: string;
+	endDate?: string | null;
 	type: PopUpBannerType;
 }
 
@@ -37,7 +38,8 @@ const PopUpBannerEditorPage = () => {
 	const isEditMode = Boolean(popUpBannerId);
 
 	const [formState, setFormState] = useState<BannerFormState>({
-		imageUrl: '',
+		pcImageUrl: '',
+		mobileImageUrl: null,
 		title: '',
 		description: '',
 		buttonText: '',
@@ -45,7 +47,7 @@ const PopUpBannerEditorPage = () => {
 		displayOrder: 0,
 		activeStatus: ActiveStatus.ACTIVE,
 		startDate: '',
-		endDate: '',
+		endDate: null,
 		type: PopUpBannerType.HOME,
 	});
 
@@ -56,6 +58,10 @@ const PopUpBannerEditorPage = () => {
 
 			setFormState({
 				...data,
+				pcImageUrl: data.imageUrl.pc,
+				mobileImageUrl: data.imageUrl.mobile,
+				buttonText: data.button.text,
+				buttonLink: data.button.link,
 			});
 		} catch (e) {
 			handleError(e);
@@ -116,7 +122,7 @@ const PopUpBannerEditorPage = () => {
 		}
 	};
 
-	const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+	const handlePCImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
 		if (!file) return;
 
@@ -128,7 +134,26 @@ const PopUpBannerEditorPage = () => {
 		try {
 			const uploadedUrl = (await uploadOptimizedImages([file], NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'banner'))[0];
 			if (uploadedUrl) {
-				setFormState((prevBanner) => ({ ...prevBanner, imageUrl: uploadedUrl }));
+				setFormState((prevBanner) => ({ ...prevBanner, pcImageUrl: uploadedUrl }));
+			}
+		} catch (error) {
+			console.error('이미지 업로드 실패:', error);
+		}
+	};
+
+	const handleMobileImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+
+		if (!fileSizeCheck(file)) {
+			toast.error('이미지 사이즈는 5MB 이하만 업로드 가능합니다.');
+			return;
+		}
+
+		try {
+			const uploadedUrl = (await uploadOptimizedImages([file], NORMAL_IMAGE_WIDTH, NORMAL_IMAGE_QUALITY, 'banner'))[0];
+			if (uploadedUrl) {
+				setFormState((prevBanner) => ({ ...prevBanner, mobileImageUrl: uploadedUrl }));
 			}
 		} catch (error) {
 			console.error('이미지 업로드 실패:', error);
@@ -184,7 +209,7 @@ const PopUpBannerEditorPage = () => {
 								htmlFor="endDate"
 								className="text-sm font-semibold text-gray-700"
 							>
-								팝업 노출 종료일 <span className="text-red-500">*</span>
+								팝업 노출 종료일 <span className="text-black-500">(옵션)</span>
 							</label>
 							<input
 								type="datetime-local"
@@ -193,30 +218,55 @@ const PopUpBannerEditorPage = () => {
 								step="1"
 								value={formState.endDate}
 								onChange={handleChange}
-								required
 								className="w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
 							/>
 						</div>
 					</div>
 
-					{/* 2. 이미지 섹션 */}
+					{/* 2-1. PC 이미지 섹션 */}
 					<div>
 						<div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-							<label className="block text-gray-700 font-semibold">배너 이미지</label>
+							<label className="block text-gray-700 font-semibold">PC 배너 이미지</label>
 							<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 1200*628</span>
 						</div>
-						{formState.imageUrl && (
+						{formState.pcImageUrl && (
 							<img
 								//uploads반환시 getImageUrl로 렌더링
-								src={formState.imageUrl?.startsWith('http') ? formState.imageUrl : getImageUrl(formState.imageUrl) || ''}
-								alt="배너 이미지"
+								src={formState.pcImageUrl?.startsWith('http') ? formState.pcImageUrl : getImageUrl(formState.pcImageUrl) || ''}
+								alt="PC 배너 이미지"
 								className="w-32 h-32 object-cover rounded mt-2"
 							/>
 						)}
 						<input
 							type="file"
 							accept="image/*"
-							onChange={handleImageUpload}
+							onChange={handlePCImageUpload}
+							className="w-full border-gray-300 rounded-lg shadow-sm mt-2"
+						/>
+					</div>
+
+					{/* 2-2. 모바일 이미지 섹션 */}
+					<div>
+						<div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+							<label className="block text-gray-700 font-semibold">모바일 배너 이미지</label>
+							<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 800*418</span>
+						</div>
+						{formState.mobileImageUrl && (
+							<img
+								//uploads반환시 getImageUrl로 렌더링
+								src={
+									formState.mobileImageUrl?.startsWith('http')
+										? formState.mobileImageUrl
+										: getImageUrl(formState.mobileImageUrl) || ''
+								}
+								alt="모바일 배너 이미지"
+								className="w-32 h-32 object-cover rounded mt-2"
+							/>
+						)}
+						<input
+							type="file"
+							accept="image/*"
+							onChange={handleMobileImageUpload}
 							className="w-full border-gray-300 rounded-lg shadow-sm mt-2"
 						/>
 					</div>
