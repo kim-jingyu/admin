@@ -5,6 +5,7 @@ import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import Button from 'components/Form/Button';
 import ShippingPolicy from 'components/ShippingPolicy/ShippingPolicy';
+import { getImageUrl } from '../../../utils/image.util';
 
 const SellerProfile = () => {
 	const [profile, setProfile] = useState<any>(null); // any 대신 타입 정의 추천
@@ -131,7 +132,7 @@ const SellerProfile = () => {
 									<label className="block text-sm font-medium text-gray-600 mb-1">로고</label>
 									{profile.logoUrl ? (
 										<img
-											src={profile.logoUrl}
+											src={getImageUrl(profile.logoUrl)}
 											alt="Logo"
 											className="w-32 h-32 object-cover rounded-lg shadow-sm"
 										/>
@@ -145,7 +146,7 @@ const SellerProfile = () => {
 									<label className="block text-sm font-medium text-gray-600 mb-1">대표 이미지</label>
 									{profile.imageUrl ? (
 										<img
-											src={profile.imageUrl}
+											src={getImageUrl(profile.imageUrl)}
 											alt="대표 이미지"
 											className="w-32 h-32 object-cover rounded-lg shadow-sm"
 										/>
