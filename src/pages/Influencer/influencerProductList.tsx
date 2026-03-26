@@ -1,48 +1,48 @@
-import authClient from "apis/auth";
-import Card from "components/Card";
-import IconButton from "components/Form/Button/Icon";
-import PagingTable from "components/Table/Paging";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import PageTitle from "components/Title/Page";
-import { URI } from "common/path";
-import _ from "lodash";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import { influencerProductListColumns } from "./productConfig";
-import { STORE_DOMAIN } from "common/config";
-import { Search } from "lucide-react";
-import Modal from "components/Modal";
+import authClient from 'apis/auth';
+import Card from 'components/Card';
+import IconButton from 'components/Form/Button/Icon';
+import PagingTable from 'components/Table/Paging';
+import { voidPagingTableData } from 'components/Table/Paging/helper';
+import PageTitle from 'components/Title/Page';
+import { URI } from 'common/path';
+import _ from 'lodash';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { influencerProductListColumns } from './productConfig';
+import { STORE_DOMAIN } from 'common/config';
+import { Search } from 'lucide-react';
+import Modal from 'components/Modal';
 
 interface InfluencerProductSearchRequest {
 	[key: string]: string | string[] | undefined;
-	influencerId: string,
-	influencerName: string,
-	influencerProductId: string,
-	productName: string,
+	influencerId: string;
+	influencerName: string;
+	influencerProductId: string;
+	productName: string;
 }
 
 const InfluencerProductList = () => {
 	const [inputFilters, setInputFilters] = useState<InfluencerProductSearchRequest>({
-		influencerId: "",
-		influencerName: "",
-		influencerProductId: "",
-		productName: "",
-	})
+		influencerId: '',
+		influencerName: '',
+		influencerProductId: '',
+		productName: '',
+	});
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [productStates, setProductStates] = useState({});
 	const [searchFilters, setSearchFilters] = useState<InfluencerProductSearchRequest>();
 	const [deleteProductPrompt, setDeleteProductPrompt] = useState(false);
-  	const [inputValue, setInputValue] = useState('');
+	const [inputValue, setInputValue] = useState('');
 	const [deleteTarget, setDeleteTarget] = useState<any>(null);
 	const navigate = useNavigate();
 
 	const debouncedSetSearchFilters = useMemo(
-		() => 
+		() =>
 			_.debounce((filters: InfluencerProductSearchRequest) => {
 				setSearchFilters(filters);
 			}, 500),
-		[]
+		[],
 	);
 
 	useEffect(() => {
@@ -70,8 +70,8 @@ const InfluencerProductList = () => {
 				total: ret.data.data.total,
 			};
 		} catch (e) {
-			console.error("[fetchData] error", e);
-			toast.error("인플루언서 상품 목록을 불러오는데 실패했습니다.");
+			console.error('[fetchData] error', e);
+			toast.error('인플루언서 상품 목록을 불러오는데 실패했습니다.');
 			return voidPagingTableData;
 		}
 	};
@@ -90,17 +90,17 @@ const InfluencerProductList = () => {
 		try {
 			if (!deleteTarget) return;
 			await authClient.delete(`/influencer-products/${deleteTarget.influencerProductId}`);
-			toast.success("인플루언서 상품이 삭제되었습니다.");
+			toast.success('인플루언서 상품이 삭제되었습니다.');
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
-			console.error("[onDelete] error", e);
-			toast.error("인플루언서 상품 삭제에 실패했습니다.");
+			console.error('[onDelete] error', e);
+			toast.error('인플루언서 상품 삭제에 실패했습니다.');
 		} finally {
 			setDeleteProductPrompt(false);
 			setInputValue('');
 			setDeleteTarget(null);
 		}
-	}
+	};
 
 	const updateProductState = useCallback((influencerProductId, field, value) => {
 		setProductStates((prev) => ({
@@ -123,16 +123,16 @@ const InfluencerProductList = () => {
 		try {
 			return authClient.patch(`/influencer-products/${influencerProductId}/active`, { isActive });
 		} catch (error) {
-			console.error("Failed to update influencer product active status:", error);
-			updateProductState(influencerProductId, "isActiveChecked", !isActive);
-			toast.error("인플루언서 상품의 활성화 상태를 변경하지 못했습니다.");
+			console.error('Failed to update influencer product active status:', error);
+			updateProductState(influencerProductId, 'isActiveChecked', !isActive);
+			toast.error('인플루언서 상품의 활성화 상태를 변경하지 못했습니다.');
 		}
 	};
 
 	const columnInfosWithTask = [
 		{
-			field: "task",
-			label: "작업",
+			field: 'task',
+			label: '작업',
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
@@ -146,8 +146,8 @@ const InfluencerProductList = () => {
 			),
 		},
 		{
-			field: "link",
-			label: "이동",
+			field: 'link',
+			label: '이동',
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
@@ -155,8 +155,8 @@ const InfluencerProductList = () => {
 					onButtonClicked={() => {
 						window.open(
 							// process.env.REACT_APP_STORE_DOMAIN} STORE_DOMAIN
-							`${STORE_DOMAIN}/product/${row.product.productId}/influencer/${row.influencerProductId}`,
-							"_black",
+							`${STORE_DOMAIN}/product/influencer/${row.influencerProductId}`,
+							'_black',
 						);
 					}}
 				>
@@ -165,33 +165,33 @@ const InfluencerProductList = () => {
 			),
 		},
 		{
-			field: "influencerProductActive",
-			label: "활성화 상태",
+			field: 'influencerProductActive',
+			label: '활성화 상태',
 			visible: true,
-			align: "center" as const,
+			align: 'center' as const,
 			render: (value, field, row) => {
-				const isPending = row.productStatus === "PENDING";
-				const isActiveChecked = getProductState(row.influencerProductId, "isActiveChecked", row.isActive || false);
+				const isPending = row.productStatus === 'PENDING';
+				const isActiveChecked = getProductState(row.influencerProductId, 'isActiveChecked', row.isActive || false);
 				return (
 					<button
 						type="button"
 						disabled={isPending}
 						onClick={() => {
 							const newValue = !isActiveChecked;
-							updateProductState(row.influencerProductId, "isActiveChecked", newValue);
+							updateProductState(row.influencerProductId, 'isActiveChecked', newValue);
 							updateActiveStatus(newValue, row.influencerProductId);
 						}}
 						className={`px-3 py-2 rounded-md font-semibold transition-colors
                       ${
 							isPending
-								? "bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed"
+								? 'bg-gray-100 text-gray-400 border border-gray-300 cursor-not-allowed'
 								: isActiveChecked
-								? "bg-pink-400 text-white"
-								: "bg-gray-200 text-gray-700"
+									? 'bg-pink-400 text-white'
+									: 'bg-gray-200 text-gray-700'
 						}
                    `}
 					>
-						{isPending ? "승인 대기" : isActiveChecked ? "활성화" : "비활성화"}
+						{isPending ? '승인 대기' : isActiveChecked ? '활성화' : '비활성화'}
 					</button>
 				);
 			},
@@ -257,11 +257,12 @@ const InfluencerProductList = () => {
 			</div>
 
 			{deleteProductPrompt && (
-				<Modal title="삭제 확인" onClose={() => setDeleteProductPrompt(false)}>
+				<Modal
+					title="삭제 확인"
+					onClose={() => setDeleteProductPrompt(false)}
+				>
 					<div className="p-4 space-y-4">
-						<p className="mb-4">
-							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
-						</p>
+						<p className="mb-4">삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.</p>
 						<input
 							type="text"
 							value={inputValue}
@@ -270,15 +271,18 @@ const InfluencerProductList = () => {
 							className="w-full border p-2 mb-4 rounded"
 						/>
 						<div className="flex justify-end gap-2">
-						<button onClick={handleCancel} className="px-4 py-2 border rounded">
-							취소
-						</button>
-						<button
-							onClick={deleteInfluencerProduct}
-							className="px-4 py-2 bg-red-500 text-white rounded"
-						>
-							삭제
-						</button>
+							<button
+								onClick={handleCancel}
+								className="px-4 py-2 border rounded"
+							>
+								취소
+							</button>
+							<button
+								onClick={deleteInfluencerProduct}
+								className="px-4 py-2 bg-red-500 text-white rounded"
+							>
+								삭제
+							</button>
 						</div>
 					</div>
 				</Modal>

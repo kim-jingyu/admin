@@ -1224,6 +1224,7 @@ const OrderListPage = () => {
 					openDownloadModal={() => setShowDownloadModal(true)}
 					triggerDownload={triggerDownload}
 					onDownloadHandled={() => setTriggerDownload(false)}
+					preservePageOnRefresh={true}
 				>
 					<Button
 						onButtonClicked={() => setShowRecreateTrackingModal(true)}

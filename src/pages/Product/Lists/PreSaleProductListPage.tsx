@@ -19,6 +19,7 @@ import Button from '../../../components/Form/Button';
 import moment from 'moment';
 import { preSaleProductColumns } from './config';
 import ConfirmModal from '../../../components/Modal/Confirm/ConfirmModal';
+import excelIcon from '../../../assets/logo/excel.png';
 
 interface FilterOption {
 	placeholder?: string;
@@ -184,6 +185,37 @@ const PreSaleProductListPage = () => {
 		}
 	};
 
+	const handleExcelDownload = useCallback(async () => {
+		try {
+			const params = { ...filterParams };
+			Object.keys(params).forEach((key) => {
+				if (params[key] === undefined || params[key] === '') delete params[key];
+			});
+			const res = await authClient.get('/pre-sale-products/excel', {
+				params,
+				timeout: 0,
+				responseType: 'blob',
+				headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+			});
+			const contentType = res.headers['content-type'];
+			const blob = new Blob([res.data], {
+				type: contentType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
+			const downloadUrl = window.URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = downloadUrl;
+			link.download = 'pre-sale-products.xlsx';
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			window.URL.revokeObjectURL(downloadUrl);
+			toast.success('엑셀 다운로드가 완료되었습니다.');
+		} catch (err) {
+			console.error('[handleExcelDownload] error', err);
+			toast.error('엑셀 다운로드에 실패했습니다.');
+		}
+	}, [filterParams]);
+
 	const fetchData = async (page: number, limit: number, filters?: any) => {
 		try {
 			const params = {
@@ -303,8 +335,15 @@ const PreSaleProductListPage = () => {
 								/>
 							</div>
 						</div>
-						<div className="flex space-x-2">
+						<div className="flex space-x-2 items-center">
 							<Button onButtonClicked={() => navigate(URI.PRE_SALE_PRODUCT_EDITOR)}>예약 상품 등록</Button>
+							<IconButton onButtonClicked={handleExcelDownload}>
+								<img
+									src={excelIcon}
+									alt="엑셀 다운로드"
+									className="size-5"
+								/>
+							</IconButton>
 						</div>
 					</div>
 				</div>

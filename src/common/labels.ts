@@ -55,6 +55,8 @@ export const getOrderItemStatusLabel = (status: OrderItemStatus | string): strin
 			return '교환 완료';
 		case OrderItemStatus.DELIVERY_FAILED:
 			return '배송 실패';
+		case OrderItemStatus.REDELIVERY:
+			return '재배송';
 
 		default:
 			return status;
