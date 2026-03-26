@@ -106,13 +106,13 @@ export const popUpBannerColumns: Column[] = [
 		align: 'center',
 	},
 	{
-		field: 'buttonText',
+		field: 'button.text',
 		label: '버튼텍스트',
 		visible: true,
 		align: 'center',
 	},
 	{
-		field: 'buttonLink',
+		field: 'button.link',
 		label: '버튼링크',
 		visible: true,
 		align: 'center',
