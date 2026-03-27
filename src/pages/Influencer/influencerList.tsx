@@ -50,6 +50,7 @@ const INITIAL_ADDRESS_STATE = {
 const INITIAL_FORM_STATE = {
 	influencerId: '',
 	combinationId: null,
+	optionText: '',
 	recipientName: '',
 	recipientHuriName: '',
 	productId: '',
@@ -86,6 +87,7 @@ const InfluencerList = () => {
 	const [suggestions, setSuggestions] = useState<Array<{ zipCode: string; state: string; city: string; street: string }>>([]);
 	const [addressEditMode, setAddressEditMode] = useState(false);
 	const [items, setItems] = useState<any[]>([]);
+	const [selectedRowKeys, setSelectedRowKeys] = useState<Set<string>>(new Set());
 
 	const influencerAddressRegistrationMap = useMemo(() => {
 		if (!items || items.length === 0) return new Map<string, boolean>();
@@ -168,6 +170,8 @@ const InfluencerList = () => {
 			});
 			setForm(INITIAL_FORM_STATE);
 			setSelectedProduct(null);
+			setSelectedRowKeys(new Set());
+			setSelectedInfluencerId('');
 		} catch (err) {
 			toast.error('협찬 상품 배송 등록에 실패했습니다. 모든 항목을 올바르게 입력했는지 확인해주세요.');
 		} finally {
@@ -242,6 +246,9 @@ const InfluencerList = () => {
 		}
 	};
 
+	const getRowKey = (row: any) =>
+		String(row.id ?? row.influencerShipmentId ?? `${row.influencerId ?? ''}-${row.trackingNumber ?? 'none'}`);
+
 	const columnInfosWithTask = [
 		{
 			field: 'checkbox',
@@ -251,9 +258,42 @@ const InfluencerList = () => {
 			render: (value: any, field: string, row: any) => (
 				<input
 					type="checkbox"
-					checked={selectedInfluencerId === row.influencerId}
+					checked={selectedRowKeys.has(getRowKey(row))}
 					onChange={(e) => {
-						setSelectedInfluencerId((prev) => (e.target.checked ? row.influencerId : ''));
+						const influencerId = String(row.influencerId ?? '');
+						const rowKey = getRowKey(row);
+						const isNoTrackingRow = !row.trackingNumber;
+						const noTrackingKeysWithSameInfluencer = items
+							.filter((item) => String(item.influencerId ?? '') === influencerId && !item.trackingNumber)
+							.map((item) => getRowKey(item));
+
+						if (e.target.checked) {
+							if (isNoTrackingRow) {
+								setSelectedRowKeys(new Set(noTrackingKeysWithSameInfluencer));
+							} else {
+								setSelectedRowKeys(new Set([rowKey]));
+							}
+							setSelectedInfluencerId(influencerId);
+							return;
+						}
+
+						if (isNoTrackingRow) {
+							setSelectedRowKeys((prev) => {
+								const next = new Set(prev);
+								noTrackingKeysWithSameInfluencer.forEach((key) => next.delete(key));
+								return next;
+							});
+						} else {
+							setSelectedRowKeys((prev) => {
+								const next = new Set(prev);
+								next.delete(rowKey);
+								return next;
+							});
+						}
+
+						if (selectedInfluencerId === influencerId) {
+							setSelectedInfluencerId('');
+						}
 					}}
 				/>
 			),
@@ -424,6 +464,10 @@ const InfluencerList = () => {
 	};
 
 	const openInfluencerCreator = () => {
+		if (!selectedInfluencerId) {
+			toast.warning('인플루언서를 선택해주세요.');
+			return;
+		}
 		if (influencerAddressRegistrationMap.get(selectedInfluencerId)) {
 			toast.warning('인플루언서 주소가 이미 등록되어 있습니다.');
 			return;
@@ -469,8 +513,8 @@ const InfluencerList = () => {
 					</div>
 				</div>
 				<div className="flex justify-end space-x-2 mb-1">
-					<Button onButtonClicked={() => openInfluencerSponsor()}>인플루언서 협찬 상품 배송</Button>
 					<Button onButtonClicked={() => openInfluencerCreator()}>인플루언서 주소 등록</Button>
+					<Button onButtonClicked={() => openInfluencerSponsor()}>인플루언서 협찬 상품 배송</Button>
 					<Button onButtonClicked={() => openInfluencerEditor()}>인플루언서 주소 수정</Button>
 				</div>
 				{/* <GeneralTaskList columnInfos={columnInfosWithTask} randomKeyExternal={refreshKey}></GeneralTaskList> */}
@@ -574,6 +618,16 @@ const InfluencerList = () => {
 									/>
 								</div>
 							)}
+							<div>
+								<label className="text-sm font-medium text-gray-700">옵션 직접입력</label>
+								<input
+									name="optionText"
+									value={form.optionText}
+									onChange={handleChange}
+									placeholder="옵션 직접입력 텍스트"
+									className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+								/>
+							</div>
 						</div>
 
 						{/* 수량 */}
