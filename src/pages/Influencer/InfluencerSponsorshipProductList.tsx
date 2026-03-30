@@ -149,7 +149,7 @@ const InfluencerSponsorshipProductList = () => {
 			),
 		},
 		{ field: 'influencerShipmentId', label: '배송 ID', visible: true, creatable: false, editable: false },
-		{ field: 'influencerShipmentItemId', label: '라인 ID', visible: true, creatable: false, editable: false },
+		{ field: 'influencerShipmentItemId', label: '협찬상품 ID', visible: true, creatable: false, editable: false },
 		{ field: 'influencerId', label: '인플루언서ID', visible: true, creatable: false, editable: false },
         {
             field: 'productBusinessId',

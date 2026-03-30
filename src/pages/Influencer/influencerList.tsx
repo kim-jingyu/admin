@@ -57,13 +57,13 @@ const INITIAL_FORM_STATE = {
 	shippingAddressZipCode: '',
 };
 
-const INITIAL_DRAFT_LINE = {
+const INITIAL_SPONSORSHIP_ITEM_DRAFT = {
 	combinationId: null as number | null,
 	optionText: '',
 	quantity: '1',
 };
 
-interface InfluencerShipmentLineItem {
+interface InfluencerSponsorshipShipmentItem {
 	productId: number;
 	combinationId: number;
 	quantity: number;
@@ -88,8 +88,8 @@ const InfluencerList = () => {
 	const [selectedInfluencerId, setSelectedInfluencerId] = useState<string>();
 	const navigate = useNavigate();
 	const [form, setForm] = useState(INITIAL_FORM_STATE);
-	const [draftLine, setDraftLine] = useState(INITIAL_DRAFT_LINE);
-	const [lineItems, setLineItems] = useState<InfluencerShipmentLineItem[]>([]);
+	const [sponsorshipItemDraft, setSponsorshipItemDraft] = useState(INITIAL_SPONSORSHIP_ITEM_DRAFT);
+	const [sponsorshipItems, setSponsorshipItems] = useState<InfluencerSponsorshipShipmentItem[]>([]);
 	const [addressForm, setAddressForm] = useState(INITIAL_ADDRESS_STATE);
 	const [loading, setLoading] = useState(false);
 	const [productOptions, setProductOptions] = useState<SelectItem[]>([]);
@@ -139,9 +139,9 @@ const InfluencerList = () => {
 		if (!selectedProduct?.data?.id) return;
 		const combos = combinationAttribute.get(selectedProduct.data.id);
 		if (combos?.length === 1) {
-			setDraftLine((d) => ({ ...d, combinationId: combos[0].combinationId }));
+			setSponsorshipItemDraft((d) => ({ ...d, combinationId: combos[0].combinationId }));
 		} else {
-			setDraftLine((d) => ({ ...d, combinationId: null }));
+			setSponsorshipItemDraft((d) => ({ ...d, combinationId: null }));
 		}
 	}, [selectedProduct, combinationAttribute]);
 
@@ -160,7 +160,7 @@ const InfluencerList = () => {
 		setForm((prev) => ({ ...prev, [name]: value }));
 	};
 
-	const addShipmentLine = () => {
+	const addSponsorshipItem = () => {
 		if (!selectedProduct?.data) {
 			toast.warning('상품을 선택해주세요.');
 			return;
@@ -171,7 +171,7 @@ const InfluencerList = () => {
 			toast.warning('옵션 정보를 불러올 수 없는 상품입니다. 상품 검색으로 다시 선택해주세요.');
 			return;
 		}
-		if (draftLine.combinationId == null) {
+		if (sponsorshipItemDraft.combinationId == null) {
 			toast.warning('옵션을 선택해주세요.');
 			return;
 		}
@@ -180,31 +180,31 @@ const InfluencerList = () => {
 			toast.warning('상품 ID가 올바르지 않습니다.');
 			return;
 		}
-		const qty = Number(draftLine.quantity);
+		const qty = Number(sponsorshipItemDraft.quantity);
 		if (!Number.isFinite(qty) || qty < 1) {
 			toast.warning('수량은 1 이상의 숫자로 입력해주세요.');
 			return;
 		}
-		const optionLabel = combos.find((c) => c.combinationId === draftLine.combinationId)?.label ?? '';
-		const newItem: InfluencerShipmentLineItem = {
+		const optionLabel = combos.find((c) => c.combinationId === sponsorshipItemDraft.combinationId)?.label ?? '';
+		const newItem: InfluencerSponsorshipShipmentItem = {
 			productId: productBusinessId,
-			combinationId: draftLine.combinationId,
+			combinationId: sponsorshipItemDraft.combinationId,
 			quantity: qty,
 			productName: String(selectedProduct.name ?? selectedProduct.data.name ?? ''),
 			optionLabel,
-			...(draftLine.optionText.trim() ? { optionText: draftLine.optionText.trim() } : {}),
+			...(sponsorshipItemDraft.optionText.trim() ? { optionText: sponsorshipItemDraft.optionText.trim() } : {}),
 		};
-		setLineItems((prev) => [...prev, newItem]);
-		setDraftLine(INITIAL_DRAFT_LINE);
+		setSponsorshipItems((prev) => [...prev, newItem]);
+		setSponsorshipItemDraft(INITIAL_SPONSORSHIP_ITEM_DRAFT);
 		setSelectedProduct(null);
 	};
 
-	const removeShipmentLine = (index: number) => {
-		setLineItems((prev) => prev.filter((_, i) => i !== index));
+	const removeSponsorshipItem = (index: number) => {
+		setSponsorshipItems((prev) => prev.filter((_, i) => i !== index));
 	};
 
 	const handleSubmit = async () => {
-		if (lineItems.length === 0) {
+		if (sponsorshipItems.length === 0) {
 			toast.warning('배송할 상품을 한 개 이상 추가해주세요.');
 			return;
 		}
@@ -218,7 +218,7 @@ const InfluencerList = () => {
 				shippingAddress: form.shippingAddress,
 				shippingAddressDetail: form.shippingAddressDetail || undefined,
 				shippingAddressZipCode: form.shippingAddressZipCode,
-				items: lineItems.map(({ productId, combinationId, quantity, optionText }) => ({
+				items: sponsorshipItems.map(({ productId, combinationId, quantity, optionText }) => ({
 					productId,
 					combinationId,
 					quantity,
@@ -242,8 +242,8 @@ const InfluencerList = () => {
 				name: '',
 			});
 			setForm(INITIAL_FORM_STATE);
-			setDraftLine(INITIAL_DRAFT_LINE);
-			setLineItems([]);
+			setSponsorshipItemDraft(INITIAL_SPONSORSHIP_ITEM_DRAFT);
+			setSponsorshipItems([]);
 			setSelectedProduct(null);
 			setSelectedRowKeys(new Set());
 			setSelectedInfluencerId('');
@@ -466,8 +466,8 @@ const InfluencerList = () => {
 					recipientName: data.name,
 					recipientHuriName: data.huriName,
 				});
-				setLineItems([]);
-				setDraftLine({ ...INITIAL_DRAFT_LINE, quantity: '1' });
+				setSponsorshipItems([]);
+				setSponsorshipItemDraft({ ...INITIAL_SPONSORSHIP_ITEM_DRAFT, quantity: '1' });
 			}
 		} catch (e) {
 			if (e instanceof AxiosError) {
@@ -553,8 +553,8 @@ const InfluencerList = () => {
 
 	const closeSponsorShipModal = () => {
 		setForm(INITIAL_FORM_STATE);
-		setDraftLine(INITIAL_DRAFT_LINE);
-		setLineItems([]);
+		setSponsorshipItemDraft(INITIAL_SPONSORSHIP_ITEM_DRAFT);
+		setSponsorshipItems([]);
 		setShipInfluencerSponsorProductModal(false);
 		setSelectedProduct(null);
 	};
@@ -646,11 +646,11 @@ const InfluencerList = () => {
 							/>
 						</div>
 
-						{/* 배송 라인 목록 */}
+						{/* 협찬 배송 상품 목록 */}
 						<div className="flex flex-col gap-2">
 							<label className="text-sm font-medium text-gray-700">배송 상품 목록 (최소 1개)</label>
-							{lineItems.length === 0 ? (
-								<p className="text-sm text-gray-500">아래에서 상품을 선택한 뒤 &quot;라인 추가&quot;를 눌러 주세요.</p>
+							{sponsorshipItems.length === 0 ? (
+								<p className="text-sm text-gray-500">아래에서 상품을 선택한 뒤 &quot;협찬상품 추가&quot;를 눌러 주세요.</p>
 							) : (
 								<div className="border rounded-lg overflow-hidden">
 									<table className="w-full text-sm">
@@ -664,16 +664,16 @@ const InfluencerList = () => {
 											</tr>
 										</thead>
 										<tbody>
-											{lineItems.map((line, idx) => (
-												<tr key={`${line.productId}-${line.combinationId}-${idx}`} className="border-t">
-													<td className="px-3 py-2">{line.productName}</td>
-													<td className="px-3 py-2">{line.optionLabel}</td>
-													<td className="px-3 py-2">{line.quantity}</td>
-													<td className="px-3 py-2 text-gray-600">{line.optionText ?? '—'}</td>
+											{sponsorshipItems.map((item, idx) => (
+												<tr key={`${item.productId}-${item.combinationId}-${idx}`} className="border-t">
+													<td className="px-3 py-2">{item.productName}</td>
+													<td className="px-3 py-2">{item.optionLabel}</td>
+													<td className="px-3 py-2">{item.quantity}</td>
+													<td className="px-3 py-2 text-gray-600">{item.optionText ?? '—'}</td>
 													<td className="px-3 py-2">
 														<button
 															type="button"
-															onClick={() => removeShipmentLine(idx)}
+															onClick={() => removeSponsorshipItem(idx)}
 															className="text-rose-600 hover:underline text-xs"
 														>
 															삭제
@@ -687,7 +687,7 @@ const InfluencerList = () => {
 							)}
 						</div>
 
-						{/* 상품 검색 · 라인 추가 */}
+						{/* 상품 검색 · 협찬상품 추가 */}
 						<div className="flex flex-col gap-1 border-t pt-4">
 							<p className="text-sm font-medium text-gray-700">상품 추가</p>
 							<div>
@@ -708,7 +708,7 @@ const InfluencerList = () => {
 									selectedItem={selectedProduct}
 									onChange={(item) => {
 										setSelectedProduct(item);
-										setDraftLine((d) => ({ ...d, combinationId: null }));
+										setSponsorshipItemDraft((d) => ({ ...d, combinationId: null }));
 									}}
 								/>
 							</div>
@@ -722,18 +722,18 @@ const InfluencerList = () => {
 											combId: attr.combinationId,
 										}))}
 										selectedItem={
-											draftLine.combinationId != null
+											sponsorshipItemDraft.combinationId != null
 												? combinationAttribute
 														.get(selectedProduct.data.id)!
 														.map((attr) => ({
 															name: attr.label,
 															combId: attr.combinationId,
 														}))
-														.find((item) => item.combId === draftLine.combinationId) || null
+														.find((item) => item.combId === sponsorshipItemDraft.combinationId) || null
 												: null
 										}
 										onChange={(item: any) => {
-											setDraftLine((d) => ({ ...d, combinationId: item.combId }));
+											setSponsorshipItemDraft((d) => ({ ...d, combinationId: item.combId }));
 										}}
 									/>
 								</div>
@@ -742,8 +742,8 @@ const InfluencerList = () => {
 								<label className="text-sm font-medium text-gray-700">옵션 직접입력</label>
 								<input
 									name="optionText"
-									value={draftLine.optionText}
-									onChange={(e) => setDraftLine((d) => ({ ...d, optionText: e.target.value }))}
+									value={sponsorshipItemDraft.optionText}
+									onChange={(e) => setSponsorshipItemDraft((d) => ({ ...d, optionText: e.target.value }))}
 									placeholder="옵션 직접입력 텍스트"
 									className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
 								/>
@@ -754,8 +754,8 @@ const InfluencerList = () => {
 									name="quantity"
 									type="number"
 									min={1}
-									value={draftLine.quantity}
-									onChange={(e) => setDraftLine((d) => ({ ...d, quantity: e.target.value }))}
+									value={sponsorshipItemDraft.quantity}
+									onChange={(e) => setSponsorshipItemDraft((d) => ({ ...d, quantity: e.target.value }))}
 									placeholder="수량 입력"
 									className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
 								/>
@@ -763,10 +763,10 @@ const InfluencerList = () => {
 							<div>
 								<button
 									type="button"
-									onClick={addShipmentLine}
+									onClick={addSponsorshipItem}
 									className="px-4 py-2 rounded-lg border border-blue-500 text-blue-600 font-medium hover:bg-blue-50 transition"
 								>
-									라인 추가
+									협찬상품 추가
 								</button>
 							</div>
 						</div>
