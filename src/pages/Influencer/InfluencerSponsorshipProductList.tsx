@@ -148,7 +148,8 @@ const InfluencerSponsorshipProductList = () => {
 				</div>
 			),
 		},
-		{ field: 'influencerShipmentId', label: 'ID', visible: true, creatable: false, editable: false },
+		{ field: 'influencerShipmentId', label: '배송 ID', visible: true, creatable: false, editable: false },
+		{ field: 'influencerShipmentItemId', label: '라인 ID', visible: true, creatable: false, editable: false },
 		{ field: 'influencerId', label: '인플루언서ID', visible: true, creatable: false, editable: false },
         {
             field: 'productBusinessId',
@@ -219,8 +220,8 @@ const InfluencerSponsorshipProductList = () => {
 	const onCheckboxChanged = useCallback(
 		(checked: boolean, id: number) => {
 			setSelectedIds((prev) => {
-				const newSelected = checked ? [...prev, id] : prev.filter((i) => i !== id);
-				setIsAllSelected(newSelected.length === allItemIds.length);
+				const newSelected = checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((i) => i !== id);
+				setIsAllSelected(newSelected.length === allItemIds.length && allItemIds.length > 0);
 				return newSelected;
 			});
 		},
@@ -250,7 +251,7 @@ const InfluencerSponsorshipProductList = () => {
 			Object.keys(params).forEach((key) => params[key] === undefined && delete params[key]);
 			const res = await authClient.get('/shipping/influencer-shipments', { params });
 			// Assume the API returns { data: { items: [], total: number } }
-			const ids = res.data.data.items.map((item) => item.influencerShipmentId);
+			const ids = [...new Set(res.data.data.items.map((item: { influencerShipmentId: number }) => item.influencerShipmentId))];
 			setAllItemIds((prev) => (JSON.stringify(prev) === JSON.stringify(ids) ? prev : ids));
 			return {
 				items: res.data?.data.items || [],
@@ -337,8 +338,7 @@ const InfluencerSponsorshipProductList = () => {
         if (!selectedIds || selectedIds.length === 0) return toast.error('수정할 주문 건을 선택해주세요.');
         if (selectedIds.length > 1) return toast.error('인플루언서 협찬 상품 배송은 한 번에 하나씩만 수정할 수 있습니다.');
         const id = selectedIds[0];
-        const selectedItem = allItemIds.find((itemId) => itemId === id);
-        if (!selectedItem) return toast.error('선택한 주문을 찾을 수 없습니다.');
+        if (!allItemIds.includes(id)) return toast.error('선택한 주문을 찾을 수 없습니다.');
         authClient.get('/shipping/influencer-shipments/' + id)
             .then((response) => {
                 const data = response.data.data;
