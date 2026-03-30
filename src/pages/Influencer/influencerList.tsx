@@ -49,17 +49,28 @@ const INITIAL_ADDRESS_STATE = {
 
 const INITIAL_FORM_STATE = {
 	influencerId: '',
-	combinationId: null,
-	optionText: '',
 	recipientName: '',
 	recipientHuriName: '',
-	productId: '',
-	quantity: '',
 	phoneNumber: '',
 	shippingAddress: '',
 	shippingAddressDetail: '',
 	shippingAddressZipCode: '',
 };
+
+const INITIAL_DRAFT_LINE = {
+	combinationId: null as number | null,
+	optionText: '',
+	quantity: '1',
+};
+
+interface InfluencerShipmentLineItem {
+	productId: number;
+	combinationId: number;
+	quantity: number;
+	optionText?: string;
+	productName: string;
+	optionLabel: string;
+}
 
 const InfluencerList = () => {
 	const [inputFilters, setInputFilters] = useState<InfluencerSearchRequest>({
@@ -77,6 +88,8 @@ const InfluencerList = () => {
 	const [selectedInfluencerId, setSelectedInfluencerId] = useState<string>();
 	const navigate = useNavigate();
 	const [form, setForm] = useState(INITIAL_FORM_STATE);
+	const [draftLine, setDraftLine] = useState(INITIAL_DRAFT_LINE);
+	const [lineItems, setLineItems] = useState<InfluencerShipmentLineItem[]>([]);
 	const [addressForm, setAddressForm] = useState(INITIAL_ADDRESS_STATE);
 	const [loading, setLoading] = useState(false);
 	const [productOptions, setProductOptions] = useState<SelectItem[]>([]);
@@ -123,10 +136,14 @@ const InfluencerList = () => {
 	}, [searchFilters]);
 
 	useEffect(() => {
-		if (selectedProduct?.data) {
-			setForm((prev) => ({ ...prev, productId: selectedProduct.data.productId }));
+		if (!selectedProduct?.data?.id) return;
+		const combos = combinationAttribute.get(selectedProduct.data.id);
+		if (combos?.length === 1) {
+			setDraftLine((d) => ({ ...d, combinationId: combos[0].combinationId }));
+		} else {
+			setDraftLine((d) => ({ ...d, combinationId: null }));
 		}
-	}, [selectedProduct]);
+	}, [selectedProduct, combinationAttribute]);
 
 	useEffect(() => {
 		if (!showZipCodeModal) return;
@@ -143,14 +160,70 @@ const InfluencerList = () => {
 		setForm((prev) => ({ ...prev, [name]: value }));
 	};
 
+	const addShipmentLine = () => {
+		if (!selectedProduct?.data) {
+			toast.warning('상품을 선택해주세요.');
+			return;
+		}
+		const productInternalId = selectedProduct.data.id;
+		const combos = combinationAttribute.get(productInternalId);
+		if (!combos || combos.length === 0) {
+			toast.warning('옵션 정보를 불러올 수 없는 상품입니다. 상품 검색으로 다시 선택해주세요.');
+			return;
+		}
+		if (draftLine.combinationId == null) {
+			toast.warning('옵션을 선택해주세요.');
+			return;
+		}
+		const productBusinessId = Number(selectedProduct.data.productId);
+		if (!Number.isFinite(productBusinessId)) {
+			toast.warning('상품 ID가 올바르지 않습니다.');
+			return;
+		}
+		const qty = Number(draftLine.quantity);
+		if (!Number.isFinite(qty) || qty < 1) {
+			toast.warning('수량은 1 이상의 숫자로 입력해주세요.');
+			return;
+		}
+		const optionLabel = combos.find((c) => c.combinationId === draftLine.combinationId)?.label ?? '';
+		const newItem: InfluencerShipmentLineItem = {
+			productId: productBusinessId,
+			combinationId: draftLine.combinationId,
+			quantity: qty,
+			productName: String(selectedProduct.name ?? selectedProduct.data.name ?? ''),
+			optionLabel,
+			...(draftLine.optionText.trim() ? { optionText: draftLine.optionText.trim() } : {}),
+		};
+		setLineItems((prev) => [...prev, newItem]);
+		setDraftLine(INITIAL_DRAFT_LINE);
+		setSelectedProduct(null);
+	};
+
+	const removeShipmentLine = (index: number) => {
+		setLineItems((prev) => prev.filter((_, i) => i !== index));
+	};
+
 	const handleSubmit = async () => {
+		if (lineItems.length === 0) {
+			toast.warning('배송할 상품을 한 개 이상 추가해주세요.');
+			return;
+		}
 		try {
 			setLoading(true);
 			await authClient.post('/shipping/influencer-shipments', {
-				...form,
-				productId: Number(form.productId),
-				quantity: Number(form.quantity),
 				influencerId: selectedInfluencerId,
+				recipientName: form.recipientName,
+				recipientHuriName: form.recipientHuriName,
+				phoneNumber: form.phoneNumber,
+				shippingAddress: form.shippingAddress,
+				shippingAddressDetail: form.shippingAddressDetail || undefined,
+				shippingAddressZipCode: form.shippingAddressZipCode,
+				items: lineItems.map(({ productId, combinationId, quantity, optionText }) => ({
+					productId,
+					combinationId,
+					quantity,
+					...(optionText ? { optionText } : {}),
+				})),
 			});
 			toast.success('협찬 상품 배송이 등록되었습니다.');
 			setShipInfluencerSponsorProductModal(false);
@@ -169,6 +242,8 @@ const InfluencerList = () => {
 				name: '',
 			});
 			setForm(INITIAL_FORM_STATE);
+			setDraftLine(INITIAL_DRAFT_LINE);
+			setLineItems([]);
 			setSelectedProduct(null);
 			setSelectedRowKeys(new Set());
 			setSelectedInfluencerId('');
@@ -388,10 +463,11 @@ const InfluencerList = () => {
 					shippingAddressZipCode: data.zipCode,
 					shippingAddress: `${data.state} ${data.city} ${data.street}`,
 					shippingAddressDetail: data.address,
-					quantity: '1',
 					recipientName: data.name,
 					recipientHuriName: data.huriName,
 				});
+				setLineItems([]);
+				setDraftLine({ ...INITIAL_DRAFT_LINE, quantity: '1' });
 			}
 		} catch (e) {
 			if (e instanceof AxiosError) {
@@ -477,6 +553,8 @@ const InfluencerList = () => {
 
 	const closeSponsorShipModal = () => {
 		setForm(INITIAL_FORM_STATE);
+		setDraftLine(INITIAL_DRAFT_LINE);
+		setLineItems([]);
 		setShipInfluencerSponsorProductModal(false);
 		setSelectedProduct(null);
 	};
@@ -568,8 +646,50 @@ const InfluencerList = () => {
 							/>
 						</div>
 
-						{/* 상품 검색 */}
-						<div className="flex flex-col gap-1">
+						{/* 배송 라인 목록 */}
+						<div className="flex flex-col gap-2">
+							<label className="text-sm font-medium text-gray-700">배송 상품 목록 (최소 1개)</label>
+							{lineItems.length === 0 ? (
+								<p className="text-sm text-gray-500">아래에서 상품을 선택한 뒤 &quot;라인 추가&quot;를 눌러 주세요.</p>
+							) : (
+								<div className="border rounded-lg overflow-hidden">
+									<table className="w-full text-sm">
+										<thead className="bg-gray-50 text-left">
+											<tr>
+												<th className="px-3 py-2 font-medium">상품</th>
+												<th className="px-3 py-2 font-medium">옵션</th>
+												<th className="px-3 py-2 font-medium w-16">수량</th>
+												<th className="px-3 py-2 font-medium">직접입력</th>
+												<th className="px-3 py-2 w-14" />
+											</tr>
+										</thead>
+										<tbody>
+											{lineItems.map((line, idx) => (
+												<tr key={`${line.productId}-${line.combinationId}-${idx}`} className="border-t">
+													<td className="px-3 py-2">{line.productName}</td>
+													<td className="px-3 py-2">{line.optionLabel}</td>
+													<td className="px-3 py-2">{line.quantity}</td>
+													<td className="px-3 py-2 text-gray-600">{line.optionText ?? '—'}</td>
+													<td className="px-3 py-2">
+														<button
+															type="button"
+															onClick={() => removeShipmentLine(idx)}
+															className="text-rose-600 hover:underline text-xs"
+														>
+															삭제
+														</button>
+													</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							)}
+						</div>
+
+						{/* 상품 검색 · 라인 추가 */}
+						<div className="flex flex-col gap-1 border-t pt-4">
+							<p className="text-sm font-medium text-gray-700">상품 추가</p>
 							<div>
 								<label className="text-sm font-medium text-gray-700">상품 검색</label>
 								<input
@@ -588,7 +708,7 @@ const InfluencerList = () => {
 									selectedItem={selectedProduct}
 									onChange={(item) => {
 										setSelectedProduct(item);
-										setForm({ ...form, combinationId: null });
+										setDraftLine((d) => ({ ...d, combinationId: null }));
 									}}
 								/>
 							</div>
@@ -602,18 +722,18 @@ const InfluencerList = () => {
 											combId: attr.combinationId,
 										}))}
 										selectedItem={
-											form.combinationId
+											draftLine.combinationId != null
 												? combinationAttribute
 														.get(selectedProduct.data.id)!
 														.map((attr) => ({
 															name: attr.label,
 															combId: attr.combinationId,
 														}))
-														.find((item) => item.combId === form.combinationId) || null
+														.find((item) => item.combId === draftLine.combinationId) || null
 												: null
 										}
 										onChange={(item: any) => {
-											setForm({ ...form, combinationId: item.combId });
+											setDraftLine((d) => ({ ...d, combinationId: item.combId }));
 										}}
 									/>
 								</div>
@@ -622,25 +742,33 @@ const InfluencerList = () => {
 								<label className="text-sm font-medium text-gray-700">옵션 직접입력</label>
 								<input
 									name="optionText"
-									value={form.optionText}
-									onChange={handleChange}
+									value={draftLine.optionText}
+									onChange={(e) => setDraftLine((d) => ({ ...d, optionText: e.target.value }))}
 									placeholder="옵션 직접입력 텍스트"
 									className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
 								/>
 							</div>
-						</div>
-
-						{/* 수량 */}
-						<div className="flex flex-col gap-1">
-							<label className="text-sm font-medium text-gray-700">수량</label>
-							<input
-								name="quantity"
-								type="number"
-								value={form.quantity}
-								onChange={handleChange}
-								placeholder="수량 입력"
-								className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
-							/>
+							<div className="flex flex-col gap-1">
+								<label className="text-sm font-medium text-gray-700">수량</label>
+								<input
+									name="quantity"
+									type="number"
+									min={1}
+									value={draftLine.quantity}
+									onChange={(e) => setDraftLine((d) => ({ ...d, quantity: e.target.value }))}
+									placeholder="수량 입력"
+									className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+								/>
+							</div>
+							<div>
+								<button
+									type="button"
+									onClick={addShipmentLine}
+									className="px-4 py-2 rounded-lg border border-blue-500 text-blue-600 font-medium hover:bg-blue-50 transition"
+								>
+									라인 추가
+								</button>
+							</div>
 						</div>
 
 						{/* 연락처 */}
