@@ -17,6 +17,7 @@ import GeneralTaskList from '../../containers/Task/GeneralTaskList';
 import { YearMonthPicker } from '../../utils/components/YearMonth';
 import { formatYearMonth } from '../../utils/date';
 import Select from '../../components/Form/Select';
+import type { SelectItem } from '../../components/Form/Select';
 import RangeDatePicker from '../../components/Form/Datepicker/Range';
 import ToggleSearchInput from '../../components/Form/Input/ToggleSearch';
 import IconButton from '../../components/Form/Button/Icon';
@@ -74,6 +75,7 @@ const InfluencerSponsorshipProductList = () => {
 	const [pageItems, setPageItems] = useState<any[]>([]);
 	/** true: 송장 없는 행은 influencerId 기준 묶음 선택 / false: 협찬상품(행) 단위 선택 */
 	const [groupSelectionByInfluencer, setGroupSelectionByInfluencer] = useState(true);
+	const [statusToUpdate, setStatusToUpdate] = useState<SelectItem | null>(null);
 
 	// Debounce inputFilters to update searchFilters and refreshKey
 	useEffect(() => {
@@ -145,6 +147,11 @@ const InfluencerSponsorshipProductList = () => {
 
 	const selectedShipmentIds = useMemo(
 		() => Array.from(new Set(pageItems.filter((r) => selectedRowKeys.includes(getRowKey(r))).map((r) => r.influencerShipmentId))),
+		[pageItems, selectedRowKeys],
+	);
+
+	const selectedShipmentItemIds = useMemo(
+		() => Array.from(new Set(pageItems.filter((r) => selectedRowKeys.includes(getRowKey(r))).map((r) => r.influencerShipmentItemId))),
 		[pageItems, selectedRowKeys],
 	);
 
@@ -222,7 +229,8 @@ const InfluencerSponsorshipProductList = () => {
 			visible: true,
 			creatable: false,
 			editable: false,
-			render: (value) => getInfluencerShipmentStatusLabel(value) || '',
+			render: (value, field, row) =>
+				getInfluencerShipmentStatusLabel(row.influencerShipmentItemStatus ?? row.influencerShipmentStatus ?? value) || '',
 		},
 		{ field: 'recipientName', label: '수령인(한자)', visible: true, creatable: false, editable: false },
 		{ field: 'recipientHuriName', label: '수령인(후리가나)', visible: true, creatable: false, editable: false },
@@ -252,6 +260,18 @@ const InfluencerSponsorshipProductList = () => {
 					{ name: '배송 실패', value: 'DELIVERY_FAILED' },
 				],
 			},
+		],
+		[],
+	);
+
+	const influencerShipmentStatusOptions = useMemo<SelectItem[]>(
+		() => [
+			{ name: '대기 중', data: 'PENDING' },
+			{ name: '상품 준비 중', data: 'PREPARING' },
+			{ name: '배송 중', data: 'SHIPPED' },
+			{ name: '배송 완료', data: 'DELIVERED' },
+			{ name: '배송 실패', data: 'DELIVERY_FAILED' },
+			{ name: '반품 요청', data: 'RETURN_REQUESTED' },
 		],
 		[],
 	);
@@ -379,6 +399,24 @@ const InfluencerSponsorshipProductList = () => {
 			}
 		} finally {
 			setIsSavingOne(false);
+		}
+	};
+
+	const updateInfluencerShipmentStatus = async () => {
+		const nextStatus = typeof statusToUpdate?.data === 'string' ? statusToUpdate.data : '';
+		if (!nextStatus) return toast.error('변경할 상태를 선택해주세요.');
+		if (!selectedShipmentItemIds || selectedShipmentItemIds.length === 0) return toast.error('상태를 변경할 협찬상품 건을 선택해주세요.');
+		try {
+			await authClient.patch('/shipping/influencer-shipments/status', {
+				influencerShipmentItemIds: selectedShipmentItemIds,
+				status: nextStatus,
+			});
+			toast.success(`선택된 협찬상품 상태를 ${getInfluencerShipmentStatusLabel(nextStatus) ?? statusToUpdate?.name}(으)로 변경했습니다.`);
+			setRefreshKey(_.uniqueId());
+		} catch (e) {
+			if (e instanceof AxiosError) {
+				toast.error(e.response?.data?.message ?? '상태 변경에 실패했습니다.');
+			}
 		}
 	};
 
@@ -641,6 +679,15 @@ const InfluencerSponsorshipProductList = () => {
 								</div>
 							</div>
 							<div className="flex items-center space-x-2">
+								<div className="min-w-44">
+									<Select
+										upperLabel="상태 변경"
+										items={influencerShipmentStatusOptions}
+										selectedItem={statusToUpdate}
+										onChange={(item) => setStatusToUpdate(item)}
+									/>
+								</div>
+								<Button onButtonClicked={updateInfluencerShipmentStatus}>상태 변경</Button>
 								<Button
 									onButtonClicked={createTracxlogisOrder}
 									disabled={isSavingOne}
