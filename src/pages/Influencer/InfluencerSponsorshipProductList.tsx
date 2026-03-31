@@ -71,6 +71,9 @@ const InfluencerSponsorshipProductList = () => {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const [searchText, setSearchText] = useState(searchParams.get('search_text') ?? '');
 	const [filterParams, setFilterParams] = useState<Record<string, any>>({});
+	const [pageItems, setPageItems] = useState<any[]>([]);
+	/** true: 송장 없는 행은 influencerId 기준 묶음 선택 / false: 항상 행(influencerShipmentId) 단위 */
+	const [groupSelectionByInfluencer, setGroupSelectionByInfluencer] = useState(true);
 
 	// Debounce inputFilters to update searchFilters and refreshKey
 	useEffect(() => {
@@ -132,6 +135,30 @@ const InfluencerSponsorshipProductList = () => {
 		[setSearchParams],
 	);
 
+	/** 송장(운송장번호)이 있는 row — 행 단위(influencerShipmentId)로만 선택 */
+	const hasRowTracking = (row: any) => {
+		const t = row?.trackingNumber;
+		return t != null && String(t).trim() !== '';
+	};
+
+	/**
+	 * 송장 없는 row들만 같은 influencerId끼리 묶어 같은 shipment id 집합으로 토글.
+	 * 송장 있는 row는 해당 행의 shipment id 하나만.
+	 */
+	const getGroupedShipmentIdsForRow = useCallback(
+		(row: any) => {
+			if (!groupSelectionByInfluencer || hasRowTracking(row)) return [row.influencerShipmentId];
+			return pageItems.filter((r) => r.influencerId === row.influencerId && !hasRowTracking(r)).map((r) => r.influencerShipmentId);
+		},
+		[pageItems, groupSelectionByInfluencer],
+	);
+
+	const isRowChecked = (row: any) => {
+		const ids = getGroupedShipmentIdsForRow(row);
+		if (ids.length === 0) return false;
+		return ids.every((id) => selectedIds.includes(id));
+	};
+
 	// Table columns definition as required by PagingTable
 	const columns = [
 		{
@@ -141,8 +168,8 @@ const InfluencerSponsorshipProductList = () => {
 			render: (value: any, field: string, row: any) => (
 				<div className="flex space-x-1.5 items-center">
 					<Checkbox
-						checked={selectedIds.includes(row.influencerShipmentId)}
-						onChange={(checked) => onCheckboxChanged(checked, row.influencerShipmentId)}
+						checked={isRowChecked(row)}
+						onChange={(checked) => onCheckboxChanged(checked, row)}
 					/>
 				</div>
 			),
@@ -231,14 +258,23 @@ const InfluencerSponsorshipProductList = () => {
 	);
 
 	const onCheckboxChanged = useCallback(
-		(checked: boolean, id: number) => {
+		(checked: boolean, row: any) => {
+			const idsToToggle = getGroupedShipmentIdsForRow(row);
 			setSelectedIds((prev) => {
-				const newSelected = checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((i) => i !== id);
+				let newSelected: number[];
+				if (checked) {
+					const next = new Set(prev);
+					idsToToggle.forEach((id) => next.add(id));
+					newSelected = Array.from(next);
+				} else {
+					const remove = new Set(idsToToggle);
+					newSelected = prev.filter((id) => !remove.has(id));
+				}
 				setIsAllSelected(newSelected.length === allItemIds.length && allItemIds.length > 0);
 				return newSelected;
 			});
 		},
-		[allItemIds],
+		[allItemIds, getGroupedShipmentIdsForRow],
 	);
 
 	const toggleAll = useCallback(
@@ -264,17 +300,18 @@ const InfluencerSponsorshipProductList = () => {
 			Object.keys(params).forEach((key) => params[key] === undefined && delete params[key]);
 			const res = await authClient.get('/shipping/influencer-shipments', { params });
 			// Assume the API returns { data: { items: [], total: number } }
-			const ids: number[] = Array.from(
-				new Set<number>((res.data?.data?.items ?? []).map((item: { influencerShipmentId: number }) => item.influencerShipmentId)),
-			);
+			const items = res.data?.data?.items ?? [];
+			setPageItems(items);
+			const ids: number[] = Array.from(new Set<number>(items.map((item: { influencerShipmentId: number }) => item.influencerShipmentId)));
 			setAllItemIds((prev) => (JSON.stringify(prev) === JSON.stringify(ids) ? prev : ids));
 			return {
-				items: res.data?.data.items || [],
+				items,
 				page,
 				total: res.data?.data.total || 0,
 			};
 		} catch (err) {
 			toast.error('데이터를 불러오는 데 실패했습니다.');
+			setPageItems([]);
 			return { items: [], page, total: 0 };
 		}
 	};
@@ -282,6 +319,18 @@ const InfluencerSponsorshipProductList = () => {
 	const createTracxlogisOrder = async () => {
 		if (!selectedIds || selectedIds.length === 0) return alert('배송 처리할 주문 건을 선택해주세요.');
 		if (isSavingOne) return;
+
+		const rowsForSelected = pageItems.filter((r) => selectedIds.includes(r.influencerShipmentId));
+		if (rowsForSelected.length !== selectedIds.length) {
+			toast.error('선택한 배송 중 일부를 현재 목록에서 찾을 수 없습니다. 목록을 새로고침한 뒤 다시 선택해 주세요.');
+			return;
+		}
+		const influencerKeys = new Set(rowsForSelected.map((r) => r.influencerId));
+		if (influencerKeys.size > 1) {
+			toast.error('Tracxlogis 주문은 동일 인플루언서의 배송만 한 번에 선택할 수 있습니다.');
+			return;
+		}
+
 		setIsSavingOne(true);
 
 		try {
@@ -311,7 +360,11 @@ const InfluencerSponsorshipProductList = () => {
 			URL.revokeObjectURL(downloadUrl);
 			setRefreshKey(randomString());
 		} catch (error) {
-			if (error instanceof Error) {
+			if (error instanceof AxiosError) {
+				const msg = error.response?.data?.message ?? error.message;
+				console.error('Tracxlogis 주문 및 송장 생성 실패:', error.stack);
+				toast.error(typeof msg === 'string' ? msg : `Tracxlogis 주문 및 송장 생성 실패: ${error.message}`);
+			} else if (error instanceof Error) {
 				console.error('Tracxlogis 주문 및 송장 생성 실패:', error.stack);
 				toast.error(`Tracxlogis 주문 및 송장 생성 실패: ${error.message}`);
 			}
@@ -558,23 +611,44 @@ const InfluencerSponsorshipProductList = () => {
 								/>
 							</div>
 						</div>
-						<div className="flex space-x-2">
-							<Button
-								onButtonClicked={createTracxlogisOrder}
-								disabled={isSavingOne}
-							>
-								{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
-							</Button>
-							<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
-							<Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
-							<Button onButtonClicked={() => openUpdateModal()}>주문 수정</Button>
-							<IconButton onButtonClicked={handleExcelDownload}>
-								<img
-									src={excelIcon}
-									alt="excel"
-									className="size-5"
-								/>
-							</IconButton>
+						<div className="flex flex-col items-end gap-1">
+							<div className="flex items-center gap-1 mr-1 text-xs text-gray-600">
+								<span className="whitespace-nowrap">선택 방식</span>
+								<div className="inline-flex rounded border border-gray-400 overflow-hidden">
+									<button
+										type="button"
+										className={`px-2 py-1 ${groupSelectionByInfluencer ? 'bg-rose-400 text-white' : 'bg-white hover:bg-gray-50'}`}
+										onClick={() => setGroupSelectionByInfluencer(true)}
+									>
+										인플루언서(송장 없음 묶음)
+									</button>
+									<button
+										type="button"
+										className={`px-2 py-1 border-l border-gray-400 ${!groupSelectionByInfluencer ? 'bg-rose-400 text-white' : 'bg-white hover:bg-gray-50'}`}
+										onClick={() => setGroupSelectionByInfluencer(false)}
+									>
+										행 단위
+									</button>
+								</div>
+							</div>
+							<div className="flex items-center space-x-2">
+								<Button
+									onButtonClicked={createTracxlogisOrder}
+									disabled={isSavingOne}
+								>
+									{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
+								</Button>
+								<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
+								<Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
+								<Button onButtonClicked={() => openUpdateModal()}>주문 수정</Button>
+								<IconButton onButtonClicked={handleExcelDownload}>
+									<img
+										src={excelIcon}
+										alt="excel"
+										className="size-5"
+									/>
+								</IconButton>
+							</div>
 						</div>
 					</div>
 				</div>
