@@ -185,6 +185,7 @@ const InfluencerList = () => {
 			toast.warning('수량은 1 이상의 숫자로 입력해주세요.');
 			return;
 		}
+		const optionText = sponsorshipItemDraft.optionText.trim();
 		const optionLabel = combos.find((c) => c.combinationId === sponsorshipItemDraft.combinationId)?.label ?? '';
 		const newItem: InfluencerSponsorshipShipmentItem = {
 			productId: productBusinessId,
@@ -192,9 +193,24 @@ const InfluencerList = () => {
 			quantity: qty,
 			productName: String(selectedProduct.name ?? selectedProduct.data.name ?? ''),
 			optionLabel,
-			...(sponsorshipItemDraft.optionText.trim() ? { optionText: sponsorshipItemDraft.optionText.trim() } : {}),
+			...(optionText ? { optionText } : {}),
 		};
-		setSponsorshipItems((prev) => [...prev, newItem]);
+		setSponsorshipItems((prev) => {
+			const existingIndex = prev.findIndex(
+				(item) =>
+					item.productId === newItem.productId &&
+					item.combinationId === newItem.combinationId &&
+					(item.optionText ?? '') === (newItem.optionText ?? ''),
+			);
+
+			if (existingIndex === -1) {
+				return [...prev, newItem];
+			}
+
+			return prev.map((item, index) =>
+				index === existingIndex ? { ...item, quantity: item.quantity + newItem.quantity } : item,
+			);
+		});
 		setSponsorshipItemDraft(INITIAL_SPONSORSHIP_ITEM_DRAFT);
 		setSelectedProduct(null);
 	};
