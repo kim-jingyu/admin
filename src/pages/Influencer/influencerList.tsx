@@ -453,6 +453,16 @@ const InfluencerList = () => {
 			toast.warning('인플루언서를 선택해주세요.');
 			return;
 		}
+
+		// 목록에서 주소 미등록이 확인된 경우 배송 모달 대신 주소 등록 모달을 먼저 연다.
+		if (!influencerAddressRegistrationMap.get(selectedInfluencerId)) {
+			toast.warning('인플루언서 주소를 먼저 등록해주세요.');
+			setAddressEditMode(false);
+			setAddressForm(INITIAL_ADDRESS_STATE);
+			setInfluencerAddressModal(true);
+			return;
+		}
+
 		try {
 			const response = await authClient.get(`/influencers/address/${selectedInfluencerId}`);
 			if (response?.status === HttpStatusCode.Ok) {
@@ -468,13 +478,23 @@ const InfluencerList = () => {
 				});
 				setSponsorshipItems([]);
 				setSponsorshipItemDraft({ ...INITIAL_SPONSORSHIP_ITEM_DRAFT, quantity: '1' });
+				setShipInfluencerSponsorProductModal(true);
+				return;
 			}
+
+			toast.error('인플루언서 주소를 확인할 수 없습니다. 주소 등록 후 다시 시도해주세요.');
 		} catch (e) {
 			if (e instanceof AxiosError) {
 				console.error(e?.response?.data?.message ?? e.message);
+				if (e.response?.status === HttpStatusCode.NotFound) {
+					toast.warning('인플루언서 주소가 등록되어 있지 않습니다. 주소를 먼저 등록해주세요.');
+					setAddressEditMode(false);
+					setAddressForm(INITIAL_ADDRESS_STATE);
+					setInfluencerAddressModal(true);
+					return;
+				}
 			}
-		} finally {
-			setShipInfluencerSponsorProductModal(true);
+			toast.error('인플루언서 주소 조회에 실패했습니다.');
 		}
 	};
 
