@@ -12,6 +12,7 @@ import { toast } from 'react-toastify';
 import { columns } from './bannerConfig';
 import Modal from 'components/Modal';
 import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
+import BannerCreateModal from './BannerCreateModal';
 
 const BannerListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
@@ -22,6 +23,7 @@ const BannerListPage = () => {
 	const [isSavingSortOrder, setIsSavingSortOrder] = useState(false);
 	const [isSortLoading, setIsSortLoading] = useState(false);
 	const [sortBanners, setSortBanners] = useState<any[]>([]);
+	const [showCreateBanner, setShowCreateBanner] = useState(false);
 	const navigate = useNavigate();
 
 	const fetchData = async (page: number = 1, limit: number) => {
@@ -43,33 +45,6 @@ const BannerListPage = () => {
 		}
 	};
 
-	const onCreate = async (data) => {
-		try {
-			const ret = await authClient.post(`/banners`, data);
-			toast.success('배너가 성공적으로 저장되었습니다');
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error('[onCreate] error', e);
-			toast.error('배너 저장에 실패했습니다');
-		}
-		return true;
-	};
-
-	const onEdit = async (data) => {
-		try {
-			if (_.isNil(data.bannerId)) {
-				throw new Error('bannerId is required');
-			}
-			const ret = await authClient.put(`/banners/${data.bannerId}`, _.omit(data, ['bannerId']));
-			toast.success('배너가 성공적으로 수정되었습니다');
-			setRefreshKey(_.uniqueId());
-		} catch (e) {
-			console.error('[onEdit] error', e);
-			toast.error('배너 수정에 실패했습니다');
-		}
-		return true;
-	};
-
 	const fetchSortData = async () => {
 		setIsSortLoading(true);
 		try {
@@ -77,7 +52,7 @@ const BannerListPage = () => {
 				params: { page: 1, limit: 1000 },
 			});
 			const items = ret?.data?.data?.items || [];
-			const normalized = [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+			const normalized = [...items].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 			setSortBanners(normalized);
 		} catch (e) {
 			console.error('[fetchSortData] error', e);
@@ -96,7 +71,7 @@ const BannerListPage = () => {
 	const sortedPreviewList = useMemo(() => {
 		return sortBanners.map((banner, idx) => ({
 			...banner,
-			sortOrder: idx + 1,
+			displayOrder: idx + 1,
 		}));
 	}, [sortBanners]);
 
@@ -125,7 +100,7 @@ const BannerListPage = () => {
 			await authClient.put('/banners/sort', {
 				banners: sortBanners.map((banner, idx) => ({
 					bannerId: banner.bannerId,
-					sortOrder: idx + 1,
+					displayOrder: idx + 1,
 				})),
 			});
 			toast.success('배너 순서가 저장되었습니다');
@@ -157,7 +132,7 @@ const BannerListPage = () => {
 		}
 		try {
 			if (!deleteTarget) return;
-			const ret = await authClient.delete(`/banners/${deleteTarget.bannerId}`);
+			await authClient.delete(`/banners/${deleteTarget.bannerId}`);
 			toast.success('배너가 성공적으로 삭제되었습니다');
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
@@ -217,6 +192,15 @@ const BannerListPage = () => {
 				<div className="mb-3 flex items-center justify-between">
 					<PageTitle>배너목록</PageTitle>
 					<div className="flex items-center gap-2">
+						{!isSortMode && (
+							<button
+								type="button"
+								className="rounded bg-green-600 px-3 py-1 text-sm text-white hover:bg-green-700"
+								onClick={() => setShowCreateBanner(true)}
+							>
+								배너 등록
+							</button>
+						)}
 						{isSortMode ? (
 							<>
 								<button
@@ -281,7 +265,7 @@ const BannerListPage = () => {
 																>
 																	드래그
 																</div>
-																<div className="text-sm font-semibold text-gray-700">#{banner.sortOrder}</div>
+																<div className="text-sm font-semibold text-gray-700">#{banner.displayOrder}</div>
 																<div className="min-w-0 truncate text-sm text-gray-900">
 																	[{banner.bannerId}] {banner.title}
 																</div>
@@ -319,13 +303,18 @@ const BannerListPage = () => {
 						fetchData={fetchData}
 						columns={columnInfosWithTask}
 						isCrudable={true}
+						isCreatable={false}
 						isEditable={false}
-						onCreate={onCreate}
 						// onEdit={onEdit}
 						onDelete={onDelete}
 					/>
 				)}
 			</div>
+			<BannerCreateModal
+				open={showCreateBanner}
+				onClose={() => setShowCreateBanner(false)}
+				onCreated={() => setRefreshKey(_.uniqueId())}
+			/>
 			{deleteBannerPrompt && (
 				<Modal
 					title="삭제 확인"
