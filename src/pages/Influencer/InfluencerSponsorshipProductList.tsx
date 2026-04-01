@@ -358,14 +358,14 @@ const InfluencerSponsorshipProductList = () => {
 			toast.error('Tracxlogis 주문은 동일 인플루언서의 배송만 한 번에 선택할 수 있습니다.');
 			return;
 		}
-		if (selectedShipmentIds.length === 0) return;
+		if (selectedShipmentItemIds.length === 0) return;
 
 		setIsSavingOne(true);
 
 		try {
 			const response = await authClient.post(
 				'/shipping/influencer/tracxlogis/sponsor-ship',
-				{ influencerShipmentIds: selectedShipmentIds },
+				{ influencerShipmentItemIds: selectedShipmentItemIds },
 				{ timeout: 60000 },
 			);
 			const data = response.data.data;
@@ -396,6 +396,55 @@ const InfluencerSponsorshipProductList = () => {
 			} else if (error instanceof Error) {
 				console.error('Tracxlogis 주문 및 송장 생성 실패:', error.stack);
 				toast.error(`Tracxlogis 주문 및 송장 생성 실패: ${error.message}`);
+			}
+		} finally {
+			setIsSavingOne(false);
+		}
+	};
+
+	const createTracxlogisOrderBySeller = async () => {
+		if (!selectedRowKeys || selectedRowKeys.length === 0) return alert('배송 처리할 주문 건을 선택해주세요.');
+		if (isSavingOne) return;
+
+		const selectedRows = pageItems.filter((r) => selectedRowKeys.includes(getRowKey(r)));
+		if (selectedRows.length === 0) return toast.error('선택한 항목을 현재 목록에서 찾을 수 없습니다.');
+		const influencerKeys = new Set(selectedRows.map((r) => r.influencerId));
+		if (influencerKeys.size > 1) return toast.error('동일 인플루언서의 배송만 함께 선택할 수 있습니다.');
+
+		const sellerIds = Array.from(new Set(selectedRows.map((r) => Number(r.sellerId)).filter((v) => !Number.isNaN(v))));
+		if (sellerIds.length !== 1) {
+			return toast.error('판매자별 송장 생성은 동일 판매자의 협찬상품만 선택해야 합니다.');
+		}
+		const itemIds = Array.from(new Set(selectedRows.map((r) => r.influencerShipmentItemId)));
+		if (itemIds.length === 0) return toast.error('송장 생성할 협찬상품을 선택해주세요.');
+
+		setIsSavingOne(true);
+		try {
+			const response = await authClient.post(
+				'/shipping/influencer/tracxlogis/sponsor-ship',
+				{ influencerShipmentItemIds: itemIds, sellerId: sellerIds[0] },
+				{ timeout: 60000 },
+			);
+			const data = response.data.data;
+			const byteCharacters = atob(data.pdf.replace(/\s/g, ''));
+			const byteNumbers = new Array(byteCharacters.length);
+			for (let i = 0; i < byteCharacters.length; i++) {
+				byteNumbers[i] = byteCharacters.charCodeAt(i);
+			}
+			const byteArray = new Uint8Array(byteNumbers);
+			const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+			const downloadUrl = URL.createObjectURL(pdfBlob);
+			const link = document.createElement('a');
+			link.href = downloadUrl;
+			link.download = `송장출력지_${Date.now()}.pdf`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(downloadUrl);
+			setRefreshKey(randomString());
+		} catch (error) {
+			if (error instanceof AxiosError) {
+				toast.error(error.response?.data?.message ?? error.message);
 			}
 		} finally {
 			setIsSavingOne(false);
@@ -693,6 +742,12 @@ const InfluencerSponsorshipProductList = () => {
 									disabled={isSavingOne}
 								>
 									{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성'}
+								</Button>
+								<Button
+									onButtonClicked={createTracxlogisOrderBySeller}
+									disabled={isSavingOne}
+								>
+									{isSavingOne ? <SpinnerMedium /> : 'Tracxlogis 주문 생성(판매자별)'}
 								</Button>
 								<Button onButtonClicked={() => toggleAll(!isAllSelected)}>{isAllSelected ? '전체선택 해제' : '전체선택'}</Button>
 								<Button onButtonClicked={() => deleteInfluencerShipment()}>주문 삭제</Button>
