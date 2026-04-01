@@ -9,7 +9,7 @@ import Button from 'components/Form/Button';
 import { randomString } from 'utils/math';
 import Checkbox from 'components/Form/Checkbox';
 import SpinnerMedium from 'components/Spinner/Medium';
-import { Search } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { AxiosError } from 'axios';
 import Modal from '../../components/Modal';
 import Input from '../../components/Form/Input';
@@ -24,6 +24,7 @@ import IconButton from '../../components/Form/Button/Icon';
 import excelIcon from '../../assets/logo/excel.png';
 import moment from 'moment/moment';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Tooltip } from 'react-tooltip';
 import { getInfluencerShipmentStatusLabel, getOrderItemStatusLabel } from '../../common/labels';
 import { STORE_DOMAIN } from '../../common/config';
 
@@ -76,6 +77,7 @@ const InfluencerSponsorshipProductList = () => {
 	/** true: 송장 없는 행은 influencerId 기준 묶음 선택 / false: 협찬상품(행) 단위 선택 */
 	const [groupSelectionByInfluencer, setGroupSelectionByInfluencer] = useState(true);
 	const [statusToUpdate, setStatusToUpdate] = useState<SelectItem | null>(null);
+	const [helpPanelOpen, setHelpPanelOpen] = useState(false);
 
 	// Debounce inputFilters to update searchFilters and refreshKey
 	useEffect(() => {
@@ -188,8 +190,8 @@ const InfluencerSponsorshipProductList = () => {
 				</div>
 			),
 		},
-		{ field: 'influencerShipmentId', label: '배송 ID', visible: true, creatable: false, editable: false },
-		{ field: 'influencerShipmentItemId', label: '협찬상품 ID', visible: true, creatable: false, editable: false },
+		{ field: 'influencerShipmentId', label: '배송ID', visible: true, creatable: false, editable: false },
+		{ field: 'influencerShipmentItemId', label: '협찬상품ID', visible: true, creatable: false, editable: false },
 		{ field: 'influencerId', label: '인플루언서ID', visible: true, creatable: false, editable: false },
 		{
 			field: 'productBusinessId',
@@ -222,6 +224,39 @@ const InfluencerSponsorshipProductList = () => {
 						.join('/')}
 				</span>
 			),
+		},
+		{
+			field: 'optionText',
+			label: '옵션텍스트',
+			visible: true,
+			render: (value, field, row) => {
+				const raw = row.optionText;
+				if (raw == null) return '-';
+				const text = String(raw);
+				const needsEllipsis = text.length > 15;
+				const display = needsEllipsis ? `${text.slice(0, 15)}...` : text;
+				if (!needsEllipsis) {
+					return <span>{display}</span>;
+				}
+				const anchorClass = `optxt-${row.influencerShipmentId}-${row.influencerShipmentItemId ?? ''}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+				return (
+					<>
+						<div className={`${anchorClass} inline-block max-w-full cursor-help`}>{display}</div>
+						<Tooltip
+							className="z-50 !max-w-md"
+							anchorSelect={`.${anchorClass}`}
+							place="top"
+							variant="light"
+							border="1px solid #cccccc"
+							delayShow={150}
+						>
+							<div className="max-w-sm break-words whitespace-pre-wrap text-left text-sm leading-relaxed">
+								{text}
+							</div>
+						</Tooltip>
+					</>
+				);
+			},
 		},
 		{
 			field: 'influencerShipmentStatus',
@@ -626,6 +661,66 @@ const InfluencerSponsorshipProductList = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>인플루언서 협찬 상품 배송</PageTitle>
+				<div className="mb-5">
+					<button
+						type="button"
+						onClick={() => setHelpPanelOpen((open) => !open)}
+						className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 bg-slate-50 px-3 py-2.5 text-left text-sm font-medium text-gray-800 transition hover:bg-slate-100"
+						aria-expanded={helpPanelOpen}
+					>
+						<span>페이지 안내·버튼 설명 {helpPanelOpen ? '접기' : '펼치기'}</span>
+						{helpPanelOpen ? (
+							<ChevronUp className="h-4 w-4 shrink-0 text-gray-600" aria-hidden />
+						) : (
+							<ChevronDown className="h-4 w-4 shrink-0 text-gray-600" aria-hidden />
+						)}
+					</button>
+					{helpPanelOpen && (
+						<div className="mt-2 rounded-lg border border-gray-200 bg-slate-50 px-4 py-3 text-sm text-gray-700 leading-relaxed">
+							<p className="font-medium text-gray-900 mb-2">이 페이지에서 할 수 있는 작업</p>
+							<ul className="list-disc pl-5 space-y-1.5">
+								<li>
+									<span className="font-medium text-gray-800">검색·필터</span>: 위 입력란(인플루언서ID, 수령인, 운송장)과 상태·생성일·검색어로 목록을 좁힙니다. 조건은 URL에 반영됩니다.
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">선택 방식</span>
+									<ul className="list-[circle] pl-5 mt-1 space-y-0.5 text-gray-600">
+										<li>
+											<strong className="font-medium text-gray-800">인플루언서(송장 없음 묶음)</strong>: 송장이 없는 행은 같은 인플루언서 ID끼리 한꺼번에 선택·해제됩니다. 이미 송장이 있는 행은 항상 한 행씩만 선택됩니다.
+										</li>
+										<li>
+											<strong className="font-medium text-gray-800">협찬상품 단위</strong>: 체크박스가 행(협찬상품) 하나씩만 동작합니다.
+										</li>
+									</ul>
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">상태 변경</span>: 선택한 협찬상품(행)들의 배송 상태를 일괄 변경합니다.
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">Tracxlogis 주문 생성</span>:{' '}
+									<strong className="text-gray-900">동일 인플루언서</strong>의 협찬상품만 함께 선택할 수 있습니다. 여러 판매자 상품이 섞여 있어도{' '}
+									<strong className="text-gray-900">동일 배송지면 한 번의 송장</strong>으로 생성됩니다(배송지가 다르면 송장이 나뉩니다).
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">Tracxlogis 주문 생성(판매자별)</span>:{' '}
+									<strong className="text-gray-900">같은 판매자</strong>의 협찬상품만 선택해야 합니다. 해당 판매자 계정 기준으로 송장이 발급됩니다.
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">전체선택 / 전체선택 해제</span>: 현재 페이지에 로드된 행만 대상입니다.
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">주문 삭제</span>: 배송 ID(헤더) <strong className="text-gray-900">한 건만</strong> 선택했을 때 해당 배송 건을 삭제합니다.
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">주문 수정</span>: 배송 <strong className="text-gray-900">한 건</strong>만 선택한 뒤 수령인·주소·연락처를 수정합니다.
+								</li>
+								<li>
+									<span className="font-medium text-gray-800">엑셀 아이콘</span>: 현재 검색·필터 조건에 맞는 목록을 스프레드시트로 받습니다.
+								</li>
+							</ul>
+						</div>
+					)}
+				</div>
 				<div className="mb-6">
 					<div className="flex items-center px-3 py-2 border border-gray-300 rounded-md bg-white shadow-sm gap-3">
 						<Search className="w-4 h-4 text-gray-400" />
