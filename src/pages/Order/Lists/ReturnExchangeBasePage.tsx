@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { getOrderActionReasonLabel, getOrderActionStatusLabel } from 'common/labels';
 import Card from 'components/Card';
 import Button from 'components/Form/Button';

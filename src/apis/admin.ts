@@ -1,10 +1,10 @@
-import authClient, { logoutApi } from "./auth";
-import { ProductStatusEnum } from "common/enums";
-import { LOGIN_PATH } from "common/constant";
+import authClient, { logoutApi } from './axios/auth';
+import { ProductStatusEnum } from 'common/enums';
+import { LOGIN_PATH } from 'common/constant';
 
 export const logoutAndMoveToLoginPage = () => {
 	const originPath = window.location.pathname;
-	localStorage.setItem("logoutFrom", originPath);
+	localStorage.setItem('logoutFrom', originPath);
 	logoutApi().then(() => {
 		window.location.replace(LOGIN_PATH);
 	});
@@ -17,7 +17,7 @@ export namespace AdminClient {
 			const sellerInfos = ret.data.data.items;
 			return sellerInfos;
 		} catch (e) {
-			console.log("[Admin Apis] sellerInfos Error", e);
+			console.log('[Admin Apis] sellerInfos Error', e);
 		}
 	};
 
@@ -27,15 +27,15 @@ export namespace AdminClient {
 			const infos = ret.data.data.items;
 			return infos;
 		} catch (e) {
-			console.log("[Admin Apis] sellerInfos Error", e);
+			console.log('[Admin Apis] sellerInfos Error', e);
 		}
 	};
 
-	export const downloadXlsx = async (url, params, fileName = "download.xlsx") => {
-		const ret = await authClient.get(url, { params, responseType: "blob" });
-		const blob = new Blob([ret.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+	export const downloadXlsx = async (url, params, fileName = 'download.xlsx') => {
+		const ret = await authClient.get(url, { params, responseType: 'blob' });
+		const blob = new Blob([ret.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 		const downloadUrl = window.URL.createObjectURL(blob);
-		const link = document.createElement("a");
+		const link = document.createElement('a');
 		link.href = downloadUrl;
 		link.download = fileName; // 다운로드할 파일 이름 설정
 		document.body.appendChild(link);
@@ -50,7 +50,7 @@ export namespace AdminClient {
 			const infos = ret.data.data.items;
 			return infos;
 		} catch (error) {
-			console.error("활성화 상태 변경 실패:", error);
+			console.error('활성화 상태 변경 실패:', error);
 		}
 	};
 
@@ -60,7 +60,7 @@ export namespace AdminClient {
 			const infos = ret.data.data.items;
 			return infos;
 		} catch (error) {
-			console.error("품절 상태 변경 실패:", error);
+			console.error('품절 상태 변경 실패:', error);
 		}
 	};
 
@@ -70,7 +70,7 @@ export namespace AdminClient {
 			const infos = ret.data.data.items;
 			return infos;
 		} catch (error) {
-			console.error("품절 상태 변경 실패:", error);
+			console.error('품절 상태 변경 실패:', error);
 		}
 	};
 }

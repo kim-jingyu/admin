@@ -1,5 +1,5 @@
 import { AdminClient } from 'apis/admin';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import Card from 'components/Card';
 import Select from 'components/Form/Select';
 import PagingTable from 'components/Table/Paging';

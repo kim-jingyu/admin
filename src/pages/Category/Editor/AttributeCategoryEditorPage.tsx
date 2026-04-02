@@ -4,7 +4,7 @@ import PageTitle from '../../../components/Title/Page';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
-import authClient from '../../../apis/auth';
+import authClient from '../../../apis/axios/auth';
 import { CheckCircle2, Hash, MinusCircle, Save, Tag, X } from 'lucide-react';
 
 interface AttributeValueItem {

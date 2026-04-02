@@ -1,4 +1,4 @@
-import authClient from './auth';
+import authClient from './axios/auth';
 import { CreateInfluencerPreSaleProduct, UpdateInfluencerPreSaleProductDto } from './interface/influencer';
 
 interface offsetParams {

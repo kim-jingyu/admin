@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import Card from 'components/Card';
 import PagingTable from 'components/Table/Paging';
 import { voidPagingTableData } from 'components/Table/Paging/helper';

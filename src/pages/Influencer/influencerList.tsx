@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import Card from 'components/Card';
 import IconButton from 'components/Form/Button/Icon';
 import PagingTable from 'components/Table/Paging';

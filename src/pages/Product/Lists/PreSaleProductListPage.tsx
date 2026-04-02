@@ -8,7 +8,7 @@ import { influencerListColumns } from '../../Influencer/config';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import _, { isEmpty, isEqual, isNil } from 'lodash';
 import PagingTable from '../../../components/Table/Paging';
-import authClient from '../../../apis/auth';
+import authClient from '../../../apis/axios/auth';
 import { toast } from 'react-toastify';
 import { YearMonthPicker } from '../../../utils/components/YearMonth';
 import { formatYearMonth } from '../../../utils/date';

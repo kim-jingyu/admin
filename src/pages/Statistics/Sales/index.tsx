@@ -1,21 +1,21 @@
-import React, { useEffect, useState } from "react";
-import MonthWithStep from "components/Form/Datepicker/MonthWithStep";
-import Select, { SelectItem } from "components/Form/Select";
-import SimpleTable from "components/Table/Simple";
-import PageTitle from "components/Title/Page";
-import Calendar from "react-calendar";
-import moment from "moment-timezone";
-import numeral from "numeral";
-import _ from "lodash";
-import "./calendar.scss";
-import authClient from "apis/auth";
-import { toast } from "react-toastify";
-import { SellerSearchSelect } from "components/Search/seller-search";
+import React, { useEffect, useState } from 'react';
+import MonthWithStep from 'components/Form/Datepicker/MonthWithStep';
+import Select, { SelectItem } from 'components/Form/Select';
+import SimpleTable from 'components/Table/Simple';
+import PageTitle from 'components/Title/Page';
+import Calendar from 'react-calendar';
+import moment from 'moment-timezone';
+import numeral from 'numeral';
+import _ from 'lodash';
+import './calendar.scss';
+import authClient from 'apis/axios/auth';
+import { toast } from 'react-toastify';
+import { SellerSearchSelect } from 'components/Search/seller-search';
 
 export const SalesPage = () => {
 	const [sellerItems, setSellerItems] = useState<SelectItem[]>([]);
 	const [selectedSellerItem, setSelectedSellerItem] = useState<SelectItem | null>(null);
-	const [selectedMonth, setSelectedMonth] = useState(moment().startOf("month").format("YYYY-MM-DD"));
+	const [selectedMonth, setSelectedMonth] = useState(moment().startOf('month').format('YYYY-MM-DD'));
 	const [tableData, setTableData] = useState<any[]>([]);
 	const [summaryTableData, setSummaryTableData] = useState<any[]>([]);
 
@@ -30,7 +30,7 @@ export const SalesPage = () => {
 
 	const getOrderItemsBySeller = async () => {
 		try {
-			const response = await authClient.get("/order-items/statistics/sales");
+			const response = await authClient.get('/order-items/statistics/sales');
 			const temp: SelectItem[] = response.data.data.map((e: any) => ({
 				sellerId: e.sellerId,
 				name: e.sellerName,
@@ -41,7 +41,7 @@ export const SalesPage = () => {
 				setSelectedSellerItem(temp[0]);
 			}
 		} catch (error) {
-			toast.error("통계 데이터 가져오기에 실패했습니다.");
+			toast.error('통계 데이터 가져오기에 실패했습니다.');
 		}
 	};
 
@@ -56,7 +56,7 @@ export const SalesPage = () => {
 		// 일별 집계
 		const dailyMap: { [date: string]: any } = {};
 		for (let i = 1; i <= daysInMonth; i++) {
-			const date = moment(selectedMonth).date(i).format("YYYY-MM-DD");
+			const date = moment(selectedMonth).date(i).format('YYYY-MM-DD');
 			dailyMap[date] = {
 				purchase_at: date,
 				daily_total_purchase: 0,
@@ -67,7 +67,7 @@ export const SalesPage = () => {
 		}
 
 		orderItems.forEach((item: any) => {
-			const date = moment(item.paidDate).format("YYYY-MM-DD");
+			const date = moment(item.paidDate).format('YYYY-MM-DD');
 			if (dailyMap[date]) {
 				dailyMap[date].daily_total_purchase += item.paidAmount || 0;
 				dailyMap[date].daily_total_refund += item.refundAmount || 0;
@@ -82,23 +82,23 @@ export const SalesPage = () => {
 
 		setSummaryTableData([
 			{
-				daily_total_purchase: _.sumBy(dailyArr, "daily_total_purchase"),
-				daily_total_refund: _.sumBy(dailyArr, "daily_total_refund"),
-				daily_total_used_point: _.sumBy(dailyArr, "daily_total_used_point"),
-				daily_total_earned_point: _.sumBy(dailyArr, "daily_total_earned_point"),
+				daily_total_purchase: _.sumBy(dailyArr, 'daily_total_purchase'),
+				daily_total_refund: _.sumBy(dailyArr, 'daily_total_refund'),
+				daily_total_used_point: _.sumBy(dailyArr, 'daily_total_used_point'),
+				daily_total_earned_point: _.sumBy(dailyArr, 'daily_total_earned_point'),
 			},
 		]);
 	};
 
 	const summaryColumns = [
-		{ field: "daily_total_purchase", label: "구매금액", visible: true, render: (value) => numeral(value).format("0,0") },
-		{ field: "daily_total_refund", label: "환불금액", visible: true, render: (value) => numeral(value).format("0,0") },
-		{ field: "daily_total_used_point", label: "사용포인트", visible: true, render: (value) => numeral(value).format("0,0") },
-		{ field: "daily_total_earned_point", label: "적립포인트", visible: true, render: (value) => numeral(value).format("0,0") },
+		{ field: 'daily_total_purchase', label: '구매금액', visible: true, render: (value) => numeral(value).format('0,0') },
+		{ field: 'daily_total_refund', label: '환불금액', visible: true, render: (value) => numeral(value).format('0,0') },
+		{ field: 'daily_total_used_point', label: '사용포인트', visible: true, render: (value) => numeral(value).format('0,0') },
+		{ field: 'daily_total_earned_point', label: '적립포인트', visible: true, render: (value) => numeral(value).format('0,0') },
 	];
 
 	const dailyColumns = [
-		{ field: "purchase_at", label: "구매일", visible: true, render: (value) => moment(value).format("YYYY-MM-DD") },
+		{ field: 'purchase_at', label: '구매일', visible: true, render: (value) => moment(value).format('YYYY-MM-DD') },
 		...summaryColumns,
 	];
 
@@ -123,11 +123,14 @@ export const SalesPage = () => {
 					/>
 				</div>
 				<div className="z-40 m-6">
-					<MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf("month").format("YYYY-MM-DD"))} />
+					<MonthWithStep onDtChanged={(dt: Date) => setSelectedMonth(moment(dt).startOf('month').format('YYYY-MM-DD'))} />
 				</div>
 			</div>
 			<h1 className="text-sm font-semibold">월 합계</h1>
-			<SimpleTable data={summaryTableData} columns={summaryColumns} />
+			<SimpleTable
+				data={summaryTableData}
+				columns={summaryColumns}
+			/>
 			<h1 className="text-sm font-semibold">구매금액 현황</h1>
 			<Calendar
 				activeStartDate={new Date(selectedMonth)}
@@ -138,17 +141,20 @@ export const SalesPage = () => {
 						return null;
 					}
 					const found = tableData.find((data) => {
-						return moment(data.purchase_at).isSame(date, "day");
+						return moment(data.purchase_at).isSame(date, 'day');
 					});
 					return (
 						<div>
-							<div className="text-[9px] sm:text-sm">{numeral(found?.daily_total_purchase).format("0,0") ?? 0}</div>
+							<div className="text-[9px] sm:text-sm">{numeral(found?.daily_total_purchase).format('0,0') ?? 0}</div>
 						</div>
 					);
 				}}
 			/>
 			<h1 className="text-sm font-semibold mt-2">일별 상세 데이터</h1>
-			<SimpleTable data={tableData} columns={dailyColumns} />
+			<SimpleTable
+				data={tableData}
+				columns={dailyColumns}
+			/>
 		</div>
 	);
 };
