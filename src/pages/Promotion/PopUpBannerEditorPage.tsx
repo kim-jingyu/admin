@@ -63,8 +63,7 @@ const PopUpBannerEditorPage = () => {
 				buttonText: data.button.text,
 				buttonLink: data.button.link,
 				activeStatus: data.activeStatus,
-				// input(datetime-local)에 넣기 위해 ISO -> 로컬 value로 변환
-				startDate: data.startDate ? toDatetimeLocalValue(data.startDate) : toDatetimeLocalValue(new Date().toISOString()),
+				startDate: toDatetimeLocalValue(data.startDate),
 				endDate: data.endDate ? toDatetimeLocalValue(data.endDate) : null,
 				type: data.type,
 			});
