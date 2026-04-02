@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
 import authClient from 'apis/axios/auth';
 import PagingTable from 'components/Table/Paging';
-import _, { isEmpty, isEqual, isNil } from 'lodash';
 import _, { isEmpty, isEqual, isNil } from 'lodash';
 import Button from 'components/Form/Button';
 import { randomString } from 'utils/math';
@@ -31,12 +29,6 @@ import { getInfluencerShipmentStatusLabel, getOrderItemStatusLabel } from '../..
 import { STORE_DOMAIN } from '../../common/config';
 
 interface FilterOption {
-	placeholder?: string;
-	label: string;
-	field: string;
-	items?: Array<{ name: string; value: any }>;
-	type?: string;
-	fetchItems?: () => Promise<Array<{ name: string; value: any }>>;
 	placeholder?: string;
 	label: string;
 	field: string;
@@ -111,31 +103,6 @@ const InfluencerSponsorshipProductList = () => {
 					searchAtEnd: dateRange[1],
 				}),
 		};
-	useEffect(() => {
-		const params = {
-			...(searchText && { searchText }),
-			...Object.fromEntries(
-				Object.entries(filterSelections)
-					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== '')
-					.map(([field, value]) => [field, value.selected.value]),
-			),
-			...(dateRange &&
-				dateRangeField && {
-					searchAtField: dateRangeField,
-					searchAtStart: dateRange[0],
-					searchAtEnd: dateRange[1],
-				}),
-		};
-
-		// Only update filterParams if it has changed
-		setFilterParams((prev) => {
-			if (!isEqual(prev, params)) {
-				updateUrlParams(params);
-				return params;
-			}
-			return prev;
-		});
-	}, [searchText, filterSelections, dateRange, dateRangeField]);
 		// Only update filterParams if it has changed
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
@@ -156,9 +123,6 @@ const InfluencerSponsorshipProductList = () => {
 	const updateUrlParams = useCallback(
 		(params: Record<string, any>) => {
 			const newSearchParams = new URLSearchParams();
-	const updateUrlParams = useCallback(
-		(params: Record<string, any>) => {
-			const newSearchParams = new URLSearchParams();
 
 			// 검색 텍스트
 			if (params.searchText) {
@@ -175,17 +139,7 @@ const InfluencerSponsorshipProductList = () => {
 					newSearchParams.set(key, String(value));
 				}
 			});
-			// 필터 파라미터들
-			Object.entries(params).forEach(([key, value]) => {
-				if (key !== 'searchText' && value !== null && value !== undefined && value !== '') {
-					newSearchParams.set(key, String(value));
-				}
-			});
 
-			setSearchParams(newSearchParams);
-		},
-		[setSearchParams],
-	);
 			setSearchParams(newSearchParams);
 		},
 		[setSearchParams],
@@ -302,9 +256,7 @@ const InfluencerSponsorshipProductList = () => {
 							border="1px solid #cccccc"
 							delayShow={150}
 						>
-							<div className="max-w-sm break-words whitespace-pre-wrap text-left text-sm leading-relaxed">
-								{text}
-							</div>
+							<div className="max-w-sm break-words whitespace-pre-wrap text-left text-sm leading-relaxed">{text}</div>
 						</Tooltip>
 					</>
 				);
@@ -363,13 +315,6 @@ const InfluencerSponsorshipProductList = () => {
 		[],
 	);
 
-	const rangePickerOptions = useMemo(
-		() => [
-			{ label: '모든 날짜', field: '' },
-			{ label: '주문일', field: 'created_at' },
-		],
-		[],
-	);
 	const rangePickerOptions = useMemo(
 		() => [
 			{ label: '모든 날짜', field: '' },
@@ -625,27 +570,9 @@ const InfluencerSponsorshipProductList = () => {
 		// }
 		return `/order-items/delivery/excel?${params.toString()}`;
 	}, []);
-	const downloadUrl = useMemo(() => {
-		const params = new URLSearchParams();
-		// if (downloadShippingCompanyType) {
-		//     params.set("shippingCompanyType", downloadShippingCompanyType);
-		// }
-		return `/order-items/delivery/excel?${params.toString()}`;
-	}, []);
 
 	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
-	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
 
-	const handleFilterChange = useCallback(
-		(field: string) => (item: any) => {
-			setFilterSelections((prev) => {
-				const newSelections = { ...prev };
-				newSelections[field] = { ...newSelections[field], selected: item };
-				return newSelections;
-			});
-		},
-		[],
-	);
 	const handleFilterChange = useCallback(
 		(field: string) => (item: any) => {
 			setFilterSelections((prev) => {
@@ -666,32 +593,12 @@ const InfluencerSponsorshipProductList = () => {
 		});
 		return result;
 	}, [filters]);
-	const memoizedFilterItems = useMemo(() => {
-		const result: Record<string, Array<{ name: string; value: any }>> = {};
-		filters.forEach((filter) => {
-			if (filter.items) {
-				result[filter.field] = filter.items;
-			}
-		});
-		return result;
-	}, [filters]);
 
 	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
 		if (range.some((date) => isNil(date))) return;
 		setDateRange([moment(range[0]).format('YYYY-MM-DD'), moment(range[1]).format('YYYY-MM-DD')]);
 	}, []);
-	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
-		if (range.some((date) => isNil(date))) return;
-		setDateRange([moment(range[0]).format('YYYY-MM-DD'), moment(range[1]).format('YYYY-MM-DD')]);
-	}, []);
 
-	const handleDateRangeFieldChange = useCallback(
-		(option: string) => {
-			const field = stableRangePickerOptions.find((opt) => opt.label === option)?.field;
-			setDateRangeField(field || null);
-		},
-		[stableRangePickerOptions],
-	);
 	const handleDateRangeFieldChange = useCallback(
 		(option: string) => {
 			const field = stableRangePickerOptions.find((opt) => opt.label === option)?.field;
@@ -715,31 +622,7 @@ const InfluencerSponsorshipProductList = () => {
 					searchAtEnd: dateRange[1],
 				}),
 		};
-	const handleExcelDownload = useCallback(() => {
-		const params = {
-			...(searchText && { searchText }),
-			...Object.fromEntries(
-				Object.entries(filterSelections)
-					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== '')
-					.map(([field, value]) => [field, value.selected.value]),
-			),
-			...(dateRange &&
-				dateRangeField && {
-					searchAtField: dateRangeField,
-					searchAtStart: dateRange[0],
-					searchAtEnd: dateRange[1],
-				}),
-		};
 
-		const stringParams = Object.entries(params).reduce(
-			(acc, [key, value]) => ({
-				...acc,
-				[key]: String(value),
-			}),
-			{},
-		);
-		downloadXlsx('/shipping/influencer-shipments/excel', stringParams, 'influencer-shipments.xlsx');
-	}, [searchText, filterSelections, dateRange]);
 		const stringParams = Object.entries(params).reduce(
 			(acc, [key, value]) => ({
 				...acc,
@@ -777,35 +660,7 @@ const InfluencerSponsorshipProductList = () => {
 			alert('엑셀 파일 다운로드에 실패했습니다.');
 		}
 	};
-	const downloadXlsx = async (url, params, fileName = 'download.xlsx') => {
-		try {
-			const ret = await authClient.get(url, {
-				params,
-				timeout: 0,
-				responseType: 'blob',
-				headers: {
-					Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-				},
-			});
-			const contentType = ret.headers['content-type'];
-			const blob = new Blob([ret.data], {
-				type: contentType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-			});
-			const downloadUrl = window.URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			link.href = downloadUrl;
-			link.download = fileName;
-			document.body.appendChild(link);
-			link.click();
-			link.remove();
-			window.URL.revokeObjectURL(downloadUrl);
-		} catch (error) {
-			console.error('[downloadXlsx] error:', error);
-			alert('엑셀 파일 다운로드에 실패했습니다.');
-		}
-	};
 
-	return (
 	return (
 		<Card>
 			<div className="p-3">
@@ -819,9 +674,15 @@ const InfluencerSponsorshipProductList = () => {
 					>
 						<span>페이지 안내·버튼 설명 {helpPanelOpen ? '접기' : '펼치기'}</span>
 						{helpPanelOpen ? (
-							<ChevronUp className="h-4 w-4 shrink-0 text-gray-600" aria-hidden />
+							<ChevronUp
+								className="h-4 w-4 shrink-0 text-gray-600"
+								aria-hidden
+							/>
 						) : (
-							<ChevronDown className="h-4 w-4 shrink-0 text-gray-600" aria-hidden />
+							<ChevronDown
+								className="h-4 w-4 shrink-0 text-gray-600"
+								aria-hidden
+							/>
 						)}
 					</button>
 					{helpPanelOpen && (
@@ -829,16 +690,19 @@ const InfluencerSponsorshipProductList = () => {
 							<p className="font-medium text-gray-900 mb-2">이 페이지에서 할 수 있는 작업</p>
 							<ul className="list-disc pl-5 space-y-1.5">
 								<li>
-									<span className="font-medium text-gray-800">검색·필터</span>: 위 입력란(인플루언서ID, 수령인, 운송장)과 상태·생성일·검색어로 목록을 좁힙니다. 조건은 URL에 반영됩니다.
+									<span className="font-medium text-gray-800">검색·필터</span>: 위 입력란(인플루언서ID, 수령인, 운송장)과
+									상태·생성일·검색어로 목록을 좁힙니다. 조건은 URL에 반영됩니다.
 								</li>
 								<li>
 									<span className="font-medium text-gray-800">선택 방식</span>
 									<ul className="list-[circle] pl-5 mt-1 space-y-0.5 text-gray-600">
 										<li>
-											<strong className="font-medium text-gray-800">인플루언서(송장 없음 묶음)</strong>: 송장이 없는 행은 같은 인플루언서 ID끼리 한꺼번에 선택·해제됩니다. 이미 송장이 있는 행은 항상 한 행씩만 선택됩니다.
+											<strong className="font-medium text-gray-800">인플루언서(송장 없음 묶음)</strong>: 송장이 없는 행은 같은
+											인플루언서 ID끼리 한꺼번에 선택·해제됩니다. 이미 송장이 있는 행은 항상 한 행씩만 선택됩니다.
 										</li>
 										<li>
-											<strong className="font-medium text-gray-800">협찬상품 단위</strong>: 체크박스가 행(협찬상품) 하나씩만 동작합니다.
+											<strong className="font-medium text-gray-800">협찬상품 단위</strong>: 체크박스가 행(협찬상품) 하나씩만
+											동작합니다.
 										</li>
 									</ul>
 								</li>
@@ -847,24 +711,29 @@ const InfluencerSponsorshipProductList = () => {
 								</li>
 								<li>
 									<span className="font-medium text-gray-800">Tracxlogis 주문 생성</span>:{' '}
-									<strong className="text-gray-900">동일 인플루언서</strong>의 협찬상품만 함께 선택할 수 있습니다. 여러 판매자 상품이 섞여 있어도{' '}
-									<strong className="text-gray-900">동일 배송지면 한 번의 송장</strong>으로 생성됩니다(배송지가 다르면 송장이 나뉩니다).
+									<strong className="text-gray-900">동일 인플루언서</strong>의 협찬상품만 함께 선택할 수 있습니다. 여러 판매자
+									상품이 섞여 있어도 <strong className="text-gray-900">동일 배송지면 한 번의 송장</strong>으로 생성됩니다(배송지가
+									다르면 송장이 나뉩니다).
 								</li>
 								<li>
 									<span className="font-medium text-gray-800">Tracxlogis 주문 생성(판매자별)</span>:{' '}
-									<strong className="text-gray-900">같은 판매자</strong>의 협찬상품만 선택해야 합니다. 해당 판매자 계정 기준으로 송장이 발급됩니다.
+									<strong className="text-gray-900">같은 판매자</strong>의 협찬상품만 선택해야 합니다. 해당 판매자 계정 기준으로
+									송장이 발급됩니다.
 								</li>
 								<li>
 									<span className="font-medium text-gray-800">전체선택 / 전체선택 해제</span>: 현재 페이지에 로드된 행만 대상입니다.
 								</li>
 								<li>
-									<span className="font-medium text-gray-800">주문 삭제</span>: 배송 ID(헤더) <strong className="text-gray-900">한 건만</strong> 선택했을 때 해당 배송 건을 삭제합니다.
+									<span className="font-medium text-gray-800">주문 삭제</span>: 배송 ID(헤더){' '}
+									<strong className="text-gray-900">한 건만</strong> 선택했을 때 해당 배송 건을 삭제합니다.
 								</li>
 								<li>
-									<span className="font-medium text-gray-800">주문 수정</span>: 배송 <strong className="text-gray-900">한 건</strong>만 선택한 뒤 수령인·주소·연락처를 수정합니다.
+									<span className="font-medium text-gray-800">주문 수정</span>: 배송{' '}
+									<strong className="text-gray-900">한 건</strong>만 선택한 뒤 수령인·주소·연락처를 수정합니다.
 								</li>
 								<li>
-									<span className="font-medium text-gray-800">엑셀 아이콘</span>: 현재 검색·필터 조건에 맞는 목록을 스프레드시트로 받습니다.
+									<span className="font-medium text-gray-800">엑셀 아이콘</span>: 현재 검색·필터 조건에 맞는 목록을 스프레드시트로
+									받습니다.
 								</li>
 							</ul>
 						</div>
