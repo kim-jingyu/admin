@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { CDN_URL, SERVER_DOMAIN } from 'common/config';
 import { DEFAULT_LOCALE } from 'common/constant';
@@ -338,7 +338,7 @@ const ProductTranslation = () => {
 				locale: DEFAULT_LOCALE,
 				name: translatedFields.find((field) => field.key === 'name')?.translatedValue,
 				description: translatedFields.find((field) => field.key === 'description')?.translatedValue,
-				contents: quillEditor?.getContents()?.ops,
+				contents: getContentsForSave(quillEditor?.getContents()?.ops),
 				manufacturingOptions: translatedManufacturingOptions.map((option) => ({
 					manufacturingOptionId: option.manufacturingOptionId,
 					title: option.title,

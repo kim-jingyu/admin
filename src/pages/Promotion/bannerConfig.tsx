@@ -8,6 +8,18 @@ export const columns: Column[] = [
 		visible: true,
 	},
 	{
+		field: 'startDate',
+		label: '시작일',
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: 'endDate',
+		label: '종료일',
+		visible: true,
+		render: formatDateTime,
+	},
+	{
 		field: 'title',
 		label: '제목',
 		visible: true,
@@ -106,13 +118,13 @@ export const popUpBannerColumns: Column[] = [
 		align: 'center',
 	},
 	{
-		field: 'buttonText',
+		field: 'button.text',
 		label: '버튼텍스트',
 		visible: true,
 		align: 'center',
 	},
 	{
-		field: 'buttonLink',
+		field: 'button.link',
 		label: '버튼링크',
 		visible: true,
 		align: 'center',

@@ -1,5 +1,5 @@
 import { MinusCircleIcon } from '@heroicons/react/24/outline';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import Card from 'components/Card';
 import Button from 'components/Form/Button';
 import QuillEditorWithImageUploader from 'components/Form/Editor/Quill/WithImageUploader';

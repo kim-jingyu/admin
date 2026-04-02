@@ -1,10 +1,11 @@
-import authClient from 'apis/auth';
-import React, {useEffect, useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
-import {toast} from 'react-toastify';
-import {fileSizeCheck, uploadOptimizedImages} from '../../components/utils/fileUpload';
-import {NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH} from '../../constants/constant';
-import {getImageUrl} from "../../utils/image.util";
+import authClient from 'apis/axios/auth';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
+import { toDatetimeLocalValue } from '../../components/utils/date';
+import { getImageUrl } from '../../utils/image.util';
 
 const BannerEditorPage = () => {
 	const { bannerId } = useParams();
@@ -17,6 +18,8 @@ const BannerEditorPage = () => {
 		buttonText: '',
 		buttonLink: '',
 		isActive: true,
+		startDate: '',
+		endDate: '',
 	});
 
 	useEffect(() => {
@@ -25,7 +28,12 @@ const BannerEditorPage = () => {
 			authClient
 				.get(`/banners/${bannerId}`)
 				.then((res) => {
-					setBanner(res.data.data);
+					const data = res.data.data;
+					setBanner({
+						...data,
+						startDate: data.startDate ? toDatetimeLocalValue(data.startDate) : '',
+						endDate: data.endDate ? toDatetimeLocalValue(data.endDate) : '',
+					});
 				})
 				.catch((err) => console.error('배너 불러오기 실패:', err));
 		}
@@ -60,8 +68,18 @@ const BannerEditorPage = () => {
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
+		const trimOrUndef = (v: string) => (v.trim() !== '' ? v.trim() : undefined);
 		try {
-			await authClient.put(`/banners/${bannerId}`, banner);
+			await authClient.put(`/banners/${bannerId}`, {
+				title: banner.title.trim(),
+				description: banner.description.trim(),
+				imageUrl: trimOrUndef(banner.imageUrl ?? ''),
+				buttonText: trimOrUndef(banner.buttonText ?? ''),
+				buttonLink: trimOrUndef(banner.buttonLink ?? ''),
+				isActive: banner.isActive,
+				startDate: banner.startDate ? new Date(banner.startDate).toISOString() : null,
+				endDate: banner.endDate ? new Date(banner.endDate).toISOString() : null,
+			});
 			alert('배너가 성공적으로 수정되었습니다!');
 			navigate('/promotion/banner');
 		} catch (error) {
@@ -136,6 +154,42 @@ const BannerEditorPage = () => {
 						onChange={handleImageUpload}
 						className="w-full border-gray-300 rounded-lg shadow-sm mt-2"
 					/>
+				</div>
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+					<div className="flex flex-col gap-2">
+						<label
+							htmlFor="banner-edit-startDate"
+							className="text-gray-700 font-semibold"
+						>
+							배너 노출 시작일 <span className="font-normal text-gray-500 text-sm">(비우면 제한 없음)</span>
+						</label>
+						<input
+							type="datetime-local"
+							id="banner-edit-startDate"
+							name="startDate"
+							step={1}
+							value={banner.startDate}
+							onChange={handleChange}
+							className="w-full border-gray-300 rounded-lg shadow-sm px-3 py-2 focus:ring focus:ring-blue-300 focus:border-blue-500"
+						/>
+					</div>
+					<div className="flex flex-col gap-2">
+						<label
+							htmlFor="banner-edit-endDate"
+							className="text-gray-700 font-semibold"
+						>
+							배너 노출 종료일 <span className="font-normal text-gray-500 text-sm">(비우면 제한 없음)</span>
+						</label>
+						<input
+							type="datetime-local"
+							id="banner-edit-endDate"
+							name="endDate"
+							step={1}
+							value={banner.endDate}
+							onChange={handleChange}
+							className="w-full border-gray-300 rounded-lg shadow-sm px-3 py-2 focus:ring focus:ring-blue-300 focus:border-blue-500"
+						/>
+					</div>
 				</div>
 				<div className="flex items-center">
 					<input
