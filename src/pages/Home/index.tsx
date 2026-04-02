@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import authClient from '../../apis/auth';
+import authClient from '../../apis/axios/auth';
 import logo from 'assets/logo/logo-no-background.png';
 import StatCard from '../../components/Card/StatCard';
 import StatusGroupCard from '../../components/Card/StatusGroupCard';

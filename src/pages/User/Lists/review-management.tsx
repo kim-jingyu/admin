@@ -4,7 +4,7 @@ import PageTitle from '../../../components/Title/Page';
 import PagingTable from '../../../components/Table/Paging';
 import _ from 'lodash';
 import { voidPagingTableData } from '../../../components/Table/Paging/helper';
-import authClient from '../../../apis/auth';
+import authClient from '../../../apis/axios/auth';
 import { reviewColumns } from './config';
 import { toast } from 'react-toastify';
 import { URI } from '../../../common/path';

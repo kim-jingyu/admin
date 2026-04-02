@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import Card from '../../components/Card';
 import PageTitle from '../../components/Title/Page';
 import PagingTable from '../../components/Table/Paging';
-import authClient from '../../apis/auth';
+import authClient from '../../apis/axios/auth';
 import { voidPagingTableData } from '../../components/Table/Paging/helper';
 import { AxiosError } from 'axios';
 import _ from 'lodash';

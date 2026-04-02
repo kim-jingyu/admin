@@ -1,28 +1,27 @@
-import authClient from "apis/auth";
-import Card from "components/Card";
-import PagingTable from "components/Table/Paging";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import PageTitle from "components/Title/Page";
-import _ from "lodash";
-import React, { useMemo, useState } from "react";
-import { toast } from "react-toastify";
-import { columns } from "./couponConfig";
-import { MinusIcon, PencilIcon, PlusIcon } from "@heroicons/react/20/solid";
-import Button from "components/Form/Button";
-import Modal from "components/Modal";
-import CouponModal from "./components/couponModal";
+import authClient from 'apis/axios/auth';
+import Card from 'components/Card';
+import PagingTable from 'components/Table/Paging';
+import { voidPagingTableData } from 'components/Table/Paging/helper';
+import PageTitle from 'components/Title/Page';
+import _ from 'lodash';
+import React, { useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
+import { columns } from './couponConfig';
+import { MinusIcon, PencilIcon, PlusIcon } from '@heroicons/react/20/solid';
+import Button from 'components/Form/Button';
+import Modal from 'components/Modal';
+import CouponModal from './components/couponModal';
 
 const CouponListPage = () => {
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [selectedCoupon, setSelectedCoupon] = useState(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [selectedCouponData, setSelectedCouponData] = useState(null);
-	const [mode, setMode] = useState<"create" | "edit">("create");
+	const [mode, setMode] = useState<'create' | 'edit'>('create');
 	const [deleteCouponPrompt, setDeleteCouponPrompt] = useState(false);
 	const [inputValue, setInputValue] = useState('');
 
 	const fetchData = async (page: number = 1, limit: number) => {
-
 		try {
 			const params = {
 				page,
@@ -36,20 +35,20 @@ const CouponListPage = () => {
 				total: ret.data.data.total,
 			};
 		} catch (e) {
-			console.error("[fetchData] error", e);
+			console.error('[fetchData] error', e);
 			return voidPagingTableData;
 		}
 	};
 
 	const handleOpenCreateModal = () => {
-		setMode("create");
+		setMode('create');
 		setSelectedCouponData(null);
 		setIsModalOpen(true);
 	};
 
 	const handleOpenEditModal = () => {
 		if (!selectedCouponData) return;
-		setMode("edit");
+		setMode('edit');
 		setIsModalOpen(true);
 	};
 	/*
@@ -119,12 +118,12 @@ const CouponListPage = () => {
 			//				return;
 			//			}
 			const ret = await authClient.post(`/coupons`, formattedData);
-			toast.success("쿠폰이 성공적으로 저장되었습니다");
+			toast.success('쿠폰이 성공적으로 저장되었습니다');
 			setRefreshKey(_.uniqueId());
 			return true;
 		} catch (e) {
-			console.error("[onCreate] error", e);
-			toast.error("쿠폰 저장에 실패했습니다");
+			console.error('[onCreate] error', e);
+			toast.error('쿠폰 저장에 실패했습니다');
 			return false;
 		}
 	};
@@ -132,7 +131,7 @@ const CouponListPage = () => {
 	const onEdit = async (data) => {
 		try {
 			if (_.isNil(data.couponId)) {
-				throw new Error("couponId is required");
+				throw new Error('couponId is required');
 			}
 			const formattedData = {
 				...data,
@@ -146,12 +145,12 @@ const CouponListPage = () => {
 			// if (!isValidData(formattedData)) {
 			// 	return;
 			// }
-			const ret = await authClient.put(`/coupons/${data.couponId}`, _.omit(formattedData, ["couponId"]));
-			toast.success("쿠폰이 성공적으로 수정되었습니다");
+			const ret = await authClient.put(`/coupons/${data.couponId}`, _.omit(formattedData, ['couponId']));
+			toast.success('쿠폰이 성공적으로 수정되었습니다');
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
-			console.error("[onEdit] error", e);
-			toast.error("쿠폰 수정에 실패했습니다");
+			console.error('[onEdit] error', e);
+			toast.error('쿠폰 수정에 실패했습니다');
 		}
 		return true;
 	};
@@ -167,18 +166,18 @@ const CouponListPage = () => {
 		}
 		try {
 			const ret = await authClient.delete(`/coupons/${selectedCoupon}`);
-			toast.success("쿠폰이 성공적으로 삭제되었습니다");
+			toast.success('쿠폰이 성공적으로 삭제되었습니다');
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
 			if (e.status === 409) {
 				return toast.warning(e.response.data.message);
 			}
-			toast.error("쿠폰 삭제에 실패했습니다");
+			toast.error('쿠폰 삭제에 실패했습니다');
 		} finally {
 			setDeleteCouponPrompt(false);
 			setInputValue('');
 		}
-	}
+	};
 
 	const handleCancel = () => {
 		setDeleteCouponPrompt(false);
@@ -188,10 +187,10 @@ const CouponListPage = () => {
 	const columnsWithCheckbox = useMemo(
 		() => [
 			{
-				field: "__radio__",
-				label: "",
+				field: '__radio__',
+				label: '',
 				visible: true,
-				width: "40",
+				width: '40',
 				render: (value: any, field: string, row: any) => (
 					<label className="flex items-center justify-center cursor-pointer">
 						<input
@@ -206,7 +205,7 @@ const CouponListPage = () => {
 						/>
 						<div
 							className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all
-              ${selectedCoupon === row.couponId ? "border-blue-500 bg-blue-100" : "border-gray-300 hover:border-blue-300"}`}
+              ${selectedCoupon === row.couponId ? 'border-blue-500 bg-blue-100' : 'border-gray-300 hover:border-blue-300'}`}
 						>
 							{selectedCoupon === row.couponId && <div className="w-2.5 h-2.5 bg-blue-500 rounded-full"></div>}
 						</div>
@@ -262,20 +261,26 @@ const CouponListPage = () => {
 						<MinusIcon className="h-5 w-5" />
 					</Button>
 				</div>
-				<PagingTable refreshKey={refreshKey} fetchData={fetchData} columns={columnsWithCheckbox} windowSize={20} />
+				<PagingTable
+					refreshKey={refreshKey}
+					fetchData={fetchData}
+					columns={columnsWithCheckbox}
+					windowSize={20}
+				/>
 				<CouponModal
 					isOpen={isModalOpen}
 					onClose={handleCloseModal}
-					onSubmit={mode === "create" ? onCreate : onEdit}
-					initialData={mode === "edit" ? selectedCouponData : undefined}
+					onSubmit={mode === 'create' ? onCreate : onEdit}
+					initialData={mode === 'edit' ? selectedCouponData : undefined}
 				/>
 			</div>
 			{deleteCouponPrompt && (
-				<Modal title="삭제 확인" onClose={() => setDeleteCouponPrompt(false)}>
+				<Modal
+					title="삭제 확인"
+					onClose={() => setDeleteCouponPrompt(false)}
+				>
 					<div className="p-4 space-y-4">
-						<p className="mb-4">
-							삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
-						</p>
+						<p className="mb-4">삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.</p>
 						<input
 							type="text"
 							value={inputValue}
@@ -284,15 +289,18 @@ const CouponListPage = () => {
 							className="w-full border p-2 mb-4 rounded"
 						/>
 						<div className="flex justify-end gap-2">
-						<button onClick={handleCancel} className="px-4 py-2 border rounded">
-							취소
-						</button>
-						<button
-							onClick={deleteInfluencer}
-							className="px-4 py-2 bg-red-500 text-white rounded"
-						>
-							삭제
-						</button>
+							<button
+								onClick={handleCancel}
+								className="px-4 py-2 border rounded"
+							>
+								취소
+							</button>
+							<button
+								onClick={deleteInfluencer}
+								className="px-4 py-2 bg-red-500 text-white rounded"
+							>
+								삭제
+							</button>
 						</div>
 					</div>
 				</Modal>
