@@ -4,6 +4,10 @@ import { CreateInfluencerPreSaleProduct, UpdateInfluencerPreSaleProductDto } fro
 interface offsetParams {
 	page: number;
 	limit: number;
+	influencerId?: string;
+	influencerName?: string;
+	influencerPreSaleProductId?: string;
+	productName?: string;
 }
 
 export const getInfluencerPreSaleProductList = async (params: offsetParams) => {
