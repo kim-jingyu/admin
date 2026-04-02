@@ -7,6 +7,7 @@ import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
 import { getImageUrl } from '../../utils/image.util';
+import { toDatetimeLocalValue } from '../../components/utils/date';
 
 enum ActiveStatus {
 	ACTIVE = 'ACTIVE',
@@ -62,8 +63,8 @@ const PopUpBannerEditorPage = () => {
 				buttonText: data.button.text,
 				buttonLink: data.button.link,
 				activeStatus: data.activeStatus,
-				startDate: data.startDate,
-				endDate: data.endDate,
+				startDate: toDatetimeLocalValue(data.startDate),
+				endDate: data.endDate ? toDatetimeLocalValue(data.endDate) : null,
 				type: data.type,
 			});
 		} catch (e) {
@@ -79,7 +80,13 @@ const PopUpBannerEditorPage = () => {
 
 	const updateBanner = async () => {
 		try {
-			const response = await authClient.patch(`/pop-up-banners/${popUpBannerId}`, formState);
+			// startDate는 절대 null로 보내지 않도록 ISO로 변환
+			const payload = {
+				...formState,
+				startDate: new Date(formState.startDate).toISOString(),
+				endDate: formState.endDate ? new Date(formState.endDate).toISOString() : null,
+			};
+			const response = await authClient.patch(`/pop-up-banners/${popUpBannerId}`, payload);
 			if (response.status === HttpStatusCode.Ok) {
 				toast.success('팝업 배너 수정에 성공했습니다.');
 				navigate(-1);
@@ -91,7 +98,13 @@ const PopUpBannerEditorPage = () => {
 
 	const createBanner = async () => {
 		try {
-			const response = await authClient.post('/pop-up-banners', formState);
+			// startDate는 절대 null로 보내지 않도록 ISO로 변환
+			const payload = {
+				...formState,
+				startDate: new Date(formState.startDate).toISOString(),
+				endDate: formState.endDate ? new Date(formState.endDate).toISOString() : null,
+			};
+			const response = await authClient.post('/pop-up-banners', payload);
 			if (response.status === HttpStatusCode.Created) {
 				toast.success('팝업 배너 등록에 성공했습니다.');
 				navigate(-1);
@@ -118,6 +131,14 @@ const PopUpBannerEditorPage = () => {
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
+		if (!formState.startDate?.trim()) {
+			toast.error('팝업 노출 시작일은 필수입니다.');
+			return;
+		}
+		if (Number.isNaN(new Date(formState.startDate).getTime())) {
+			toast.error('팝업 노출 시작일 형식이 올바르지 않습니다.');
+			return;
+		}
 		if (isEditMode) {
 			await updateBanner();
 		} else {

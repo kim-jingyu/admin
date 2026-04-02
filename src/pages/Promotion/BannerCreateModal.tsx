@@ -77,6 +77,14 @@ const BannerCreateModal = ({ open, onClose, onCreated }: Props) => {
 			toast.error('제목과 설명은 필수입니다.');
 			return;
 		}
+		if (!form.startDate?.trim()) {
+			toast.error('배너 노출 시작일은 필수입니다.');
+			return;
+		}
+		if (Number.isNaN(new Date(form.startDate).getTime())) {
+			toast.error('배너 노출 시작일 형식이 올바르지 않습니다.');
+			return;
+		}
 		setSaving(true);
 		try {
 			const trimOrUndef = (v: string) => (v.trim() !== '' ? v.trim() : undefined);
@@ -87,7 +95,7 @@ const BannerCreateModal = ({ open, onClose, onCreated }: Props) => {
 				buttonText: trimOrUndef(form.buttonText),
 				buttonLink: trimOrUndef(form.buttonLink),
 				isActive: form.isActive,
-				startDate: form.startDate ? new Date(form.startDate).toISOString() : null,
+				startDate: new Date(form.startDate).toISOString(),
 				endDate: form.endDate ? new Date(form.endDate).toISOString() : null,
 			});
 			toast.success('배너가 성공적으로 저장되었습니다');
@@ -179,7 +187,7 @@ const BannerCreateModal = ({ open, onClose, onCreated }: Props) => {
 							htmlFor="banner-create-startDate"
 							className="text-sm font-semibold text-gray-700"
 						>
-							배너 노출 시작일 <span className="font-normal text-gray-500">(비우면 제한 없음)</span>
+							배너 노출 시작일 <span className="font-normal text-gray-500">*</span>
 						</label>
 						<div className="flex items-center gap-2">
 							<input
@@ -189,6 +197,7 @@ const BannerCreateModal = ({ open, onClose, onCreated }: Props) => {
 								step={1}
 								value={form.startDate}
 								onChange={handleChange}
+								required
 								className="flex-1 rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
 							/>
 						</div>
