@@ -1,17 +1,17 @@
-import authClient from "apis/auth";
-import { commonClient } from "apis/common";
-import Card from "components/Card";
-import { URI } from "common/path";
-import _ from "lodash";
-import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { toast } from "react-toastify";
-import { isEmptyOps } from "utils/helper";
-import ShortFieldViewer from "../../../share/Editor/shortFieldViewer";
-import ShortWriteForm from "../../../share/Editor/shortWriteForm";
-import Button from "components/Form/Button";
-import { DEFAULT_LOCALE } from "common/constant";
-import LongWriteForm from "share/Editor/longWriteForm";
+import authClient from 'apis/axios/auth';
+import { commonClient } from 'apis/common';
+import Card from 'components/Card';
+import { URI } from 'common/path';
+import _ from 'lodash';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { isEmptyOps } from 'utils/helper';
+import ShortFieldViewer from '../../../share/Editor/shortFieldViewer';
+import ShortWriteForm from '../../../share/Editor/shortWriteForm';
+import Button from 'components/Form/Button';
+import { DEFAULT_LOCALE } from 'common/constant';
+import LongWriteForm from 'share/Editor/longWriteForm';
 
 const SellerTranslation = () => {
 	const { sellerId } = useParams();
@@ -42,41 +42,41 @@ const SellerTranslation = () => {
 			return;
 		}
 		const formData = {};
-		formData["name"] = sellerInfo.name;
-		formData["description"] = sellerInfo.description;
+		formData['name'] = sellerInfo.name;
+		formData['description'] = sellerInfo.description;
 
 		setInitialFormData(formData);
 
 		const { name, description, translatedName, translatedDescription } = sellerInfo;
 		setTranslatedFields([
-			{ key: "name", translatedValue: translatedName },
-			{ key: "description", translatedValue: translatedDescription },
+			{ key: 'name', translatedValue: translatedName },
+			{ key: 'description', translatedValue: translatedDescription },
 		]);
 	}, [sellerInfo]);
 
 	useEffect(() => {
-		console.log("Updated translatedFields:", translatedFields);
+		console.log('Updated translatedFields:', translatedFields);
 	}, [translatedFields]);
 
 	const onSave = async () => {
-		if (!translatedFields || translatedFields.some((field) => field.translatedValue === "" || isEmptyOps(field.translatedValue))) {
-			toast.warn("모든 변수를 입력해주세요.");
+		if (!translatedFields || translatedFields.some((field) => field.translatedValue === '' || isEmptyOps(field.translatedValue))) {
+			toast.warn('모든 변수를 입력해주세요.');
 			return false;
 		}
 		const data = {
 			sellerId: parseInt(sellerId),
 			locale: DEFAULT_LOCALE,
-			name: translatedFields.find((item) => item.key === "name")?.translatedValue,
-			description: translatedFields.find((item) => item.key === "description")?.translatedValue,
+			name: translatedFields.find((item) => item.key === 'name')?.translatedValue,
+			description: translatedFields.find((item) => item.key === 'description')?.translatedValue,
 		};
 		// put
 		try {
 			const ret = await authClient.put(`/seller-translations/sellers/${sellerId}`, data);
-			toast.success("저장이 완료되었습니다.");
+			toast.success('저장이 완료되었습니다.');
 			return true;
 		} catch (e) {
 			console.error(e);
-			toast.error("변경사항 저장에 실패했습니다.");
+			toast.error('변경사항 저장에 실패했습니다.');
 			return false;
 		}
 	};
@@ -119,8 +119,16 @@ const SellerTranslation = () => {
 								<div className="text-xl font-bold">원본</div>
 								<Card>
 									<div className="p-2">
-										<ShortFieldViewer field="name" value={sellerInfo?.name} withPapago={true}></ShortFieldViewer>
-										<ShortFieldViewer field="description" value={sellerInfo?.description} withPapago={true}></ShortFieldViewer>
+										<ShortFieldViewer
+											field="name"
+											value={sellerInfo?.name}
+											withPapago={true}
+										></ShortFieldViewer>
+										<ShortFieldViewer
+											field="description"
+											value={sellerInfo?.description}
+											withPapago={true}
+										></ShortFieldViewer>
 									</div>
 								</Card>
 							</div>

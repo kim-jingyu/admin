@@ -3,7 +3,7 @@ import { useAutoResizeTextarea } from 'hooks/useAutoResizeTextarea';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import PageTitle from '../../../components/Title/Page';
-import authClient from '../../../apis/auth';
+import authClient from '../../../apis/axios/auth';
 import { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';

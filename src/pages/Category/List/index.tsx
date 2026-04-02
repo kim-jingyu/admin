@@ -1,5 +1,5 @@
 import { AdminClient } from 'apis/admin';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { URI } from 'common/path';
 import Card from 'components/Card';
 import IconButton from 'components/Form/Button/Icon';

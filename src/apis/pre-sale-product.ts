@@ -1,4 +1,4 @@
-import authClient from './auth';
+import authClient from './axios/auth';
 
 export interface GetPreSaleProductListParams {
 	searchText?: string;
