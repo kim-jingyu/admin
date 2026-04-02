@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import Modal from 'components/Modal';
 import React, { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';

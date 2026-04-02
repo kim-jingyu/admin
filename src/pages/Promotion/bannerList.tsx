@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { URI } from 'common/path';
 import Card from 'components/Card';
 import IconButton from 'components/Form/Button/Icon';
@@ -156,16 +156,12 @@ const BannerListPage = () => {
 		{
 			field: 'task',
 			label: '작업',
-			field: 'task',
-			label: '작업',
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.BANNER_EDITOR}/${row.bannerId}`);
-					}}
-				>
 					}}
 				>
 					<div className="text-xs">수정</div>
@@ -175,16 +171,12 @@ const BannerListPage = () => {
 		{
 			field: 'translationTask',
 			label: '번역',
-			field: 'translationTask',
-			label: '번역',
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.BANNER_TRANSLATION_EDITOR}/${row.bannerId}`);
-					}}
-				>
 					}}
 				>
 					<div className="text-xs">번역</div>
