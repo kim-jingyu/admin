@@ -1,9 +1,13 @@
-import authClient from './auth';
+import authClient from './axios/auth';
 import { CreateInfluencerPreSaleProduct, UpdateInfluencerPreSaleProductDto } from './interface/influencer';
 
 interface offsetParams {
 	page: number;
 	limit: number;
+	influencerId?: string;
+	influencerName?: string;
+	influencerPreSaleProductId?: string;
+	productName?: string;
 }
 
 export const getInfluencerPreSaleProductList = async (params: offsetParams) => {

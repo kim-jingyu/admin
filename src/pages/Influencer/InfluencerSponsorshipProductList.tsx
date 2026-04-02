@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import PagingTable from 'components/Table/Paging';
+import _, { isEmpty, isEqual, isNil } from 'lodash';
 import _, { isEmpty, isEqual, isNil } from 'lodash';
 import Button from 'components/Form/Button';
 import { randomString } from 'utils/math';
@@ -29,6 +31,12 @@ import { getInfluencerShipmentStatusLabel, getOrderItemStatusLabel } from '../..
 import { STORE_DOMAIN } from '../../common/config';
 
 interface FilterOption {
+	placeholder?: string;
+	label: string;
+	field: string;
+	items?: Array<{ name: string; value: any }>;
+	type?: string;
+	fetchItems?: () => Promise<Array<{ name: string; value: any }>>;
 	placeholder?: string;
 	label: string;
 	field: string;
@@ -103,7 +111,31 @@ const InfluencerSponsorshipProductList = () => {
 					searchAtEnd: dateRange[1],
 				}),
 		};
+	useEffect(() => {
+		const params = {
+			...(searchText && { searchText }),
+			...Object.fromEntries(
+				Object.entries(filterSelections)
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== '')
+					.map(([field, value]) => [field, value.selected.value]),
+			),
+			...(dateRange &&
+				dateRangeField && {
+					searchAtField: dateRangeField,
+					searchAtStart: dateRange[0],
+					searchAtEnd: dateRange[1],
+				}),
+		};
 
+		// Only update filterParams if it has changed
+		setFilterParams((prev) => {
+			if (!isEqual(prev, params)) {
+				updateUrlParams(params);
+				return params;
+			}
+			return prev;
+		});
+	}, [searchText, filterSelections, dateRange, dateRangeField]);
 		// Only update filterParams if it has changed
 		setFilterParams((prev) => {
 			if (!isEqual(prev, params)) {
@@ -117,11 +149,21 @@ const InfluencerSponsorshipProductList = () => {
 	useEffect(() => {
 		setRefreshKey(_.uniqueId());
 	}, [filterParams, searchText, dateRange]);
+	useEffect(() => {
+		setRefreshKey(_.uniqueId());
+	}, [filterParams, searchText, dateRange]);
 
 	const updateUrlParams = useCallback(
 		(params: Record<string, any>) => {
 			const newSearchParams = new URLSearchParams();
+	const updateUrlParams = useCallback(
+		(params: Record<string, any>) => {
+			const newSearchParams = new URLSearchParams();
 
+			// 검색 텍스트
+			if (params.searchText) {
+				newSearchParams.set('search_text', params.searchText);
+			}
 			// 검색 텍스트
 			if (params.searchText) {
 				newSearchParams.set('search_text', params.searchText);
@@ -133,7 +175,17 @@ const InfluencerSponsorshipProductList = () => {
 					newSearchParams.set(key, String(value));
 				}
 			});
+			// 필터 파라미터들
+			Object.entries(params).forEach(([key, value]) => {
+				if (key !== 'searchText' && value !== null && value !== undefined && value !== '') {
+					newSearchParams.set(key, String(value));
+				}
+			});
 
+			setSearchParams(newSearchParams);
+		},
+		[setSearchParams],
+	);
 			setSearchParams(newSearchParams);
 		},
 		[setSearchParams],
@@ -311,6 +363,13 @@ const InfluencerSponsorshipProductList = () => {
 		[],
 	);
 
+	const rangePickerOptions = useMemo(
+		() => [
+			{ label: '모든 날짜', field: '' },
+			{ label: '주문일', field: 'created_at' },
+		],
+		[],
+	);
 	const rangePickerOptions = useMemo(
 		() => [
 			{ label: '모든 날짜', field: '' },
@@ -566,9 +625,27 @@ const InfluencerSponsorshipProductList = () => {
 		// }
 		return `/order-items/delivery/excel?${params.toString()}`;
 	}, []);
+	const downloadUrl = useMemo(() => {
+		const params = new URLSearchParams();
+		// if (downloadShippingCompanyType) {
+		//     params.set("shippingCompanyType", downloadShippingCompanyType);
+		// }
+		return `/order-items/delivery/excel?${params.toString()}`;
+	}, []);
 
 	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
+	const stableRangePickerOptions = useMemo(() => rangePickerOptions, [rangePickerOptions]);
 
+	const handleFilterChange = useCallback(
+		(field: string) => (item: any) => {
+			setFilterSelections((prev) => {
+				const newSelections = { ...prev };
+				newSelections[field] = { ...newSelections[field], selected: item };
+				return newSelections;
+			});
+		},
+		[],
+	);
 	const handleFilterChange = useCallback(
 		(field: string) => (item: any) => {
 			setFilterSelections((prev) => {
@@ -589,12 +666,32 @@ const InfluencerSponsorshipProductList = () => {
 		});
 		return result;
 	}, [filters]);
+	const memoizedFilterItems = useMemo(() => {
+		const result: Record<string, Array<{ name: string; value: any }>> = {};
+		filters.forEach((filter) => {
+			if (filter.items) {
+				result[filter.field] = filter.items;
+			}
+		});
+		return result;
+	}, [filters]);
 
 	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
 		if (range.some((date) => isNil(date))) return;
 		setDateRange([moment(range[0]).format('YYYY-MM-DD'), moment(range[1]).format('YYYY-MM-DD')]);
 	}, []);
+	const handleDateRangeChange = useCallback((range: [Date, Date]) => {
+		if (range.some((date) => isNil(date))) return;
+		setDateRange([moment(range[0]).format('YYYY-MM-DD'), moment(range[1]).format('YYYY-MM-DD')]);
+	}, []);
 
+	const handleDateRangeFieldChange = useCallback(
+		(option: string) => {
+			const field = stableRangePickerOptions.find((opt) => opt.label === option)?.field;
+			setDateRangeField(field || null);
+		},
+		[stableRangePickerOptions],
+	);
 	const handleDateRangeFieldChange = useCallback(
 		(option: string) => {
 			const field = stableRangePickerOptions.find((opt) => opt.label === option)?.field;
@@ -618,7 +715,31 @@ const InfluencerSponsorshipProductList = () => {
 					searchAtEnd: dateRange[1],
 				}),
 		};
+	const handleExcelDownload = useCallback(() => {
+		const params = {
+			...(searchText && { searchText }),
+			...Object.fromEntries(
+				Object.entries(filterSelections)
+					.filter(([, value]) => !isNil(value.selected?.value) && value.selected.value !== '')
+					.map(([field, value]) => [field, value.selected.value]),
+			),
+			...(dateRange &&
+				dateRangeField && {
+					searchAtField: dateRangeField,
+					searchAtStart: dateRange[0],
+					searchAtEnd: dateRange[1],
+				}),
+		};
 
+		const stringParams = Object.entries(params).reduce(
+			(acc, [key, value]) => ({
+				...acc,
+				[key]: String(value),
+			}),
+			{},
+		);
+		downloadXlsx('/shipping/influencer-shipments/excel', stringParams, 'influencer-shipments.xlsx');
+	}, [searchText, filterSelections, dateRange]);
 		const stringParams = Object.entries(params).reduce(
 			(acc, [key, value]) => ({
 				...acc,
@@ -656,7 +777,35 @@ const InfluencerSponsorshipProductList = () => {
 			alert('엑셀 파일 다운로드에 실패했습니다.');
 		}
 	};
+	const downloadXlsx = async (url, params, fileName = 'download.xlsx') => {
+		try {
+			const ret = await authClient.get(url, {
+				params,
+				timeout: 0,
+				responseType: 'blob',
+				headers: {
+					Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+				},
+			});
+			const contentType = ret.headers['content-type'];
+			const blob = new Blob([ret.data], {
+				type: contentType || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
+			const downloadUrl = window.URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = downloadUrl;
+			link.download = fileName;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			window.URL.revokeObjectURL(downloadUrl);
+		} catch (error) {
+			console.error('[downloadXlsx] error:', error);
+			alert('엑셀 파일 다운로드에 실패했습니다.');
+		}
+	};
 
+	return (
 	return (
 		<Card>
 			<div className="p-3">

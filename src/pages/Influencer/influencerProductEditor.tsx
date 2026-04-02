@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAutoResizeTextarea } from 'hooks/useAutoResizeTextarea';
 import { useNavigate, useParams } from 'react-router-dom';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import Card from 'components/Card';
 import PageTitle from 'components/Title/Page';
 import { toast } from 'react-toastify';
@@ -95,8 +95,15 @@ const InfluencerProductEditor = () => {
 
 	const handleImageDelete = (index: number) => {
 		setImgUrls((prev) => {
-			// 업로드한 임시 URL 메모리 해제
-			URL.revokeObjectURL(prev[index].url);
+			const target = prev[index];
+			// 업로드한 blob URL 인 경우에만 메모리 해제
+			if (target?.url && target.url.startsWith('blob:')) {
+				try {
+					URL.revokeObjectURL(target.url);
+				} catch (e) {
+					console.error('Failed to revoke object URL', e);
+				}
+			}
 			return prev.filter((_, i) => i !== index);
 		});
 	};

@@ -7,39 +7,64 @@ import PageTitle from 'components/Title/Page';
 import _ from 'lodash';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { influencerPreSaleProductListColumns, influencerProductListColumns } from './productConfig';
+import { influencerPreSaleProductListColumns } from './productConfig';
 import { useNavigate } from 'react-router-dom';
 import { deleteInfluencerPreSaleProduct, getInfluencerPreSaleProductList, updateInfluencerPreSaleProductIsActive } from 'apis/influencer';
 import ConfirmDeleteModal from 'utils/components/confirm-delete-modal';
 import { ActiveToggleButton } from 'utils/components/active-toggle-button';
-import { CommonTableFilterBar } from 'utils/components/CommonTableFilterBar';
+import { Search } from 'lucide-react';
 
 type ActivePatchMap = Record<number, boolean>;
 
-type FilterParams = {
-	influencerName?: string;
-	productName?: string;
-};
+interface InfluencerPreSaleProductSearchRequest {
+	[key: string]: string | string[] | undefined;
+	influencerId: string;
+	influencerName: string;
+	influencerPreSaleProductId: string;
+	productName: string;
+}
 
 export const InfluencerPreSaleProductList = () => {
+	const [inputFilters, setInputFilters] = useState<InfluencerPreSaleProductSearchRequest>({
+		influencerId: '',
+		influencerName: '',
+		influencerPreSaleProductId: '',
+		productName: '',
+	});
 	const [refreshKey, setRefreshKey] = useState(_.uniqueId());
 	const [isDeleteProduct, setIsDeleteProduct] = useState(false);
 	const [inputValue, setInputValue] = useState('');
 	const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 	const [activePatch, setActivePatch] = useState<ActivePatchMap>({});
 	const [activeLoading, setActiveLoading] = useState<Record<number, boolean>>({});
-	const [filters, setFilters] = useState<FilterParams>({
-		influencerName: '',
-		productName: '',
-	});
+	const [searchFilters, setSearchFilters] = useState<InfluencerPreSaleProductSearchRequest>();
 	const navigate = useNavigate();
 
-	const fetchData = async (page: number = 1, limit: number, additionalParams?: FilterParams) => {
+	const debouncedSetSearchFilters = useMemo(
+		() =>
+			_.debounce((filters: InfluencerPreSaleProductSearchRequest) => {
+				setSearchFilters(filters);
+			}, 500),
+		[],
+	);
+
+	useEffect(() => {
+		debouncedSetSearchFilters(inputFilters);
+	}, [inputFilters, debouncedSetSearchFilters]);
+
+	useEffect(() => {
+		setRefreshKey(_.uniqueId());
+	}, [searchFilters]);
+
+	const fetchData = async (page: number = 1, limit: number, filters: InfluencerPreSaleProductSearchRequest) => {
 		try {
 			const params = {
 				page,
 				limit,
-				...(additionalParams ?? {}),
+				influencerId: filters?.influencerId,
+				influencerName: filters?.influencerName,
+				influencerPreSaleProductId: filters?.influencerPreSaleProductId,
+				productName: filters?.productName,
 			};
 			return getInfluencerPreSaleProductList(params);
 		} catch (e) {
@@ -104,13 +129,6 @@ export const InfluencerPreSaleProductList = () => {
 		setInputValue('');
 		setPendingDeleteId(null);
 	};
-	const filterInitialValue = useMemo(() => ({ influencerName: '', productName: '' }), []);
-	const additionalParams = useMemo(() => {
-		return {
-			influencerName: filters.influencerName.trim() || undefined,
-			productName: filters.productName.trim() || undefined,
-		};
-	}, [filters]);
 
 	const columnInfosWithTask = useMemo(
 		() => [
@@ -164,32 +182,50 @@ export const InfluencerPreSaleProductList = () => {
 			},
 			...influencerPreSaleProductListColumns,
 		],
-		[navigate, updateActiveStatus],
+		[navigate, updateActiveStatus, activeLoading, activePatch],
 	);
 
 	return (
 		<Card>
 			<div className="p-3">
 				<PageTitle>인플루언서 예약 상품 목록</PageTitle>
-				<CommonTableFilterBar<FilterParams>
-					className="mb-3"
-					initialValue={filterInitialValue}
-					fields={[
-						{ type: 'text', key: 'influencerName', label: '인플루언서', placeholder: '이름', widthClassName: 'w-56' },
-						{ type: 'text', key: 'productName', label: '상품명', placeholder: '상품명', widthClassName: 'w-56' },
-					]}
-					onChange={(v) => setFilters(v)}
-					onApply={() => setRefreshKey((v) => v + 1)}
-					onReset={() => {
-						setFilters({ influencerName: '', productName: '' });
-						setRefreshKey((v) => v + 1);
-					}}
-				/>
-
+				<div className="mb-6">
+					<div className="flex items-center px-3 py-2 border border-gray-300 rounded-md bg-white shadow-sm gap-3">
+						<Search className="w-4 h-4 text-gray-400" />
+						<input
+							type="text"
+							placeholder="인플루언서 ID"
+							value={inputFilters?.influencerId}
+							onChange={(e) => setInputFilters({ ...inputFilters, influencerId: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="인플루언서 이름"
+							value={inputFilters?.influencerName}
+							onChange={(e) => setInputFilters({ ...inputFilters, influencerName: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="인플루언서 예약상품 ID"
+							value={inputFilters?.influencerPreSaleProductId}
+							onChange={(e) => setInputFilters({ ...inputFilters, influencerPreSaleProductId: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+						<input
+							type="text"
+							placeholder="상품 이름"
+							value={inputFilters?.productName}
+							onChange={(e) => setInputFilters({ ...inputFilters, productName: e.target.value })}
+							className="flex-1 bg-transparent outline-none text-sm placeholder-gray-400"
+						/>
+					</div>
+				</div>
 				<PagingTable
 					refreshKey={refreshKey}
 					fetchData={fetchData}
-					additionalParams={additionalParams}
+					additionalParams={searchFilters}
 					columns={columnInfosWithTask}
 					createUrl={URI.INFLUENCER_PRE_SALE_PRODUCT_EDITOR}
 					isCrudable={true}

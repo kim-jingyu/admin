@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../components/Card';
-import authClient from '../../apis/auth';
+import authClient from '../../apis/axios/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
 import { getImageUrl } from '../../utils/image.util';
+import { toDatetimeLocalValue } from '../../components/utils/date';
 
 enum ActiveStatus {
 	ACTIVE = 'ACTIVE',
@@ -25,7 +26,6 @@ interface BannerFormState {
 	description: string;
 	buttonText: string;
 	buttonLink: string;
-	displayOrder: number;
 	activeStatus: ActiveStatus;
 	startDate: string;
 	endDate?: string | null;
@@ -44,7 +44,6 @@ const PopUpBannerEditorPage = () => {
 		description: '',
 		buttonText: '',
 		buttonLink: '',
-		displayOrder: 0,
 		activeStatus: ActiveStatus.ACTIVE,
 		startDate: '',
 		endDate: null,
@@ -57,11 +56,16 @@ const PopUpBannerEditorPage = () => {
 			const data = response.data.data;
 
 			setFormState({
-				...data,
 				pcImageUrl: data.imageUrl.pc,
 				mobileImageUrl: data.imageUrl.mobile,
+				title: data.title ?? '',
+				description: data.description ?? '',
 				buttonText: data.button.text,
 				buttonLink: data.button.link,
+				activeStatus: data.activeStatus,
+				startDate: toDatetimeLocalValue(data.startDate),
+				endDate: data.endDate ? toDatetimeLocalValue(data.endDate) : null,
+				type: data.type,
 			});
 		} catch (e) {
 			handleError(e);
@@ -76,7 +80,13 @@ const PopUpBannerEditorPage = () => {
 
 	const updateBanner = async () => {
 		try {
-			const response = await authClient.patch(`/pop-up-banners/${popUpBannerId}`, formState);
+			// startDate는 절대 null로 보내지 않도록 ISO로 변환
+			const payload = {
+				...formState,
+				startDate: new Date(formState.startDate).toISOString(),
+				endDate: formState.endDate ? new Date(formState.endDate).toISOString() : null,
+			};
+			const response = await authClient.patch(`/pop-up-banners/${popUpBannerId}`, payload);
 			if (response.status === HttpStatusCode.Ok) {
 				toast.success('팝업 배너 수정에 성공했습니다.');
 				navigate(-1);
@@ -88,7 +98,13 @@ const PopUpBannerEditorPage = () => {
 
 	const createBanner = async () => {
 		try {
-			const response = await authClient.post('/pop-up-banners', formState);
+			// startDate는 절대 null로 보내지 않도록 ISO로 변환
+			const payload = {
+				...formState,
+				startDate: new Date(formState.startDate).toISOString(),
+				endDate: formState.endDate ? new Date(formState.endDate).toISOString() : null,
+			};
+			const response = await authClient.post('/pop-up-banners', payload);
 			if (response.status === HttpStatusCode.Created) {
 				toast.success('팝업 배너 등록에 성공했습니다.');
 				navigate(-1);
@@ -109,12 +125,20 @@ const PopUpBannerEditorPage = () => {
 		const { name, value } = e.target;
 		setFormState((prev) => ({
 			...prev,
-			[name]: name === 'displayOrder' ? Number(value) : value,
+			[name]: value,
 		}));
 	};
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
+		if (!formState.startDate?.trim()) {
+			toast.error('팝업 노출 시작일은 필수입니다.');
+			return;
+		}
+		if (Number.isNaN(new Date(formState.startDate).getTime())) {
+			toast.error('팝업 노출 시작일 형식이 올바르지 않습니다.');
+			return;
+		}
 		if (isEditMode) {
 			await updateBanner();
 		} else {
@@ -169,21 +193,6 @@ const PopUpBannerEditorPage = () => {
 					onSubmit={handleSubmit}
 					className="space-y-6"
 				>
-					{/* 1. 기본 정보 섹션 */}
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-						{/* 노출 순서 */}
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">노출 순서 (Display Order)</label>
-							<input
-								type="number"
-								name="displayOrder"
-								value={formState.displayOrder}
-								onChange={handleChange}
-								className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-							/>
-						</div>
-					</div>
-
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<div className="flex flex-col gap-2">
 							<label
