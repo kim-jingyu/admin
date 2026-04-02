@@ -25,7 +25,6 @@ interface BannerFormState {
 	description: string;
 	buttonText: string;
 	buttonLink: string;
-	displayOrder: number;
 	activeStatus: ActiveStatus;
 	startDate: string;
 	endDate?: string | null;
@@ -44,7 +43,6 @@ const PopUpBannerEditorPage = () => {
 		description: '',
 		buttonText: '',
 		buttonLink: '',
-		displayOrder: 0,
 		activeStatus: ActiveStatus.ACTIVE,
 		startDate: '',
 		endDate: null,
@@ -57,11 +55,16 @@ const PopUpBannerEditorPage = () => {
 			const data = response.data.data;
 
 			setFormState({
-				...data,
 				pcImageUrl: data.imageUrl.pc,
 				mobileImageUrl: data.imageUrl.mobile,
+				title: data.title ?? '',
+				description: data.description ?? '',
 				buttonText: data.button.text,
 				buttonLink: data.button.link,
+				activeStatus: data.activeStatus,
+				startDate: data.startDate,
+				endDate: data.endDate,
+				type: data.type,
 			});
 		} catch (e) {
 			handleError(e);
@@ -109,7 +112,7 @@ const PopUpBannerEditorPage = () => {
 		const { name, value } = e.target;
 		setFormState((prev) => ({
 			...prev,
-			[name]: name === 'displayOrder' ? Number(value) : value,
+			[name]: value,
 		}));
 	};
 
@@ -169,21 +172,6 @@ const PopUpBannerEditorPage = () => {
 					onSubmit={handleSubmit}
 					className="space-y-6"
 				>
-					{/* 1. 기본 정보 섹션 */}
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-						{/* 노출 순서 */}
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">노출 순서 (Display Order)</label>
-							<input
-								type="number"
-								name="displayOrder"
-								value={formState.displayOrder}
-								onChange={handleChange}
-								className="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-							/>
-						</div>
-					</div>
-
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<div className="flex flex-col gap-2">
 							<label
