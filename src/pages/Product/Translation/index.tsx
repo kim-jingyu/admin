@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { CDN_URL, SERVER_DOMAIN } from 'common/config';
 import { DEFAULT_LOCALE } from 'common/constant';

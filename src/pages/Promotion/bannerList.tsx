@@ -34,12 +34,14 @@ const BannerListPage = () => {
 			};
 			const ret = await authClient.get(`/banners`, { params });
 			console.log('[fetchData] ret', ret);
+			console.log('[fetchData] ret', ret);
 			return {
 				items: ret.data.data.items,
 				page: ret.data.data.page || page || 1,
 				total: ret.data.data.total,
 			};
 		} catch (e) {
+			console.error('[fetchData] error', e);
 			console.error('[fetchData] error', e);
 			return voidPagingTableData;
 		}
@@ -154,12 +156,16 @@ const BannerListPage = () => {
 		{
 			field: 'task',
 			label: '작업',
+			field: 'task',
+			label: '작업',
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.BANNER_EDITOR}/${row.bannerId}`);
+					}}
+				>
 					}}
 				>
 					<div className="text-xs">수정</div>
@@ -169,12 +175,16 @@ const BannerListPage = () => {
 		{
 			field: 'translationTask',
 			label: '번역',
+			field: 'translationTask',
+			label: '번역',
 			visible: true,
 			render: (value, field, row) => (
 				<IconButton
 					paddingClassName="px-2 py-1"
 					onButtonClicked={() => {
 						navigate(`${URI.BANNER_TRANSLATION_EDITOR}/${row.bannerId}`);
+					}}
+				>
 					}}
 				>
 					<div className="text-xs">번역</div>

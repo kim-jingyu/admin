@@ -1,10 +1,10 @@
-import authClient from 'apis/auth';
-import React, {useEffect, useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
-import {toast} from 'react-toastify';
-import {fileSizeCheck, uploadOptimizedImages} from '../../components/utils/fileUpload';
-import {NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH} from '../../constants/constant';
-import {getImageUrl} from "../../utils/image.util";
+import authClient from 'apis/axios/auth';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';
+import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../constants/constant';
+import { getImageUrl } from '../../utils/image.util';
 
 const BannerEditorPage = () => {
 	const { bannerId } = useParams();

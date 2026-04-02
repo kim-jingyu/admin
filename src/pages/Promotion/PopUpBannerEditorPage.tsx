@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../components/Card';
-import authClient from '../../apis/auth';
+import authClient from '../../apis/axios/auth';
 import { AxiosError, HttpStatusCode } from 'axios';
 import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../components/utils/fileUpload';

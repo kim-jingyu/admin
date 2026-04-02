@@ -11,7 +11,7 @@ import SpinnerMedium from 'components/Spinner/Medium';
 import moment from 'moment';
 import { Column, RowInfo } from 'components/Table/Simple';
 import { randomString } from 'utils/math';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { YearMonthPicker } from 'utils/components/YearMonth';
 import { formatYearMonth } from 'utils/date';
 

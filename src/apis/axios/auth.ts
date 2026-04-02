@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { LOGIN_PATH } from 'common/constant';
 import { ADMIN_SERVER_DOMAIN } from 'common/config';
-import { commonClient } from './common';
+import { commonClient } from '../common';
 
 const authClient = axios.create({
 	baseURL: ADMIN_SERVER_DOMAIN,

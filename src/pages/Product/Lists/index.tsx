@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { isNil } from 'lodash';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { URI } from 'common/path';
 import Card from 'components/Card';
 import IconButton from 'components/Form/Button/Icon';

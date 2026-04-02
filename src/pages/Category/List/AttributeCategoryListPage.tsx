@@ -7,7 +7,7 @@ import { AxiosError, HttpStatusCode } from 'axios';
 
 import Card from '../../../components/Card';
 import PageTitle from '../../../components/Title/Page';
-import authClient from '../../../apis/auth';
+import authClient from '../../../apis/axios/auth';
 import { URI } from '../../../common/path';
 import _ from 'lodash';
 import ConfirmModal from '../../../components/Modal/Confirm/ConfirmModal';
