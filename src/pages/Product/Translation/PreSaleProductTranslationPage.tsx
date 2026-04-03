@@ -7,6 +7,8 @@ import Button from 'components/Form/Button';
 import Modal from 'components/Modal';
 import { toast } from 'react-toastify';
 import { formatYen } from 'components/Table/Simple/presets';
+import papagoIcon from 'assets/logo/papago.png';
+import { getImageUrl } from 'components/utils/image.util';
 
 const PreSaleProductTranslationPage = () => {
 	const { preSaleProductId } = useParams<{ preSaleProductId: string }>();
@@ -152,7 +154,7 @@ const PreSaleProductTranslationPage = () => {
 							<div className="col-span-full">
 								<label className="block text-xs font-semibold text-gray-500 uppercase mb-1">배너 이미지</label>
 								<img
-									src={data.bannerImageUrl}
+									src={getImageUrl(data.bannerImageUrl)}
 									alt="예약상품 배너"
 									className="max-w-full h-auto max-h-48 object-contain rounded-lg border border-gray-200"
 								/>
@@ -161,12 +163,35 @@ const PreSaleProductTranslationPage = () => {
 					</div>
 
 					<div>
-						<label
-							htmlFor="scheduledShipmentDate"
-							className="block text-sm font-semibold text-gray-700 mb-2"
-						>
-							배송 예정일 문구 (검수 시 수정 가능)
-						</label>
+						<div className="flex justify-between items-center mb-2 gap-2">
+							<label
+								htmlFor="scheduledShipmentDate"
+								className="text-sm font-semibold text-gray-700"
+							>
+								배송 예정일 문구 (검수 시 수정 가능)
+							</label>
+							<button
+								type="button"
+								className="inline-flex shrink-0 items-center justify-center rounded-md bg-white p-1 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+								onClick={() => {
+									const text = scheduledShipmentDate.trim();
+									const url = text
+										? `https://papago.naver.com/?sk=ko&tk=ja&hn=0&st=${encodeURIComponent(text)}`
+										: 'https://papago.naver.com/?sk=ko&tk=ja';
+									window.open(
+										url,
+										'newWindow',
+										'width=600, height=800, toolbar=no, menubar=no, scrollbars=no, resizable=no, location=no, directories=no, status=no',
+									);
+								}}
+							>
+								<img
+									src={papagoIcon}
+									alt="파파고 번역"
+									className="h-5 w-5"
+								/>
+							</button>
+						</div>
 						<textarea
 							id="scheduledShipmentDate"
 							className="w-full min-h-[100px] px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
