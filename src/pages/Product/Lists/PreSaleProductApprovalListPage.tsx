@@ -3,7 +3,7 @@ import PageTitle from 'components/Title/Page';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PagingTable from 'components/Table/Paging';
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { toast } from 'react-toastify';
 import { formatDateTime, formatYen } from 'components/Table/Simple/presets';
 import { ellipsisString } from 'utils/strUtil';
@@ -66,8 +66,7 @@ const PreSaleProductApprovalListPage = () => {
 				field: 'scheduledShipmentDate',
 				label: '배송 예정일 문구',
 				visible: true,
-				render: (_value: string, _: string, row: any) =>
-					ellipsisString((row.scheduledShipmentDate ?? '').replace(/\n/g, ' '), 24),
+				render: (_value: string, _: string, row: any) => ellipsisString((row.scheduledShipmentDate ?? '').replace(/\n/g, ' '), 24),
 			},
 		],
 		[navigate],
@@ -92,7 +91,9 @@ const PreSaleProductApprovalListPage = () => {
 		<Card>
 			<div className="p-3">
 				<PageTitle>예약상품 검수</PageTitle>
-				<p className="text-sm text-gray-600 mb-4">승인 대기 중인 예약 상품을 검수합니다. 행의 예약상품 ID를 클릭하면 검수 화면으로 이동합니다.</p>
+				<p className="text-sm text-gray-600 mb-4">
+					승인 대기 중인 예약 상품을 검수합니다. 행의 예약상품 ID를 클릭하면 검수 화면으로 이동합니다.
+				</p>
 				<PagingTable
 					columns={columns}
 					fetchData={fetchData}
