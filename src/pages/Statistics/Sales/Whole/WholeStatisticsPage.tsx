@@ -14,7 +14,7 @@ interface Statistics {
 }
 
 const WholeStatisticsPage = () => {
-	const [selectedMonth, setSelectedMonth] = useState(moment().startOf('month').format('YYYY-MM-DD'));
+	const [selectedMonth, setSelectedMonth] = useState(moment().format('YYYY-MM'));
 	const [statistics, setStatistics] = useState<Statistics[]>();
 	const [dailyMap, setDailyMap] = useState<Map<String, Statistics[]>>();
 	const [totalCount, setTotalCount] = useState<number>(0);
@@ -37,9 +37,9 @@ const WholeStatisticsPage = () => {
 
 			if (newDailyMap.has(dateKey)) {
 				newDailyMap.get(dateKey)!.push(item);
-				return;
+			} else {
+				newDailyMap.set(dateKey, [item]);
 			}
-			newDailyMap.set(dateKey, [item]);
 
 			tc += Number(item.count);
 			tp += Number(item.price);
@@ -77,7 +77,7 @@ const WholeStatisticsPage = () => {
 			<PageTitle>전체 매출 통계</PageTitle>
 
 			<div className="mt-6 mb-6">
-				<MonthWithStep onDtChanged={(date: Date) => setSelectedMonth(moment(date).startOf('month').format('YYYY-MM-DD'))} />
+				<MonthWithStep onDtChanged={(date: Date) => setSelectedMonth(moment(date).format('YYYY-MM'))} />
 			</div>
 
 			<div>
