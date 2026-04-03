@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
-import authClient, { logoutApi } from "apis/auth";
-import { LOGIN_PATH } from "common/constant";
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import authClient, { logoutApi } from 'apis/axios/auth';
+import { LOGIN_PATH } from 'common/constant';
 
 interface Admin {
 	adminId: string;
@@ -20,13 +20,13 @@ interface AdminContextType {
 const UserContext = createContext<AdminContextType | undefined>(undefined);
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-	const [admin, setAdmin] = useState<Admin | "loading" | null>("loading");
+	const [admin, setAdmin] = useState<Admin | 'loading' | null>('loading');
 	const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
 	const { pathname } = useLocation();
 
 	useEffect(() => {
 		// 로그인 페이지에서는 profile/me 호출 안 함 (401 반복 요청 방지)
-		if (pathname === LOGIN_PATH || pathname === "/login") {
+		if (pathname === LOGIN_PATH || pathname === '/login') {
 			setAdmin(null);
 			setIsLoggedIn(false);
 			return;
@@ -34,11 +34,11 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 		const fetchUser = async () => {
 			try {
-				const response = await authClient.get("/profile/me");
+				const response = await authClient.get('/profile/me');
 				setAdmin(response.data.data);
 				setIsLoggedIn(true);
 			} catch (error: any) {
-				console.error("[UserProvider] 사용자 정보 가져오기 실패:", error);
+				console.error('[UserProvider] 사용자 정보 가져오기 실패:', error);
 				setAdmin(null);
 				setIsLoggedIn(false);
 			}
@@ -55,13 +55,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 		});
 	};
 
-	return <UserContext.Provider value={{ admin, isLoggedIn, logout }}>{admin === "loading" ? <div>Loading...</div> : children}</UserContext.Provider>;
+	return (
+		<UserContext.Provider value={{ admin, isLoggedIn, logout }}>{admin === 'loading' ? <div>Loading...</div> : children}</UserContext.Provider>
+	);
 };
 
 export const useAdmin = () => {
 	const context = useContext(UserContext);
 	if (!context) {
-		throw new Error("useUser must be used within a UserProvider");
+		throw new Error('useUser must be used within a UserProvider');
 	}
 	return context;
 };

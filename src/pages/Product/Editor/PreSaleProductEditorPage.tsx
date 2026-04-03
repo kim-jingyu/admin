@@ -1,14 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAutoResizeTextarea } from 'hooks/useAutoResizeTextarea';
 import { useNavigate, useParams } from 'react-router-dom';
 import Card from '../../../components/Card';
 import PageTitle from '../../../components/Title/Page';
-import authClient from '../../../apis/auth';
+import authClient from '../../../apis/axios/auth';
 import { AxiosError } from 'axios';
 import { toast } from 'react-toastify';
 import { fileSizeCheck, uploadOptimizedImages } from '../../../components/utils/fileUpload';
 import { NORMAL_IMAGE_QUALITY, NORMAL_IMAGE_WIDTH } from '../../../constants/constant';
 import { getImageUrl } from '../../../utils/image.util';
+import { MinusCircleIcon } from '@heroicons/react/24/outline';
 
 interface CreatePreSaleProductRequest {
 	productAutoId: number | '';
@@ -66,6 +67,8 @@ const PreSaleProductEditorPage = () => {
 		bannerImageUrl: '',
 	});
 
+	const [bannerImageInputKey, setBannerImageInputKey] = useState(0);
+
 	const [query, setQuery] = useState('');
 	const [results, setResults] = useState<ProductSearchResult[]>([]);
 	const [isSearching, setIsSearching] = useState(false);
@@ -75,13 +78,7 @@ const PreSaleProductEditorPage = () => {
 	const [selectedProduct, setSelectedProduct] = useState<ProductSearchResult | null>(null);
 	const scheduledShipmentDateRef = useAutoResizeTextarea(formData.scheduledShipmentDate);
 
-	useEffect(() => {
-		if (isEditMode) {
-			void fetchOne();
-		}
-	}, [isEditMode]);
-
-	const fetchOne = async () => {
+	const fetchOne = useCallback(async () => {
 		try {
 			const response = await authClient.get(`/pre-sale-products/${preSaleProductId}`);
 			const item = response.data.data;
@@ -100,7 +97,13 @@ const PreSaleProductEditorPage = () => {
 				console.error(e.stack);
 			}
 		}
-	};
+	}, [preSaleProductId]);
+
+	useEffect(() => {
+		if (isEditMode) {
+			void fetchOne();
+		}
+	}, [isEditMode, fetchOne]);
 
 	const handleBannerImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files[0];
@@ -122,6 +125,12 @@ const PreSaleProductEditorPage = () => {
 				toast.error(e.message);
 			}
 		}
+	};
+
+	const handleBannerImageDelete = () => {
+		setFormData((prev) => ({ ...prev, bannerImageUrl: '' }));
+		// 같은 파일을 다시 선택했을 때 onChange가 트리거되지 않는 경우를 방지
+		setBannerImageInputKey((prev) => prev + 1);
 	};
 
 	const handleSearch = async (nextPage: number = 1) => {
@@ -418,13 +427,22 @@ const PreSaleProductEditorPage = () => {
 							<span className="text-xs text-pink-500 font-bold">이미지 사이즈 : 1200*628</span>
 						</div>
 						{formData.bannerImageUrl && (
-							<img
-								src={getImageUrl(formData.bannerImageUrl)}
-								alt="배너 이미지"
-								className="w-32 h-32 object-cover rounded mt-2"
-							/>
+							<div className="relative w-fit mt-2">
+								<img
+									src={getImageUrl(formData.bannerImageUrl)}
+									alt="배너 이미지"
+									className="w-32 h-32 object-cover rounded"
+								/>
+								<button
+									onClick={handleBannerImageDelete}
+									className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+								>
+									<MinusCircleIcon className="w-4 h-4" />
+								</button>
+							</div>
 						)}
 						<input
+							key={bannerImageInputKey}
 							type="file"
 							accept="image/*"
 							onChange={handleBannerImageUpload}

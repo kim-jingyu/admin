@@ -1,4 +1,4 @@
-import authClient from './auth';
+import authClient from './axios/auth';
 import { PreSaleProductApprovalStatus } from 'common/enums';
 
 export interface GetPreSaleProductListParams {

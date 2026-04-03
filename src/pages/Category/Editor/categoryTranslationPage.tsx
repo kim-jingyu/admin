@@ -1,4 +1,4 @@
-import authClient from 'apis/auth';
+import authClient from 'apis/axios/auth';
 import { DEFAULT_LOCALE } from 'common/constant';
 import { URI } from 'common/path';
 import Card from 'components/Card';

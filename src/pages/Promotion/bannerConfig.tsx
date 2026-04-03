@@ -8,6 +8,18 @@ export const columns: Column[] = [
 		visible: true,
 	},
 	{
+		field: 'startDate',
+		label: '시작일',
+		visible: true,
+		render: formatDateTime,
+	},
+	{
+		field: 'endDate',
+		label: '종료일',
+		visible: true,
+		render: formatDateTime,
+	},
+	{
 		field: 'title',
 		label: '제목',
 		visible: true,

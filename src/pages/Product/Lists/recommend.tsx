@@ -1,15 +1,15 @@
-import authClient from "apis/auth";
-import Card from "components/Card";
-import PagingTable from "components/Table/Paging";
-import { voidPagingTableData } from "components/Table/Paging/helper";
-import PageTitle from "components/Title/Page";
-import _, { isEmpty } from "lodash";
-import React, { useCallback, useMemo, useState } from "react";
-import { toast } from "react-toastify";
-import { columns, recommendColumns } from "./config";
-import Button from "components/Form/Button";
-import Modal from "components/Modal";
-import ToggleSearchInput from "components/Form/Input/ToggleSearch";
+import authClient from 'apis/axios/auth';
+import Card from 'components/Card';
+import PagingTable from 'components/Table/Paging';
+import { voidPagingTableData } from 'components/Table/Paging/helper';
+import PageTitle from 'components/Title/Page';
+import _, { isEmpty } from 'lodash';
+import React, { useCallback, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
+import { columns, recommendColumns } from './config';
+import Button from 'components/Form/Button';
+import Modal from 'components/Modal';
+import ToggleSearchInput from 'components/Form/Input/ToggleSearch';
 
 interface FilterParams {
 	page: number;
@@ -25,16 +25,16 @@ const RecommendProductLists = () => {
 	const [modalTotal, setModalTotal] = useState(0);
 	const [selectedProductIds, setSelectedProductIds] = useState([]);
 	const [modalPageSize] = useState(10);
-	const [searchText, setSearchText] = useState("");
+	const [searchText, setSearchText] = useState('');
 	const [deleteRecommendProductPrompt, setDeleteRecommendProductPrompt] = useState(false);
 	const [inputValue, setInputValue] = useState('');
 	const columnsWithCheckbox = useMemo(
 		() => [
 			{
-				field: "__checkbox__",
-				label: "",
+				field: '__checkbox__',
+				label: '',
 				visible: true,
-				width: " 40",
+				width: ' 40',
 				render: (value: any, field: string, row: any) => (
 					<input
 						type="checkbox"
@@ -60,14 +60,14 @@ const RecommendProductLists = () => {
 	};
 	const fetchModalProducts = async (page = 1, search = searchText) => {
 		try {
-			const res = await authClient.get("/products", {
-				params: { page, limit: modalPageSize, statusList: "ON_SALE", isDisplayed: true, excludeRecommended: true, searchText: search },
+			const res = await authClient.get('/products', {
+				params: { page, limit: modalPageSize, statusList: 'ON_SALE', isDisplayed: true, excludeRecommended: true, searchText: search },
 			});
 			setModalProducts(res.data.data.items);
 			setModalTotal(res.data.data.total);
 			setModalPage(page);
 		} catch (e) {
-			toast.error("상품 목록을 불러오지 못했습니다");
+			toast.error('상품 목록을 불러오지 못했습니다');
 		}
 	};
 
@@ -94,7 +94,7 @@ const RecommendProductLists = () => {
 
 	const deleteInfluencer = async () => {
 		if (selectedRecommendations.length === 0) {
-			toast.warn("삭제할 항목을 선택해주세요");
+			toast.warn('삭제할 항목을 선택해주세요');
 			return;
 		}
 		if (inputValue !== '삭제합니다') {
@@ -105,17 +105,17 @@ const RecommendProductLists = () => {
 			await authClient.delete(`/recommend-products`, {
 				data: { ids: selectedRecommendations },
 			});
-			toast.success("선택한 추천상품이 삭제되었습니다");
+			toast.success('선택한 추천상품이 삭제되었습니다');
 			setSelectedRecommendations([]);
 			setRefreshKey(_.uniqueId());
 		} catch (e) {
-			console.error("[handleBulkDelete] error", e);
-			toast.error("삭제에 실패했습니다");
+			console.error('[handleBulkDelete] error', e);
+			toast.error('삭제에 실패했습니다');
 		} finally {
 			setDeleteRecommendProductPrompt(false);
 			setInputValue('');
 		}
-	}
+	};
 
 	const handleCancel = () => {
 		setDeleteRecommendProductPrompt(false);
@@ -124,23 +124,23 @@ const RecommendProductLists = () => {
 
 	const handleCreate = async () => {
 		if (selectedProductIds.length === 0) {
-			toast.warn("추가할 항목을 선택해주세요");
+			toast.warn('추가할 항목을 선택해주세요');
 			return;
 		}
-		const ok = window.confirm("선택한 추천상품을 추가하시겠습니까?");
+		const ok = window.confirm('선택한 추천상품을 추가하시겠습니까?');
 		if (!ok) return;
 		try {
 			await authClient.post(`/recommend-products`, {
 				data: { productIds: selectedProductIds },
 			});
-			toast.success("선택한 추천상품이 추가되었습니다");
+			toast.success('선택한 추천상품이 추가되었습니다');
 			setSelectedProductIds([]);
 			fetchModalProducts(modalPage);
 		} catch (e) {
 			if (e.status === 400) {
 				return toast.error(e.response.data.message);
 			}
-			toast.error("상품추가 실패했습니다");
+			toast.error('상품추가 실패했습니다');
 		}
 	};
 
@@ -182,7 +182,12 @@ const RecommendProductLists = () => {
 					isEditable={false}
 					windowSize={20}
 				/>
-				<Modal title="상품 선택" isOpen={isModalOpen} onClose={handleCloseModal} showFooter={false}>
+				<Modal
+					title="상품 선택"
+					isOpen={isModalOpen}
+					onClose={handleCloseModal}
+					showFooter={false}
+				>
 					<div className="overflow-x-auto">
 						<div className="min-w-36 mb-2">
 							<ToggleSearchInput
@@ -192,8 +197,8 @@ const RecommendProductLists = () => {
 								initialValue={searchText}
 								initialIsUp={isEmpty(searchText)}
 								onToggle={(isUp, value) => {
-									setSearchText(isUp ? "" : value);
-									fetchModalProducts(1, isUp ? "" : value); // 검색어 변경 시 1페이지로 검색
+									setSearchText(isUp ? '' : value);
+									fetchModalProducts(1, isUp ? '' : value); // 검색어 변경 시 1페이지로 검색
 								}}
 								placeholder="검색어 입력"
 							/>
@@ -210,7 +215,10 @@ const RecommendProductLists = () => {
 							</thead>
 							<tbody className="divide-y divide-gray-200">
 								{modalProducts.map((product) => (
-									<tr key={product.productId} className="hover:bg-gray-50">
+									<tr
+										key={product.productId}
+										className="hover:bg-gray-50"
+									>
 										<td className="px-4 py-2 text-center">
 											<input
 												type="checkbox"
@@ -225,10 +233,10 @@ const RecommendProductLists = () => {
 												}}
 											/>
 										</td>
-										<td className="px-4 py-2 text-sm text-gray-900">{product.seller?.name ?? "정보 없음"}</td>
+										<td className="px-4 py-2 text-sm text-gray-900">{product.seller?.name ?? '정보 없음'}</td>
 										<td className="px-4 py-2 text-sm text-gray-900">{product.productId}</td>
 										<td className="px-4 py-2 text-sm text-gray-900">{product.name}</td>
-										<td className="px-4 py-2 text-sm text-gray-900">{product.category?.name ?? "정보 없음"}</td>
+										<td className="px-4 py-2 text-sm text-gray-900">{product.category?.name ?? '정보 없음'}</td>
 									</tr>
 								))}
 							</tbody>
@@ -282,11 +290,12 @@ const RecommendProductLists = () => {
 					</div>
 				</Modal>
 				{deleteRecommendProductPrompt && (
-					<Modal title="삭제 확인" onClose={() => setDeleteRecommendProductPrompt(false)}>
+					<Modal
+						title="삭제 확인"
+						onClose={() => setDeleteRecommendProductPrompt(false)}
+					>
 						<div className="p-4 space-y-4">
-							<p className="mb-4">
-								삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.
-							</p>
+							<p className="mb-4">삭제 시 데이터 복원이 불가능합니다. 삭제를 진행하려면 "삭제합니다"라고 입력해주세요.</p>
 							<input
 								type="text"
 								value={inputValue}
@@ -295,15 +304,18 @@ const RecommendProductLists = () => {
 								className="w-full border p-2 mb-4 rounded"
 							/>
 							<div className="flex justify-end gap-2">
-							<button onClick={handleCancel} className="px-4 py-2 border rounded">
-								취소
-							</button>
-							<button
-								onClick={deleteInfluencer}
-								className="px-4 py-2 bg-red-500 text-white rounded"
-							>
-								삭제
-							</button>
+								<button
+									onClick={handleCancel}
+									className="px-4 py-2 border rounded"
+								>
+									취소
+								</button>
+								<button
+									onClick={deleteInfluencer}
+									className="px-4 py-2 bg-red-500 text-white rounded"
+								>
+									삭제
+								</button>
 							</div>
 						</div>
 					</Modal>

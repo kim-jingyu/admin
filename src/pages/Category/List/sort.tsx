@@ -1,10 +1,10 @@
-import authClient from "apis/auth";
-import React, { useEffect, useState } from "react";
-import { DndProvider, useDrag, useDrop } from "react-dnd";
-import { HTML5Backend } from "react-dnd-html5-backend";
-import { toast } from "react-toastify";
+import authClient from 'apis/axios/auth';
+import React, { useEffect, useState } from 'react';
+import { DndProvider, useDrag, useDrop } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
+import { toast } from 'react-toastify';
 
-const ItemType = "CATEGORY";
+const ItemType = 'CATEGORY';
 const CategoryItem = ({ category, index, moveCategory, setCategoryName, toggleCollapse, isCollapsed, children }) => {
 	const [{ isDragging }, dragRef] = useDrag({
 		type: ItemType,
@@ -30,10 +30,16 @@ const CategoryItem = ({ category, index, moveCategory, setCategoryName, toggleCo
 	});
 
 	return (
-		<div ref={(node) => dragRef(dropRef(node))} className="mb-2">
-			<div className={`p-2 flex justify-between items-center bg-white shadow-md rounded ${isDragging ? "opacity-50" : "opacity-100"}`}>
-				<button onClick={() => toggleCollapse(category.categoryId)} className="text-gray-500 mr-2">
-					{isCollapsed ? "▶" : "▼"}
+		<div
+			ref={(node) => dragRef(dropRef(node))}
+			className="mb-2"
+		>
+			<div className={`p-2 flex justify-between items-center bg-white shadow-md rounded ${isDragging ? 'opacity-50' : 'opacity-100'}`}>
+				<button
+					onClick={() => toggleCollapse(category.categoryId)}
+					className="text-gray-500 mr-2"
+				>
+					{isCollapsed ? '▶' : '▼'}
 				</button>
 				<input
 					type="text"
@@ -83,11 +89,11 @@ const CategorySort = () => {
 			const ret = await authClient.get(`/categories`, { params });
 
 			const normalizedData = normalizeData(ret.data.data.items);
-			console.log("Normalized Data:", normalizedData);
+			console.log('Normalized Data:', normalizedData);
 
 			setCategories(normalizedData);
 		} catch (error) {
-			console.error("카테고리 데이터를 가져오는 중 오류 발생:", error);
+			console.error('카테고리 데이터를 가져오는 중 오류 발생:', error);
 		} finally {
 			setIsLoading(false);
 		}
@@ -139,7 +145,7 @@ const CategorySort = () => {
 	// 부모별로 카테고리를 그룹화하는 함수
 	const groupByParent = (categories) => {
 		return categories.reduce((acc, category) => {
-			const parentId = category.parentId || "null";
+			const parentId = category.parentId || 'null';
 			if (!acc[parentId]) {
 				acc[parentId] = [];
 			}
@@ -150,13 +156,13 @@ const CategorySort = () => {
 
 	const handleSave = async () => {
 		try {
-			console.log("[handleSave]", categories);
+			console.log('[handleSave]', categories);
 			// 정렬된 카테고리를 저장
 			await authClient.put(`/categories/sort`, { categories });
-			toast.success("카테고리가 저장되었습니다!");
+			toast.success('카테고리가 저장되었습니다!');
 		} catch (error) {
-			console.error("카테고리를 저장하는 중 오류 발생:", error);
-			toast.error("저장 중 문제가 발생했습니다.");
+			console.error('카테고리를 저장하는 중 오류 발생:', error);
+			toast.error('저장 중 문제가 발생했습니다.');
 		}
 	};
 
@@ -171,7 +177,8 @@ const CategorySort = () => {
 					moveCategory={moveCategory}
 					setCategoryName={setCategoryName}
 					toggleCollapse={toggleCollapse}
-					isCollapsed={collapsed[category.categoryId]}>
+					isCollapsed={collapsed[category.categoryId]}
+				>
 					{renderTree(category.categoryId)}
 				</CategoryItem>
 			));
@@ -183,7 +190,10 @@ const CategorySort = () => {
 				<div className="bg-white shadow-lg rounded-md p-6 max-w-3xl mx-auto">
 					<h1 className="text-2xl font-bold mb-4">카테고리 관리</h1>
 					{renderTree(null)}
-					<button onClick={handleSave} className="mt-4 bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600">
+					<button
+						onClick={handleSave}
+						className="mt-4 bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600"
+					>
 						저장
 					</button>
 				</div>
