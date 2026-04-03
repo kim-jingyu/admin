@@ -89,7 +89,7 @@ const WholeStatisticsPage = () => {
 					</li>
 					<li>
 						<span className="font-medium text-gray-700">총 매출: </span>
-						{totalPrice.toLocaleString()}원
+						{totalPrice.toLocaleString()}엔
 					</li>
 				</ul>
 
