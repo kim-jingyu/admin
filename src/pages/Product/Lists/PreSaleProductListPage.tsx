@@ -185,9 +185,20 @@ const PreSaleProductListPage = () => {
 		}
 	};
 
+	/** API(SearchPreSaleProductRequest)는 판매 상태를 `statusList`로 받음 — UI 필터는 `status` 단일값 */
+	const listSearchParams = useMemo(() => {
+		const base: Record<string, any> = { ...filterParams };
+		const saleStatus = filterParams.status;
+		if (saleStatus !== undefined && saleStatus !== null && String(saleStatus).trim() !== '') {
+			delete base.status;
+			base.statusList = [saleStatus];
+		}
+		return base;
+	}, [filterParams]);
+
 	const handleExcelDownload = useCallback(async () => {
 		try {
-			const params = { ...filterParams };
+			const params = { ...listSearchParams };
 			Object.keys(params).forEach((key) => {
 				if (params[key] === undefined || params[key] === '') delete params[key];
 			});
@@ -214,14 +225,14 @@ const PreSaleProductListPage = () => {
 			console.error('[handleExcelDownload] error', err);
 			toast.error('엑셀 다운로드에 실패했습니다.');
 		}
-	}, [filterParams]);
+	}, [listSearchParams]);
 
 	const fetchData = async (page: number, limit: number, filters?: any) => {
 		try {
 			const params = {
 				page,
 				limit,
-				...filterParams,
+				...listSearchParams,
 			};
 			Object.keys(params).forEach((key) => params[key] === undefined && delete params[key]);
 			const res = await authClient.get('/pre-sale-products', { params });
