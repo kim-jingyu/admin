@@ -1,9 +1,11 @@
 import authClient from './axios/auth';
+import { PreSaleProductApprovalStatus } from 'common/enums';
 
 export interface GetPreSaleProductListParams {
 	searchText?: string;
 	limit?: number;
 	page?: number;
+	approvalStatus?: PreSaleProductApprovalStatus;
 }
 
 export const getPreSaleProductList = async (params: GetPreSaleProductListParams) => {
@@ -12,6 +14,7 @@ export const getPreSaleProductList = async (params: GetPreSaleProductListParams)
 			searchText: params.searchText,
 			limit: params.limit ?? 20,
 			page: params.page ?? 1,
+			approvalStatus: params.approvalStatus,
 		},
 	});
 	return {

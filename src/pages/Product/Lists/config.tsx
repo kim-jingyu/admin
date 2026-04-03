@@ -1,4 +1,9 @@
-import { PreSaleProductStatusToKoEnum, ProductStatusToKoEnum } from 'common/enums';
+import {
+	PreSaleProductApprovalStatus,
+	PreSaleProductApprovalStatusToKoEnum,
+	PreSaleProductStatusToKoEnum,
+	ProductStatusToKoEnum,
+} from 'common/enums';
 import { InputFormat } from 'components/Form/Input';
 import { Column } from 'components/Table/Simple';
 import { formatDateTime, formatYen } from 'components/Table/Simple/presets';
@@ -255,6 +260,14 @@ export const promotionColumns: Column[] = [
 	},
 ];
 
+/** approvalStatus가 APPROVED일 때는 PreSaleProductStatus 표시, 그 외에는 approvalStatus 표시 */
+export const getPreSaleProductDisplayStatus = (row: { status?: string; approvalStatus?: string }) => {
+	if (row.approvalStatus === PreSaleProductApprovalStatus.APPROVED) {
+		return PreSaleProductStatusToKoEnum[row.status as keyof typeof PreSaleProductStatusToKoEnum] ?? row.status ?? '-';
+	}
+	return PreSaleProductApprovalStatusToKoEnum[row.approvalStatus as keyof typeof PreSaleProductApprovalStatusToKoEnum] ?? row.approvalStatus ?? '-';
+};
+
 export const preSaleProductColumns: Column[] = [
 	{
 		field: 'preSaleProductId',
@@ -322,7 +335,7 @@ export const preSaleProductColumns: Column[] = [
 		field: 'status',
 		label: '프리세일 상태',
 		visible: true,
-		render: (value, field, row) => PreSaleProductStatusToKoEnum[row.status],
+		render: (value, field, row) => getPreSaleProductDisplayStatus(row),
 	},
 	{
 		field: 'isPurchasable',

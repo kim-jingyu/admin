@@ -141,6 +141,10 @@ const menus = [
 				to: '/product/approval',
 			},
 			{
+				title: '예약상품검수',
+				to: '/product/pre-sale-product/approval',
+			},
+			{
 				title: '모든버전상품',
 				to: '/product/all-version',
 			},

@@ -56,7 +56,17 @@ const PreSaleProductListPage = () => {
 	const filters: FilterOption[] = useMemo(
 		() => [
 			{
-				label: '상태',
+				label: '승인 상태',
+				field: 'approvalStatus',
+				items: [
+					{ name: '전체', value: '' },
+					{ name: '승인 대기', value: 'APPROVAL_PENDING' },
+					{ name: '승인 거절', value: 'APPROVAL_REJECTED' },
+					{ name: '승인됨', value: 'APPROVED' },
+				],
+			},
+			{
+				label: '판매 상태',
 				field: 'status',
 				items: [
 					{ name: '전체', value: '' },

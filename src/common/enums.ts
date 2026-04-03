@@ -199,6 +199,19 @@ export enum PreSaleProductStatusToKoEnum {
 	ENDED = '판매 종료',
 }
 
+/** 예약상품 승인 여부 (Seller 등록 시 검수) */
+export enum PreSaleProductApprovalStatus {
+	APPROVAL_PENDING = 'APPROVAL_PENDING',
+	APPROVAL_REJECTED = 'APPROVAL_REJECTED',
+	APPROVED = 'APPROVED',
+}
+
+export enum PreSaleProductApprovalStatusToKoEnum {
+	APPROVAL_PENDING = '승인 대기',
+	APPROVAL_REJECTED = '승인 거절',
+	APPROVED = '승인됨',
+}
+
 export enum RedeliveryStatus {
 	REQUESTED = 'REQUESTED',
 	PREPARING = 'PREPARING',

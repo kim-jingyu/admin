@@ -173,19 +173,36 @@ const PreSaleProductEditorPage = () => {
 		setFormData((prev) => ({ ...prev, [name]: value }));
 	};
 
+	const getValidationError = (): string | null => {
+		if (!formData.productAutoId) return '상품을 선택해주세요.';
+		const startDate = (formData.startDate ?? '').toString().trim();
+		const endDate = (formData.endDate ?? '').toString().trim();
+		const scheduledShipmentDate = (formData.scheduledShipmentDate ?? '').toString().trim();
+		const discountPriceStr = (formData.discountPrice ?? '').toString().trim();
+		if (!startDate) return '예약 시작일을 입력해주세요.';
+		if (!endDate) return '예약 종료일을 입력해주세요.';
+		if (!scheduledShipmentDate) return '배송 예정일 문구를 입력해주세요.';
+		if (!discountPriceStr) return '예약 판매 할인가를 입력해주세요.';
+		const discountPrice = Number(discountPriceStr);
+		if (Number.isNaN(discountPrice) || discountPrice < 0) return '예약 판매 할인가는 0 이상의 숫자여야 합니다.';
+		if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+			return '예약 종료일은 시작일보다 이후여야 합니다.';
+		}
+		return null;
+	};
+
 	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		const validationError = getValidationError();
+		if (validationError) {
+			toast.error(validationError);
+			return;
+		}
+
 		try {
-			e.preventDefault();
-
-			if (!formData.productAutoId) {
-				console.log(formData);
-				alert('상품을 선택해주세요.');
-				return;
-			}
-
 			const payload = {
 				productAutoId: Number(formData.productAutoId),
-				scheduledShipmentDate: formData.scheduledShipmentDate,
+				scheduledShipmentDate: (formData.scheduledShipmentDate ?? '').trim(),
 				discountPrice: Number(formData.discountPrice) || 0,
 				startDate: formData.startDate,
 				endDate: formData.endDate,
@@ -199,10 +216,14 @@ const PreSaleProductEditorPage = () => {
 			toast.success(`${preSaleProductId}번 예약 상품이 등록되었습니다.`);
 
 			navigate('/product/pre-sale-product/list');
-		} catch (e) {
-			if (e instanceof AxiosError) {
-				toast.error(e.message);
-				console.error(e.stack);
+		} catch (err) {
+			if (err instanceof AxiosError) {
+				const data = err.response?.data as { message?: string | string[] } | undefined;
+				const message = data?.message != null ? (Array.isArray(data.message) ? data.message.join('. ') : String(data.message)) : err.message;
+				toast.error(message || '요청 처리 중 오류가 발생했습니다.');
+				console.error(err.stack);
+			} else {
+				toast.error('요청 처리 중 오류가 발생했습니다.');
 			}
 		}
 	};
