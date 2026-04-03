@@ -282,7 +282,7 @@ const InfluencerSponsorshipProductList = () => {
 		{ field: 'shippingCompanyType', label: '택배사타입', visible: true, creatable: false, editable: false },
 		{ field: 'shippingCompany', label: '택배사', visible: true, creatable: false, editable: false },
 		{ field: 'trackingNumber', label: '운송장번호', visible: true, creatable: false, editable: false },
-		{ field: 'deliveredAt', label: '배송완료일', visible: true, creatable: false, editable: false },
+		{ field: 'deliveredAt', label: '배송완료일', visible: true, creatable: false, editable: false, render: formatDateTime },
 		{
 			field: 'createdAt',
 			label: '생성일',
