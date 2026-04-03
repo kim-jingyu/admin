@@ -27,6 +27,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Tooltip } from 'react-tooltip';
 import { getInfluencerShipmentStatusLabel, getOrderItemStatusLabel } from '../../common/labels';
 import { STORE_DOMAIN } from '../../common/config';
+import { formatDateTime } from 'components/Table/Simple/presets';
 
 interface FilterOption {
 	placeholder?: string;
@@ -282,7 +283,14 @@ const InfluencerSponsorshipProductList = () => {
 		{ field: 'shippingCompany', label: '택배사', visible: true, creatable: false, editable: false },
 		{ field: 'trackingNumber', label: '운송장번호', visible: true, creatable: false, editable: false },
 		{ field: 'deliveredAt', label: '배송완료일', visible: true, creatable: false, editable: false },
-		{ field: 'createdAt', label: '생성일', visible: true, creatable: false, editable: false },
+		{
+			field: 'createdAt',
+			label: '생성일',
+			visible: true,
+			creatable: false,
+			editable: false,
+			render: formatDateTime,
+		},
 	];
 
 	const filters: FilterOption[] = useMemo(
