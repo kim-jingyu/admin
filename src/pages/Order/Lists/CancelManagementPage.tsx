@@ -212,10 +212,18 @@ const CancelManagementPage = () => {
 
 						switch (selectedDetailItem.order.paymentMethod) {
 							case PaymentMethodEn.BANK_TRANSFER: {
+								if (!is2DaysAfter(new Date(selectedDetailItem.createdAt))) {
+									toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
+									return;
+								}
 								await handleOpenRefundComplete();
 								break;
 							}
 							case PaymentMethodEn.CREDIT_CARD: {
+								setShowRefundAmountModal(true);
+								break;
+							}
+							case PaymentMethodEn.KOMOJU_KONBINI: {
 								setShowRefundAmountModal(true);
 								break;
 							}
@@ -253,12 +261,10 @@ const CancelManagementPage = () => {
 			return;
 		}
 
-		if (!is2DaysAfter(new Date(selectedDetailItem.createdAt))) {
-			toast.error('해외 매입 건에 대한 환불은 주문 완료 후 2일 후부터 가능합니다.');
-			return;
-		}
-
-		if (selectedDetailItem.order.paymentMethod === 'CREDIT_CARD' && (!refundAmount || isNaN(Number(refundAmount)) || Number(refundAmount) <= 0)) {
+		if (
+			[PaymentMethodEn.KOMOJU_KONBINI, PaymentMethodEn.CREDIT_CARD].includes(selectedDetailItem.order.paymentMethod) &&
+			(!refundAmount || isNaN(Number(refundAmount)) || Number(refundAmount) <= 0)
+		) {
 			toast.error('유효한 취소 금액을 입력하세요.');
 			return;
 		}
